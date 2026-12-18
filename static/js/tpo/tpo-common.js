@@ -113,18 +113,53 @@ function initializeDropdowns() {
 
 /* --- 4. ACTIVE NAVIGATION LINK --- */
 function initializeActiveNav() {
-    const currentPath = window.location.pathname.toLowerCase();
-    const navItems = document.querySelectorAll(".tpo-nav-item");
+    const currentPath = window.location.pathname.toLowerCase().replace(/\/+$/, "") || "/";
+    const currentSearch = window.location.search.toLowerCase();
+    const currentFull = currentPath + currentSearch;
+    const navItems = Array.from(document.querySelectorAll(".tpo-nav-item"));
 
-    navItems.forEach(function (item) {
-        const href = item.getAttribute("href");
-        if (href) {
-            const cleanHref = href.toLowerCase().split("?")[0];
-            if (currentPath === cleanHref || (cleanHref !== "/tpo/dashboard" && currentPath.startsWith(cleanHref))) {
-                item.classList.add("active");
-            }
-        }
+    navItems.forEach((item) => item.classList.remove("active"));
+
+    // 1. Exact full match including query string (e.g. /tpo/requests?type=noc, /tpo/reports?tab=branch)
+    let matched = navItems.find((item) => {
+        const href = (item.getAttribute("href") || "").toLowerCase().replace(/\/+$/, "");
+        return href && href === currentFull;
     });
+
+    // 2. Fallback for /tpo/reports without ?tab= -> highlight stats; /tpo/requests without ?type= handled in step 3
+    if (!matched && currentPath === "/tpo/reports") {
+        matched = navItems.find((item) => (item.getAttribute("href") || "").toLowerCase() === "/tpo/reports?tab=stats");
+    }
+
+    // 3. Exact pathname match (links without query params, avoiding /tpo/drives matching /tpo/drives/create)
+    if (!matched) {
+        matched = navItems.find((item) => {
+            const raw = (item.getAttribute("href") || "").toLowerCase();
+            if (!raw || raw.includes("?")) return false;
+            return raw.replace(/\/+$/, "") === currentPath;
+        });
+    }
+
+    // 4. Longest prefix match for detail sub-routes (e.g. /tpo/drives/<id>, /tpo/companies/<id>, /tpo/applications/<id>)
+    if (!matched) {
+        let bestLen = -1;
+        navItems.forEach((item) => {
+            const raw = (item.getAttribute("href") || "").toLowerCase();
+            if (!raw || raw.includes("?")) return;
+            const cleanHref = raw.replace(/\/+$/, "");
+            if (cleanHref !== "/tpo/dashboard" && currentPath.startsWith(cleanHref + "/") && cleanHref.length > bestLen) {
+                bestLen = cleanHref.length;
+                matched = item;
+            }
+        });
+    }
+
+    if (matched) {
+        matched.classList.add("active");
+        if (typeof matched.scrollIntoView === "function") {
+            matched.scrollIntoView({ block: "nearest" });
+        }
+    }
 }
 
 /* --- 5. NOTIFICATION BADGE --- */
