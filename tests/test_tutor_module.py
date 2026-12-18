@@ -142,6 +142,38 @@ class TutorModuleTests(unittest.TestCase):
         self.assertEqual(placement.status_code, 403)
         write.assert_not_called()
 
+    def test_active_pce_tutor_with_zero_mentees_can_access_empty_dashboard(self):
+        from routes.pce_scope import PCE_CAMPUS_ID, pce_user_access
+        valid_campus = {
+            "campus_id": PCE_CAMPUS_ID,
+            "campus_code": "PCE",
+            "campus_name": "Poornima College of Engineering",
+            "status": "ACTIVE",
+        }
+        with patch("routes.pce_scope.fetch_all", return_value=[valid_campus]), \
+             patch("routes.pce_scope.fetch_one", side_effect=[
+                 {"campus_id": PCE_CAMPUS_ID, "role_name": "TUTOR"},
+                 {"faculty_id": "faculty-1"},
+             ]), \
+             patch("routes.tutor.get_tutor_mentee_ids", return_value=[]):
+            access = pce_user_access("TUTOR", "tutor-user")
+        self.assertEqual(access, {"campus_id": PCE_CAMPUS_ID, "mentee_ids": []})
+
+    def test_tutor_without_active_pce_faculty_fails_closed(self):
+        from routes.pce_scope import PCE_CAMPUS_ID, pce_user_access
+        valid_campus = {
+            "campus_id": PCE_CAMPUS_ID,
+            "campus_code": "PCE",
+            "campus_name": "Poornima College of Engineering",
+            "status": "ACTIVE",
+        }
+        with patch("routes.pce_scope.fetch_all", return_value=[valid_campus]), \
+             patch("routes.pce_scope.fetch_one", side_effect=[
+                 {"campus_id": PCE_CAMPUS_ID, "role_name": "TUTOR"},
+                 None,
+             ]):
+            self.assertIsNone(pce_user_access("TUTOR", "tutor-user"))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -63,11 +63,24 @@ def pce_user_access(role, user_id):
         """, (scope["branch_id"], campus_id, scope.get("course_id"), scope.get("course_id")))
         return {"campus_id": campus_id, "assignments": [scope]} if branch else None
     if role == "TUTOR":
+        if user.get("campus_id") != campus_id:
+            return None
+        fac = fetch_one(
+            """
+            SELECT faculty_id
+            FROM faculty
+            WHERE user_id=%s AND faculty_type='TUTOR' AND campus_id=%s AND status='ACTIVE'
+            LIMIT 1
+            """,
+            (user_id, campus_id),
+        )
+        if not fac:
+            return None
         from routes.tutor import get_tutor_mentee_ids
         ids = get_tutor_mentee_ids(user_id)
         if not ids:
-            return None
+            return {"campus_id": campus_id, "mentee_ids": []}
         marks = ",".join(["%s"] * len(ids))
         rows = fetch_all(f"SELECT student_id FROM students WHERE campus_id=%s AND student_id IN ({marks})", tuple([campus_id] + list(ids)))
-        return {"campus_id": campus_id, "mentee_ids": [r["student_id"] for r in rows]} if rows else None
+        return {"campus_id": campus_id, "mentee_ids": [r["student_id"] for r in rows]}
     return None
