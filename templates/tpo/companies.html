@@ -49,6 +49,7 @@
                                     <th>Location</th>
                                     <th>Contact Person</th>
                                     <th>Drives Conducted</th>
+                                    <th>Nominated</th>
                                     <th>Active Drives</th>
                                     <th>Total Placements</th>
                                     <th style="text-align: right;">Action</th>
@@ -56,7 +57,7 @@
                             </thead>
                             <tbody id="companiesTableBody">
                                 <tr>
-                                    <td colspan="8" style="text-align: center; padding: 40px; color: var(--text-dim);">
+                                    <td colspan="9" style="text-align: center; padding: 40px; color: var(--text-dim);">
                                         <i class="fa-solid fa-spinner fa-spin"></i> Loading companies...
                                     </td>
                                 </tr>
@@ -142,7 +143,7 @@
         function renderCompanies(companies) {
             const tbody = document.getElementById("companiesTableBody");
             if (!companies.length) {
-                tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 40px; color: var(--text-dim);">No companies found. Click "Add New Company" to register a recruiter.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 40px; color: var(--text-dim);">No companies found. Click "Add New Company" to register a recruiter.</td></tr>`;
                 return;
             }
 
@@ -161,6 +162,7 @@
                         <div style="font-size: 11px; color: var(--text-dim);">${escapeHtml(c.contact_email || '')}</div>
                     </td>
                     <td><strong style="color: var(--text-main);">${c.total_drives || 0} Drives</strong></td>
+                    <td><span class="badge badge-info">${c.total_nominations || 0} Nominated</span></td>
                     <td><span class="badge ${c.active_drives > 0 ? 'badge-success' : 'badge-secondary'}">${c.active_drives || 0} Active</span></td>
                     <td><strong style="color: var(--success); font-size: 14px;">${c.total_placed || 0} Placed</strong></td>
                     <td style="text-align: right;">

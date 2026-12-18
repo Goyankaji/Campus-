@@ -310,7 +310,7 @@
                 const tbody = document.getElementById("companyReportBody");
                 tbody.innerHTML = (data.companies || []).map(c => `
                     <tr>
-                        <td><strong>${escapeHtml(c.company_name)}</strong></td>
+                        <td><a href="/tpo/company-progress/${encodeURIComponent(c.company_id)}" style="font-weight: 700; color: var(--primary); text-decoration: none;">${escapeHtml(c.company_name)}</a></td>
                         <td><span class="badge badge-secondary">${escapeHtml(c.industry || 'IT / Tech')}</span></td>
                         <td>${c.total_drives || 0}</td>
                         <td>${c.total_applications || 0}</td>
@@ -335,7 +335,7 @@
                 tbody.innerHTML = (data.drives || []).map(d => `
                     <tr>
                         <td><strong>${escapeHtml(d.drive_name)}</strong></td>
-                        <td>${escapeHtml(d.company_name)}</td>
+                        <td><a href="/tpo/company-progress/${encodeURIComponent(d.company_id)}" style="font-weight: 600; color: var(--primary); text-decoration: none;">${escapeHtml(d.company_name)}</a></td>
                         <td>${escapeHtml(d.job_role)}</td>
                         <td><strong>${d.package_lpa ? d.package_lpa + ' LPA' : 'N/A'}</strong></td>
                         <td>${d.applications_count || 0}</td>

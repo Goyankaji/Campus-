@@ -235,6 +235,69 @@ class TpoStabilizationTests(unittest.TestCase):
         self.assertEqual(write.call_count, 2)
         self.assertEqual(tx_state, {"committed": 0, "rolled_back": 1})
 
+    def test_tpo_sidebar_and_students_page_hide_eligible_students_link(self):
+        resolve, access = self.patch_scope()
+        with resolve, access, patch("routes.tpo.fetch_all", return_value=[]):
+            dash = self.client.get("/tpo/dashboard")
+            studs = self.client.get("/tpo/students")
+        self.assertEqual(dash.status_code, 200)
+        self.assertEqual(studs.status_code, 200)
+        self.assertNotIn("/tpo/students/eligible", dash.get_data(as_text=True))
+        self.assertNotIn("/tpo/students/eligible", studs.get_data(as_text=True))
+
+    def test_tpo_company_progress_api_includes_nominated_students_and_excel_details(self):
+        drive_rows = [{
+            "drive_id": "d-cyntexa",
+            "company_id": "co-cyntexa",
+            "campus_id": PCE,
+            "drive_name": "Cyntexa Labs",
+            "job_role": "Software Developer",
+            "package_lpa": 4.5,
+            "drive_status": "COMPLETED",
+        }]
+        app_rows = [{
+            "application_id": "app-1",
+            "drive_id": "d-cyntexa",
+            "student_id": "stu-1",
+            "application_status": "APPLIED",
+            "student_name": "Aarav Sharma",
+            "registration_no": "PCE23CS001",
+            "enrollment_no": "PCE23CS001",
+            "branch_code": "CS",
+            "course_name": "B.Tech",
+            "drive_name": "Cyntexa Labs",
+            "job_role": "Software Developer",
+            "package_lpa": 4.5,
+        }]
+
+        def all_rows(sql, params=()):
+            if "SELECT pd.drive_id,pd.company_id" in sql:
+                return drive_rows
+            if "FROM placement_applications pa JOIN placement_drives pd" in sql:
+                return app_rows
+            return []
+
+        with patch("routes.company_progress.resolve_pce_campus_id", return_value=PCE), \
+             patch("routes.company_progress.pce_user_access", return_value={"campus_id": PCE}), \
+             patch("routes.company_progress.resolve_pg_campus_ids", return_value=None), \
+             patch("routes.company_progress.fetch_one", side_effect=[
+                 {"campus_id": PCE, "role_name": "TPO"},
+                 {"company_id": "co-cyntexa"},
+                 {"company_id": "co-cyntexa", "company_name": "Cyntexa Labs", "industry": "IT"},
+             ]), \
+             patch("routes.company_progress.fetch_all", side_effect=all_rows):
+            response = self.client.get("/api/company-progress/tpo/co-cyntexa")
+
+        self.assertEqual(response.status_code, 200)
+        body = response.get_json()
+        self.assertTrue(body["success"])
+        self.assertEqual(body["summary"]["pce_nominated_students"], 1)
+        self.assertEqual(len(body["nominated_students"]), 1)
+        self.assertEqual(body["nominated_students"][0]["student_name"], "Aarav Sharma")
+        self.assertIsNotNone(body["excel_company"])
+        self.assertEqual(body["excel_company"]["parent_company_name"], "Cyntexa Labs")
+        self.assertIsNotNone(body["summary"]["nominated_pg"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2,21 +2,134 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Company Placement Progress</title>
+  <title>Company Details &amp; Nominations | Campus Placement</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  {% if role == 'tpo' %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tpo/tpo-common.css') }}">
+  {% endif %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/company_progress.css') }}">
 </head>
 <body>
   {% set back_url = {'admin':'/admin/companies','tpo':'/tpo/companies','authority':'/authority/companies','hod':'/hod/placements','tutor':'/tutor/placement-records'}[role] %}
-  <main class="wrap">
-    <a class="back" href="{{ back_url }}">← Back to placements</a>
-    <header><p class="eyebrow">PLACEMENT PROGRESS</p><h1 id="companyName">Loading company…</h1><p id="companyMeta" class="muted"></p><p id="companyDescription" class="muted"></p></header>
+  {% if role == 'tpo' %}
+  <div class="tpo-layout">
+    {% include 'tpo/components/sidebar.html' %}
+    <main class="tpo-main">
+      {% include 'tpo/components/topbar.html' %}
+      <div class="tpo-content cp-shell">
+  {% else %}
+  <main class="wrap cp-shell">
+  {% endif %}
+    <div class="cp-topbar-row">
+      <a class="back" href="{{ back_url }}"><i class="fa-solid fa-arrow-left"></i> Back to Companies</a>
+      {% if role == 'tpo' %}
+      <div class="cp-actions">
+        <a href="/tpo/drives/create" class="btn btn-primary btn-sm">
+          <i class="fa-solid fa-plus"></i> Schedule Drive
+        </a>
+      </div>
+      {% endif %}
+    </div>
+
+    <header class="panel cp-hero">
+      <div class="cp-hero-main">
+        <p class="eyebrow">COMPANY DETAILS &amp; NOMINATION TRACKER</p>
+        <h1 id="companyName">Loading company…</h1>
+        <p id="companyMeta" class="muted"></p>
+      </div>
+      <div id="companyInfoGrid" class="cp-info-grid"></div>
+    </header>
+
     <div id="error" class="notice hidden"></div>
     <p id="groupNote" class="notice"></p>
-    <p class="muted">Summary cards, application counts, selected-student details and standard placement totals below are PCE-scoped. Columns marked PG Only use the verified four-campus Poornima Group membership.</p>
+    <p class="muted cp-lead-note">PCE counts represent Poornima College of Engineering records. PG Only columns reflect Poornima Group (PCE, PIET, JIET, PU) figures from the Placement Tracker 2027 sheet where recorded.</p>
+
     <section id="cards" class="cards" aria-live="polite"></section>
 
+    <!-- Nominated / Applied Students Section -->
+    <section class="panel" id="nominatedSection">
+      <div class="panel-head">
+        <div>
+          <h2>Nominated / Applied PCE Students <span class="badge" id="nominatedBadge">0</span></h2>
+          <p id="nominatedSubtitle" class="muted">Students nominated or applied for this company in the PCE placement portal.</p>
+        </div>
+        <div class="cp-inline-filters">
+          <input id="nomSearch" type="search" placeholder="Search nominated student name, reg no, branch...">
+          <select id="nomStatusFilter">
+            <option value="">All statuses</option>
+            <option value="APPLIED">APPLIED</option>
+            <option value="SHORTLISTED">SHORTLISTED</option>
+            <option value="REJECTED">REJECTED</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>S.No.</th>
+              <th>Student Name</th>
+              <th>Registration / Enrollment No</th>
+              <th>Course</th>
+              <th>Branch</th>
+              <th>CGPA</th>
+              <th>Drive</th>
+              <th>Job Role</th>
+              <th>Package (LPA)</th>
+              <th>Nomination Status</th>
+              <th>Selected</th>
+              <th>Applied Date</th>
+            </tr>
+          </thead>
+          <tbody id="nominatedBody">
+            <tr><td colspan="12">Loading nominated students…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Excel Placement Tracker Company & Drive Details -->
+    <section class="panel hidden" id="excelSection">
+      <div class="panel-head">
+        <div>
+          <h2>Placement Tracker 2027 Details <span class="badge" id="excelDrivesBadge">0</span></h2>
+          <p class="muted">Authoritative drive schedule, coordinator, eligibility criteria, nomination funnel, and campus-wise placements.</p>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table class="wide-table">
+          <thead>
+            <tr>
+              <th>S.No. (Row)</th>
+              <th>Drive / Phase Name</th>
+              <th>Status</th>
+              <th>Coordinator (Emp Code)</th>
+              <th>Deadline</th>
+              <th>Drive Date</th>
+              <th>Job Profiles &amp; Packages</th>
+              <th>Eligible Courses &amp; Branches</th>
+              <th>Eligibility Criteria</th>
+              <th>Eligible (PG Only)</th>
+              <th>Nominated (PG Only)</th>
+              <th>Participated (PG Only)</th>
+              <th>1st Round Cleared</th>
+              <th>2nd Round Cleared</th>
+              <th>PI / HR Appeared</th>
+              <th>PG + JIET Placed</th>
+              <th>PCE Placed</th>
+              <th>PIET Placed</th>
+              <th>PU Placed</th>
+              <th>JIET Placed</th>
+            </tr>
+          </thead>
+          <tbody id="excelDrivesBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Portal Placement Drives -->
     <section class="panel">
-      <div class="panel-head"><div><h2>Placement drives</h2><p class="muted">Application records and final placements are separate. PG means Poornima Group.</p></div></div>
+      <div class="panel-head"><div><h2>Portal Placement Drives</h2><p class="muted">Drive-level applications, nominations, round clearances, and final selections.</p></div></div>
       <div class="filters">
         <label>Drive <select id="driveFilter"><option value="">All drives</option></select></label>
         <label>Campus <select id="campusFilter"><option value="">All authorized campuses</option></select></label>
@@ -26,9 +139,9 @@
       <div class="table-scroll"><table class="wide-table"><thead><tr>
         <th>Drive</th><th>Job role</th><th>Package (LPA)</th><th>Drive date</th><th>Deadline</th><th>Campus</th><th>Drive status</th>
         <th>Student Eligibility Criteria</th><th>Recorded Drive Description</th><th>Eligible Students (PG Only)</th><th>Students Nomination Received (PG Only)</th><th>Students Participate in the Drive (PG Only)</th><th>1st Round Cleared (Online Test / GD) (PG Only)</th><th>2nd Round Cleared (PG Only)</th><th>Students Appeared for (PI/HR Round) (PG Only)</th>
-        <th>PCE Applications</th><th>PCE Selected</th><th>PCE Rejected</th><th>PCE Pending</th><th>PCE Selection %</th>
+        <th>PCE Applications / Nominated</th><th>PCE Selected</th><th>PCE Rejected</th><th>PCE Pending</th><th>PCE Selection %</th>
       </tr></thead><tbody id="drivesBody"><tr><td colspan="20">Loading…</td></tr></tbody></table></div>
-      <p class="footnote">PG means Poornima Group: PCE, PIET, JIET (Jodhpur), and PU, verified through active campus master records. Eligibility, nomination, participation, or appearance values show Not Available when their source records are not stored.</p>
+      <p class="footnote">PG means Poornima Group: PCE, PIET, JIET (Jodhpur), and PU, verified through active campus master records.</p>
     </section>
 
     <section class="panel"><h2>Round-wise progress</h2><p id="roundNote" class="muted"></p><div class="table-scroll"><table><thead><tr><th>Drive</th><th>Round</th><th>Students appearing</th><th>Passed</th><th>Rejected</th><th>Pending</th><th>Pass rate</th></tr></thead><tbody id="roundsBody"></tbody></table></div></section>
@@ -44,8 +157,43 @@
       </div>
       <div class="table-scroll"><table class="wide-table"><thead><tr><th>Student</th><th>Registration</th><th>Course</th><th>Branch</th><th>Campus / Group</th><th>Admission batch</th><th>Academic session</th><th>Company</th><th>Drive</th><th>Role</th><th>Package (LPA)</th><th>Selection status</th><th>Round verification</th><th>Final selection date</th></tr></thead><tbody id="selectedBody"><tr><td colspan="14">Loading…</td></tr></tbody></table></div>
     </section>
-    <p class="footnote">The current schema has no company-description field or dedicated selection-date field. Group membership is determined only by the verified four-campus master list.</p>
+
+    <!-- Excel Matched PCE Placed Students -->
+    <section class="panel hidden" id="excelStudentsSection">
+      <div class="panel-head">
+        <div>
+          <h2>Placed Students Details (Excel Sheet) <span class="badge" id="excelStudentsBadge">0</span></h2>
+          <p class="muted">PCE student selections matched from the Placed Students Details workbook sheet.</p>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>S.No.</th>
+              <th>Student Name</th>
+              <th>Registration No</th>
+              <th>Course</th>
+              <th>Branch</th>
+              <th>Section</th>
+              <th>Offer Phase</th>
+              <th>Excel Recorded Entry</th>
+              <th>Match Rule</th>
+            </tr>
+          </thead>
+          <tbody id="excelStudentsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  {% if role == 'tpo' %}
+      </div>
+    </main>
+  </div>
+  <script src="{{ url_for('static', filename='js/tpo/tpo-common.js') }}"></script>
+  {% else %}
   </main>
+  {% endif %}
   <script>window.COMPANY_PROGRESS={role:{{ role|tojson }},companyId:{{ company_id|tojson }}};</script>
   <script src="{{ url_for('static', filename='js/company_progress.js') }}"></script>
 </body></html>

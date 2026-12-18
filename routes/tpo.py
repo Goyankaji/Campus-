@@ -460,6 +460,7 @@ def api_tpo_dashboard_stats():
                 s.enrollment_no,
                 b.branch_code,
                 pd.drive_name,
+                c.company_id,
                 c.company_name
             FROM placement_applications pa
             JOIN students s ON pa.student_id = s.student_id
@@ -1021,6 +1022,7 @@ def api_tpo_list_applications():
             pd.drive_name,
             pd.job_role,
             pd.package_lpa,
+            co.company_id,
             co.company_name
         FROM placement_applications pa
         JOIN students s ON pa.student_id = s.student_id
@@ -1879,13 +1881,14 @@ def api_tpo_list_companies():
     industry = request.args.get("industry", "").strip()
 
     campus_id = g.pce_campus_id
-    params = [campus_id, campus_id, campus_id, campus_id]
+    params = [campus_id, campus_id, campus_id, campus_id, campus_id, campus_id]
 
     sql = """
         SELECT 
             c.*,
             COALESCE(drv_agg.total_drives, 0) as total_drives,
             COALESCE(drv_agg.active_drives, 0) as active_drives,
+            COALESCE(app_agg.total_nominations, 0) as total_nominations,
             COALESCE(plc_agg.total_placed, 0) as total_placed,
             plc_agg.max_package
         FROM companies c
@@ -1897,6 +1900,15 @@ def api_tpo_list_companies():
             WHERE pd.campus_id = %s
             GROUP BY pd.company_id
         ) drv_agg ON drv_agg.company_id = c.company_id
+        LEFT JOIN (
+            SELECT pd.company_id,
+                   COUNT(DISTINCT pa.student_id) as total_nominations
+            FROM placement_applications pa
+            JOIN placement_drives pd ON pd.drive_id = pa.drive_id
+            JOIN students sx ON sx.student_id = pa.student_id
+            WHERE pd.campus_id = %s AND sx.campus_id = %s
+            GROUP BY pd.company_id
+        ) app_agg ON app_agg.company_id = c.company_id
         LEFT JOIN (
             SELECT p.company_id,
                    COUNT(*) as total_placed,
@@ -2291,6 +2303,7 @@ def api_tpo_report_company():
     cid = g.pce_campus_id
     rows = fetch_all("""
         SELECT 
+            c.company_id,
             c.company_name,
             c.industry,
             COALESCE(drv_agg.total_drives, 0) as total_drives,
@@ -2346,7 +2359,9 @@ def api_tpo_report_drive():
     cid = g.pce_campus_id
     rows = fetch_all("""
         SELECT 
+            pd.drive_id,
             pd.drive_name,
+            c.company_id,
             c.company_name,
             pd.job_role,
             pd.package_lpa,

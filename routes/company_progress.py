@@ -1,8 +1,14 @@
 """Read-only, role-scoped company placement progress views."""
+import re
 from flask import Blueprint, jsonify, render_template, request, session
 
 from database.db_helper import fetch_all, fetch_one
 from routes.pce_scope import pce_user_access, resolve_pce_campus_id
+from services.pce_excel_source import (
+    aggregate_metric,
+    load_pce_excel_companies,
+    normalize_parent_company,
+)
 
 company_progress_bp = Blueprint("company_progress", __name__)
 
@@ -236,6 +242,90 @@ def _can_view_company(company_id, scope):
     return False
 
 
+def _clean_company_stem(name):
+    text = str(name or "").strip()
+    text = re.sub(r"\s*\(?batch\s*\d{4}\)?$", "", text, flags=re.IGNORECASE).strip()
+    text = re.sub(r"\s+", " ", text)
+    return text
+
+
+def _match_excel_company(company_name):
+    """Match a DB company name to the cached Placement Tracker parent company."""
+    raw = str(company_name or "").strip()
+    if not raw:
+        return None
+    try:
+        excel_data = load_pce_excel_companies()
+    except Exception:
+        return None
+
+    companies = excel_data.get("companies") or []
+    if not companies:
+        return None
+
+    candidates = []
+    for variant in (raw, _clean_company_stem(raw), normalize_parent_company(_clean_company_stem(raw))):
+        if variant and variant.casefold() not in candidates:
+            candidates.append(variant.casefold())
+
+    # 1. Exact parent company or exact drive/phase name match
+    for cand in candidates:
+        for comp in companies:
+            if str(comp.get("company_name") or "").casefold() == cand:
+                return comp
+            if any(str(d.get("company_name") or "").casefold() == cand for d in comp.get("drive_entries") or []):
+                return comp
+
+    # 2. Normalized parent company match across drive entries
+    for cand in candidates:
+        for comp in companies:
+            if normalize_parent_company(str(comp.get("company_name") or "")).casefold() == cand:
+                return comp
+
+    # 3. Safe singular/plural stem fallback (e.g., Technology vs Technologies)
+    def _stem(val):
+        s = re.sub(r"[^a-z0-9]+", " ", val.lower()).strip()
+        s = re.sub(r"\btechnologies\b", "technology", s)
+        return s
+
+    cand_stems = {_stem(c) for c in candidates if _stem(c)}
+    stem_hits = [comp for comp in companies if _stem(str(comp.get("company_name") or "")) in cand_stems]
+    if len(stem_hits) == 1:
+        return stem_hits[0]
+    return None
+
+
+def _match_excel_drive(db_drive, excel_drives, raw_company_name=""):
+    """Match one DB drive row to its corresponding Excel tracker drive entry."""
+    if not excel_drives:
+        return None
+    drive_name = _clean_company_stem(db_drive.get("drive_name") or "").casefold()
+    comp_name = _clean_company_stem(raw_company_name).casefold()
+    job_role = str(db_drive.get("job_role") or "").strip().casefold()
+
+    for ed in excel_drives:
+        ed_name = str(ed.get("company_name") or "").strip().casefold()
+        if ed_name and (ed_name == drive_name or ed_name == comp_name):
+            return ed
+
+    # Phase tag match (e.g. Phase-II, Phase-III)
+    for tag in ("phase-iv", "phase-iii", "phase-ii", "phase-i", "phase 4", "phase 3", "phase 2", "phase 1"):
+        if tag in drive_name or tag in comp_name:
+            for ed in excel_drives:
+                if tag.replace(" ", "-") in str(ed.get("company_name") or "").casefold().replace(" ", "-"):
+                    return ed
+
+    if job_role:
+        for ed in excel_drives:
+            profs = " ".join(str(p.get("job_profile") or "").casefold() for p in ed.get("job_profiles") or [])
+            if job_role in profs:
+                return ed
+
+    if len(excel_drives) == 1:
+        return excel_drives[0]
+    return None
+
+
 @company_progress_bp.route("/<role>/company-progress/<company_id>")
 def company_progress_page(role, company_id):
     session_role = str(session.get("role_name") or "").upper()
@@ -357,10 +447,17 @@ def api_company_progress(role, company_id):
         })
 
     applications = fetch_all(f"""
-        SELECT pa.application_id,pa.drive_id,pa.student_id,pa.application_status
+        SELECT pa.application_id,pa.drive_id,pa.student_id,pa.application_status,pa.applied_at,
+               s.student_name,s.first_name,s.last_name,s.registration_no,s.enrollment_no,s.cgpa,
+               b.branch_code,b.branch_name,co.course_name,acs.session_name,
+               pd.drive_name,pd.job_role,pd.package_lpa,pd.drive_date
         FROM placement_applications pa JOIN placement_drives pd ON pd.drive_id=pa.drive_id
         JOIN students s ON s.student_id=pa.student_id
+        LEFT JOIN branches b ON b.branch_id=s.branch_id
+        LEFT JOIN courses co ON co.course_id=s.course_id
+        LEFT JOIN academic_sessions acs ON acs.session_id=s.session_id
         WHERE pd.company_id=%s AND pd.drive_id IN ({marks}) AND ({scope['drive']}) AND ({student_cond})
+        ORDER BY pa.applied_at DESC, s.student_name ASC
     """, tuple([company_id] + drive_ids_for_filter + scope["drive_params"] + student_params))
     placements = fetch_all(f"""
         SELECT p.placement_id,p.student_id,p.drive_id,p.application_id,p.company_id,
@@ -460,6 +557,13 @@ def api_company_progress(role, company_id):
     rejected_students = {a["student_id"] for a in applications if str(a.get("application_status") or "").upper() == "REJECTED"}
     pending_students = {a["student_id"] for a in applications if str(a.get("application_status") or "").upper() in ("APPLIED", "SHORTLISTED") and a["student_id"] not in selected_students and a["student_id"] not in rejected_students}
 
+    campus_wide_scope = (
+        scope.get("drive") == "pd.campus_id=%s"
+        and scope.get("student") == "s.campus_id=%s"
+    )
+    excel_comp = _match_excel_company((company or {}).get("company_name")) if campus_wide_scope else None
+    excel_drives = list(excel_comp.get("drive_entries") or []) if excel_comp else []
+
     drive_stats = []
     for d in drives:
         apps = apps_by_drive.get(d["drive_id"], [])
@@ -468,7 +572,7 @@ def api_company_progress(role, company_id):
         final_students = {p["student_id"] for p in ps}
         rejected = {a["student_id"] for a in apps if str(a.get("application_status") or "").upper() == "REJECTED"}
         pending = {a["student_id"] for a in apps if str(a.get("application_status") or "").upper() in ("APPLIED", "SHORTLISTED") and a["student_id"] not in final_students and a["student_id"] not in rejected}
-        d.update({"application_count": len(apps), "unique_applicants": len(app_students), "nominated": None, "participated": None,
+        d.update({"application_count": len(apps), "unique_applicants": len(app_students), "nominated": len(app_students) if apps else None, "participated": None,
                   "selected": len(final_students), "rejected": len(rejected), "pending": len(pending),
                   "selection_percent": round(len(final_students) * 100 / len(app_students), 1) if app_students else None})
         first_result = pg_round_progress.get(d["drive_id"], {}).get(1)
@@ -479,6 +583,37 @@ def api_company_progress(role, company_id):
         d["nominated_pg"] = None
         d["participated_pg"] = None
         d["pi_hr_appeared_pg"] = None
+
+        matched_ed = _match_excel_drive(d, excel_drives, (company or {}).get("company_name") or "")
+        if matched_ed:
+            rs = matched_ed.get("round_statistics") or {}
+            d["eligible_students_pg"] = rs.get("eligible_students_pg_only")
+            d["nominated_pg"] = rs.get("students_nomination_received_pg_only")
+            d["participated_pg"] = rs.get("students_participated_pg_only")
+            if d["first_round_cleared_pg"] is None:
+                d["first_round_cleared_pg"] = rs.get("first_round_cleared_pg_only")
+            if d["second_round_cleared_pg"] is None:
+                d["second_round_cleared_pg"] = rs.get("second_round_cleared_pg_only")
+            d["pi_hr_appeared_pg"] = rs.get("students_appeared_pi_hr_pg_only")
+            d["excel_drive"] = {
+                "excel_row": matched_ed.get("excel_row"),
+                "serial_no": matched_ed.get("serial_no"),
+                "company_name": matched_ed.get("company_name"),
+                "google_form_deadline": matched_ed.get("google_form_deadline"),
+                "placement_drive_date": matched_ed.get("placement_drive_date"),
+                "employee_code": matched_ed.get("employee_code"),
+                "employee_name": matched_ed.get("employee_name"),
+                "package_offered": matched_ed.get("package_offered"),
+                "eligible_course_branches": matched_ed.get("eligible_course_branches"),
+                "eligibility_criteria": matched_ed.get("eligibility_criteria"),
+                "status": matched_ed.get("status"),
+                "pg_jiet_placed": matched_ed.get("pg_jiet_placed"),
+                "pce_placed": matched_ed.get("pce_placed"),
+                "piet_placed": matched_ed.get("piet_placed"),
+                "pu_placed": matched_ed.get("pu_placed"),
+                "jiet_placed": matched_ed.get("jiet_placed"),
+                "job_profiles": matched_ed.get("job_profiles") or [],
+            }
         drive_stats.append(d)
 
     rounds = []
@@ -533,25 +668,88 @@ def api_company_progress(role, company_id):
         if campus_id:
             campus_by_id[campus_id] = {"campus_id": campus_id, "campus_name": row.get("campus_name"), "campus_code": row.get("campus_code")}
 
+    selected_keys = {(p.get("student_id"), p.get("drive_id")) for p in selection_rows}
+    nominated_students = []
+    for a in applications:
+        st_name = a.get("student_name") or " ".join(x for x in (a.get("first_name"), a.get("last_name")) if x)
+        if drive_filter and str(a.get("drive_id")) != drive_filter:
+            continue
+        is_selected = (a.get("student_id"), a.get("drive_id")) in selected_keys or a.get("student_id") in selected_students
+        applied_raw = a.get("applied_at")
+        nominated_students.append({
+            "application_id": a.get("application_id"),
+            "student_id": a.get("student_id"),
+            "student_name": st_name or None,
+            "registration_no": a.get("registration_no") or a.get("enrollment_no"),
+            "enrollment_no": a.get("enrollment_no"),
+            "course_name": a.get("course_name"),
+            "branch_code": a.get("branch_code"),
+            "branch_name": a.get("branch_name"),
+            "session_name": a.get("session_name"),
+            "cgpa": float(a["cgpa"]) if a.get("cgpa") is not None else None,
+            "drive_id": a.get("drive_id"),
+            "drive_name": a.get("drive_name"),
+            "job_role": a.get("job_role"),
+            "package_lpa": float(a["package_lpa"]) if a.get("package_lpa") is not None else None,
+            "drive_date": str(a.get("drive_date")) if a.get("drive_date") else None,
+            "application_status": a.get("application_status"),
+            "is_selected": is_selected,
+            "applied_at": applied_raw.strftime("%d %b %Y") if hasattr(applied_raw, "strftime") else (str(applied_raw) if applied_raw else None),
+        })
+
+    excel_summary_eligible_pg = aggregate_metric([(ed.get("round_statistics") or {}).get("eligible_students_pg_only") for ed in excel_drives]) if excel_drives else None
+    excel_summary_nominated_pg = aggregate_metric([(ed.get("round_statistics") or {}).get("students_nomination_received_pg_only") for ed in excel_drives]) if excel_drives else None
+    excel_summary_participated_pg = aggregate_metric([(ed.get("round_statistics") or {}).get("students_participated_pg_only") for ed in excel_drives]) if excel_drives else None
+    excel_summary_r1_pg = aggregate_metric([(ed.get("round_statistics") or {}).get("first_round_cleared_pg_only") for ed in excel_drives]) if excel_drives else None
+    excel_summary_r2_pg = aggregate_metric([(ed.get("round_statistics") or {}).get("second_round_cleared_pg_only") for ed in excel_drives]) if excel_drives else None
+    excel_summary_pihr_pg = aggregate_metric([(ed.get("round_statistics") or {}).get("students_appeared_pi_hr_pg_only") for ed in excel_drives]) if excel_drives else None
+    excel_pg_jiet_placed = aggregate_metric([ed.get("pg_jiet_placed") for ed in excel_drives]) if excel_drives else None
+    excel_pce_placed = excel_comp.get("selected_students") if excel_comp else None
+    excel_piet_placed = aggregate_metric([ed.get("piet_placed") for ed in excel_drives]) if excel_drives else None
+    excel_pu_placed = aggregate_metric([ed.get("pu_placed") for ed in excel_drives]) if excel_drives else None
+    excel_jiet_placed = aggregate_metric([ed.get("jiet_placed") for ed in excel_drives]) if excel_drives else None
+
+    excel_company_payload = None
+    if excel_comp:
+        excel_company_payload = {
+            "parent_company_name": excel_comp.get("company_name"),
+            "drive_count": excel_comp.get("drive_count"),
+            "held_drive_count": excel_comp.get("held_drive_count"),
+            "selected_students": excel_comp.get("selected_students"),
+            "drives": excel_drives,
+            "matched_pce_students": excel_comp.get("students") or [],
+        }
+
     return jsonify({"success": True, "company": company, "summary": {
-        "drive_count": len(drives), "eligible_students": None, "eligible_students_pg": None,
+        "drive_count": len(drives), "eligible_students": None, "eligible_students_pg": excel_summary_eligible_pg,
         "unique_applicants": len(all_app_students), "application_count": len(applications),
+        "pce_nominated_students": len(all_app_students),
         "unique_selected": len(selected_students), "rejected_students": len(rejected_students), "pending_students": len(pending_students),
-        "nominated": None, "participated": None,
+        "nominated": excel_summary_nominated_pg, "nominated_pg": excel_summary_nominated_pg,
+        "participated": excel_summary_participated_pg, "participated_pg": excel_summary_participated_pg,
+        "first_round_cleared_pg": excel_summary_r1_pg, "second_round_cleared_pg": excel_summary_r2_pg,
+        "pi_hr_appeared_pg": excel_summary_pihr_pg,
+        "pg_jiet_placed": excel_pg_jiet_placed, "pce_placed_excel": excel_pce_placed,
+        "piet_placed_excel": excel_piet_placed, "pu_placed_excel": excel_pu_placed,
+        "jiet_placed_excel": excel_jiet_placed,
         "selection_percent": round(len(selected_students) * 100 / len(all_app_students), 1) if all_app_students else None,
-        "nomination_note": "Not Available: no nomination records or nomination state are stored.",
-        "participation_note": "Not Available: no attendance/participation records are stored.",
-        "eligibility_note": "Not Available: eligibility mappings are empty and no explicit unrestricted eligibility rule is stored.",
+        "nomination_note": ("PG nomination totals come from the Placement Tracker 2027 Excel sheet; PCE nominated student rows come from placement applications."
+                            if excel_comp else "Not Available: no nomination records or nomination state are stored."),
+        "participation_note": ("Participation figures come from the Placement Tracker 2027 Excel sheet."
+                               if excel_summary_participated_pg is not None else "Not Available: no attendance/participation records are stored."),
+        "eligibility_note": ("PG eligible student totals come from the Placement Tracker 2027 Excel sheet."
+                             if excel_summary_eligible_pg is not None else "Not Available: eligibility mappings are empty and no explicit unrestricted eligibility rule is stored."),
         "group_note": ("Poornima Group membership is verified from the PCE, PIET, JIET (Jodhpur), and PU campus master records. PG-labeled values use only those four campus IDs."
                        if pg_campus_ids else "Not Available: one or more verified Poornima Group campus master records are missing, inactive, duplicated, or mismatched."),
-        "pg_eligibility_note": "Not Available: drive course, branch, and academic-session eligibility mappings are not recorded for these drives.",
-        "pg_nomination_note": "Not Available: the database has no distinct nomination record/state; applications are not counted as nominations.",
-        "pg_participation_note": "Not Available: no attendance or participation records are stored.",
-        "pg_round_note": "Round clearances use recorded PASSED results for round numbers 1 and 2 and PG-campus students only.",
-        "pg_pi_hr_appearance_note": "Not Available: no PI/HR attendance or appearance field is stored.",
+        "pg_eligibility_note": "PG eligibility counts originate from Placement Tracker 2027 (Col J) where recorded.",
+        "pg_nomination_note": "PG nomination counts originate from Placement Tracker 2027 (Col K) where recorded.",
+        "pg_participation_note": "PG participation counts originate from Placement Tracker 2027 (Col L) where recorded.",
+        "pg_round_note": "Round clearances use recorded PASSED results for round numbers 1 and 2 and PG-campus students only, or Placement Tracker 2027 (Cols M-N) where recorded.",
+        "pg_pi_hr_appearance_note": "PI/HR appearance counts originate from Placement Tracker 2027 (Col O) where recorded.",
         "selection_round_note": (f"{round_conflict_count} confirmed/joined placement record(s) were excluded because complete recorded round outcomes include a non-passing result."
                                  if round_conflict_count else "Confirmed/joined placement records are listed. Complete round results are checked where available; incomplete or absent round data is marked Not Available."),
-    }, "drives": drive_stats, "rounds": rounds, "selected_students": chosen,
+    }, "drives": drive_stats, "rounds": rounds, "nominated_students": nominated_students, "selected_students": chosen,
+        "excel_company": excel_company_payload,
         "branches": branch_options, "courses": course_options,
         "campuses": sorted(campus_by_id.values(), key=lambda x: x.get("campus_name") or ""),
         "batches": sorted({p.get("student_batch_session") for p in selection_rows if p.get("student_batch_session")}),
