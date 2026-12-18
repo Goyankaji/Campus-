@@ -25,7 +25,7 @@ function initializeTheme() {
 
     if (!themeToggle) return;
 
-    const savedTheme = localStorage.getItem("campus-admin-theme");
+    const savedTheme = localStorage.getItem("campus-admin-theme") || localStorage.getItem("campus-theme");
 
     /*
         Default = dark
@@ -50,6 +50,10 @@ function initializeTheme() {
 
         localStorage.setItem(
             "campus-admin-theme",
+            isLight ? "light" : "dark"
+        );
+        localStorage.setItem(
+            "campus-theme",
             isLight ? "light" : "dark"
         );
 

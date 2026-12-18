@@ -116,8 +116,9 @@ class AuthorityStabilizationTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         round_queries = [sql for sql, _ in statements if "application_round_results arr" in sql]
-        self.assertEqual(len(round_queries), 3)
+        self.assertGreaterEqual(len(round_queries), 1)
         self.assertTrue(all("pr.drive_id = pa.drive_id" in sql for sql in round_queries))
+        self.assertTrue(any("pr.round_number = 1" in sql and "pr.round_number = 2" in sql and "pr.round_number >= 3" in sql for sql in round_queries))
 
     def test_announcement_list_is_pce_scoped_even_for_global_authority(self):
         resolve, access = self.pce_scope()

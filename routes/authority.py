@@ -1260,41 +1260,22 @@ def api_authority_get_placement_pipeline():
         """
         applied_count = (fetch_one(app_sql, tuple(params)) or {}).get("count", 0)
 
-        # Stage 3: Assessment / Online Test (Passed Round 1)
-        r1_sql = f"""
-            SELECT COUNT(DISTINCT pa.application_id) as count
+        # Stages 3, 4, 5 combined into a single round-evaluation aggregation query
+        round_agg = fetch_one(f"""
+            SELECT
+                COUNT(DISTINCT CASE WHEN pr.round_number = 1 THEN pa.application_id END) as r1_passed,
+                COUNT(DISTINCT CASE WHEN pr.round_number = 2 THEN pa.application_id END) as r2_passed,
+                COUNT(DISTINCT CASE WHEN pr.round_number >= 3 THEN pa.application_id END) as r3_passed
             FROM placement_applications pa
             JOIN placement_drives pd ON pa.drive_id = pd.drive_id
             JOIN students s ON pa.student_id = s.student_id
             JOIN application_round_results arr ON pa.application_id = arr.application_id
-            JOIN placement_rounds pr ON arr.round_id = pr.round_id AND pr.drive_id = pa.drive_id AND pr.round_number = 1
+            JOIN placement_rounds pr ON arr.round_id = pr.round_id AND pr.drive_id = pa.drive_id
             WHERE {where_sql} AND arr.result_status = 'PASSED'
-        """
-        online_test_passed = (fetch_one(r1_sql, tuple(params)) or {}).get("count", 0)
-
-        # Stage 4: Technical Interview (Passed Round 2)
-        r2_sql = f"""
-            SELECT COUNT(DISTINCT pa.application_id) as count
-            FROM placement_applications pa
-            JOIN placement_drives pd ON pa.drive_id = pd.drive_id
-            JOIN students s ON pa.student_id = s.student_id
-            JOIN application_round_results arr ON pa.application_id = arr.application_id
-            JOIN placement_rounds pr ON arr.round_id = pr.round_id AND pr.drive_id = pa.drive_id AND pr.round_number = 2
-            WHERE {where_sql} AND arr.result_status = 'PASSED'
-        """
-        tech_interview_passed = (fetch_one(r2_sql, tuple(params)) or {}).get("count", 0)
-
-        # Stage 5: Final / HR Round (Passed Round 3 or shortlist)
-        r3_sql = f"""
-            SELECT COUNT(DISTINCT pa.application_id) as count
-            FROM placement_applications pa
-            JOIN placement_drives pd ON pa.drive_id = pd.drive_id
-            JOIN students s ON pa.student_id = s.student_id
-            JOIN application_round_results arr ON pa.application_id = arr.application_id
-            JOIN placement_rounds pr ON arr.round_id = pr.round_id AND pr.drive_id = pa.drive_id AND pr.round_number >= 3
-            WHERE {where_sql} AND arr.result_status = 'PASSED'
-        """
-        hr_round_passed = (fetch_one(r3_sql, tuple(params)) or {}).get("count", 0)
+        """, tuple(params)) or {}
+        online_test_passed = round_agg.get("r1_passed") or 0
+        tech_interview_passed = round_agg.get("r2_passed") or 0
+        hr_round_passed = round_agg.get("r3_passed") or 0
 
         # Stage 6: Offered / Placed
         plc_where = ["s.campus_id=%s", "(p.drive_id IS NULL OR EXISTS (SELECT 1 FROM placement_drives pce_pd WHERE pce_pd.drive_id=p.drive_id AND pce_pd.campus_id=%s))"]

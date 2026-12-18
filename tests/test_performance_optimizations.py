@@ -133,6 +133,20 @@ class PerformanceOptimizationTests(unittest.TestCase):
             self.assertEqual(resp.status_code, 200, f"{role_name} {path} returned {resp.status_code}")
             self.assertTrue(resp.get_json().get("success"))
 
+    def test_html_responses_inject_prepaint_theme_script_in_head(self):
+        self._login("ADMIN")
+        resp = self.client.get("/admin/dashboard")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.get_data(as_text=True)
+        head_idx = html.lower().find("<head")
+        prepaint_idx = html.find("campus-prepaint-css")
+        body_idx = html.lower().find("<body")
+        self.assertNotEqual(head_idx, -1)
+        self.assertNotEqual(prepaint_idx, -1)
+        self.assertNotEqual(body_idx, -1)
+        self.assertLess(head_idx, prepaint_idx)
+        self.assertLess(prepaint_idx, body_idx)
+
 
 if __name__ == "__main__":
     unittest.main()

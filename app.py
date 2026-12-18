@@ -972,10 +972,23 @@ for rule in list(app.url_map.iter_rules()):
 
 _COMPRESSIBLE_PREFIXES = ("application/json", "text/html", "text/css", "application/javascript", "text/csv")
 
+_PREPAINT_THEME_SNIPPET = (
+    '<style id="campus-prepaint-css">html.campus-prepaint,html.campus-prepaint *{transition:none!important}</style>'
+    '<script>(function(){try{var d=document.documentElement;d.classList.add("campus-prepaint");'
+    'var s=localStorage.getItem("campus-admin-theme")||localStorage.getItem("campus-theme")||"";'
+    'var p=(location.pathname||"").toLowerCase();'
+    'var light=(s==="light")||(!s&&p.indexOf("/authority")===0);'
+    'if(light){d.classList.add("light-mode");d.setAttribute("data-theme","light");d.style.backgroundColor="#f1f5f9";d.style.colorScheme="light";}'
+    'else{d.classList.remove("light-mode");d.setAttribute("data-theme","dark");d.style.backgroundColor="#0b0f19";d.style.colorScheme="dark";}'
+    'var done=false;var clear=function(){if(done)return;done=true;d.classList.remove("campus-prepaint");d.style.backgroundColor="";};'
+    'document.addEventListener("DOMContentLoaded",function(){requestAnimationFrame(function(){requestAnimationFrame(clear);});},{once:true});'
+    'setTimeout(clear,1200);}catch(e){}})();</script>'
+)
+
 
 @app.after_request
 def _compress_large_response(response):
-    """Gzip-compress large API/HTML responses when the client accepts gzip."""
+    """Inject pre-paint theme guard on HTML pages and gzip-compress large responses."""
     if (
         response.direct_passthrough
         or response.status_code < 200
@@ -983,10 +996,17 @@ def _compress_large_response(response):
         or "Content-Encoding" in response.headers
     ):
         return response
+    ctype = (response.mimetype or "").lower()
+    if ctype == "text/html":
+        html_bytes = response.get_data()
+        if html_bytes and b"<head>" in html_bytes and b"campus-prepaint-css" not in html_bytes:
+            updated_bytes = html_bytes.replace(b"<head>", b"<head>" + _PREPAINT_THEME_SNIPPET.encode("utf-8"), 1)
+            response.set_data(updated_bytes)
+            response.headers["Content-Length"] = str(len(updated_bytes))
+
     accept_encoding = request.headers.get("Accept-Encoding", "")
     if "gzip" not in accept_encoding.lower():
         return response
-    ctype = (response.mimetype or "").lower()
     if not any(ctype.startswith(p) for p in _COMPRESSIBLE_PREFIXES):
         return response
     data = response.get_data()
