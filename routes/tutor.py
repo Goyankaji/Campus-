@@ -509,7 +509,7 @@ def api_tutor_dashboard_stats():
         # 4. Recent Requests Queue (Top 5)
         recent_requests_rows = fetch_all(f"""
             SELECT r.request_id, r.request_type, r.title, r.company_name, r.package_lpa,
-                   r.tpo_status, r.authority_status, r.final_status, r.submitted_at,
+                   r.hod_status, r.tpo_status, r.authority_status, r.final_status, r.submitted_at,
                    s.enrollment_no, s.first_name, s.last_name, b.branch_code
             FROM student_requests r
             JOIN students s ON r.student_id = s.student_id
@@ -527,6 +527,7 @@ def api_tutor_dashboard_stats():
                 "title": r.get("title") or "",
                 "company_name": r.get("company_name") or "",
                 "package_lpa": float(r["package_lpa"]) if r.get("package_lpa") else None,
+                "hod_status": r.get("hod_status") or "PENDING",
                 "tpo_status": r["tpo_status"],
                 "authority_status": r["authority_status"],
                 "final_status": r["final_status"],
@@ -875,6 +876,8 @@ def api_tutor_student_profile(student_id):
                 "title": r.get("title") or "",
                 "company_name": r.get("company_name") or "",
                 "package_lpa": float(r["package_lpa"]) if r.get("package_lpa") else None,
+                "hod_status": r.get("hod_status") or "PENDING",
+                "hod_remarks": r.get("hod_remarks") or "",
                 "tpo_status": r.get("tpo_status") or "PENDING",
                 "tpo_remarks": r.get("tpo_remarks") or "",
                 "authority_status": r.get("authority_status") or "PENDING",
@@ -1618,6 +1621,9 @@ def api_tutor_get_request_details(request_id):
             "start_date": req_item["start_date"].strftime("%d %b %Y") if req_item.get("start_date") else "",
             "end_date": req_item["end_date"].strftime("%d %b %Y") if req_item.get("end_date") else "",
             "document_path": req_item.get("document_path") or "",
+            "hod_status": req_item.get("hod_status", "PENDING"),
+            "hod_remarks": req_item.get("hod_remarks") or "",
+            "hod_action_at_formatted": req_item["hod_action_at"].strftime("%d %b %Y, %I:%M %p") if req_item.get("hod_action_at") else "",
             "tpo_status": req_item.get("tpo_status", "PENDING"),
             "tpo_remarks": req_item.get("tpo_remarks") or "",
             "tpo_action_at_formatted": req_item["tpo_action_at"].strftime("%d %b %Y, %I:%M %p") if req_item.get("tpo_action_at") else "",

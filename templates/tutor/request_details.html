@@ -186,10 +186,20 @@
                                 </div>
                             </div>
                             <div class="card-panel-body" style="display: flex; flex-direction: column; gap: 18px;">
+                                <!-- HOD Status -->
+                                <div style="background: var(--bg-base); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                        <div style="font-weight: 700; font-size: 13px;">1. HOD Decision</div>
+                                        <div id="hodStatusPill"></div>
+                                    </div>
+                                    <div style="font-size: 11.5px; color: var(--text-muted);" id="hodDecisionMeta">-</div>
+                                    <div style="font-size: 12.5px; margin-top: 8px; color: var(--text-main); font-style: italic;" id="hodRemarksBox"></div>
+                                </div>
+
                                 <!-- TPO Status -->
                                 <div style="background: var(--bg-base); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
                                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                                        <div style="font-weight: 700; font-size: 13px;">1. TPO Decision</div>
+                                        <div style="font-weight: 700; font-size: 13px;">2. TPO Decision</div>
                                         <div id="tpoStatusPill"></div>
                                     </div>
                                     <div style="font-size: 11.5px; color: var(--text-muted);" id="tpoDecisionMeta">-</div>
@@ -199,7 +209,7 @@
                                 <!-- Higher Authority Status -->
                                 <div style="background: var(--bg-base); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
                                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                                        <div style="font-weight: 700; font-size: 13px;">2. Higher Authority Decision</div>
+                                        <div style="font-weight: 700; font-size: 13px;">3. Higher Authority Decision</div>
                                         <div id="authorityStatusPill"></div>
                                     </div>
                                     <div style="font-size: 11.5px; color: var(--text-muted);" id="authorityDecisionMeta">-</div>
@@ -310,6 +320,10 @@
                     if (st === 'REJECTED') return `<span class="badge badge-rejected">REJECTED</span>`;
                     return `<span class="badge badge-pending">PENDING</span>`;
                 };
+
+                document.getElementById("hodStatusPill").innerHTML = getStatusPill(r.hod_status);
+                document.getElementById("hodDecisionMeta").textContent = r.hod_action_at_formatted ? `Reviewed on ${r.hod_action_at_formatted}` : 'Awaiting HOD action';
+                document.getElementById("hodRemarksBox").textContent = r.hod_remarks ? `"${escapeHtml(r.hod_remarks)}"` : 'No remarks recorded.';
 
                 document.getElementById("tpoStatusPill").innerHTML = getStatusPill(r.tpo_status);
                 document.getElementById("tpoDecisionMeta").textContent = r.tpo_action_at_formatted ? `Reviewed on ${r.tpo_action_at_formatted}` : 'Awaiting TPO action';

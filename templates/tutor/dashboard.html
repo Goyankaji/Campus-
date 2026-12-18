@@ -194,6 +194,7 @@
                                 <th>Branch</th>
                                 <th>Request Type</th>
                                 <th>Company / Entity</th>
+                                <th>HOD Status</th>
                                 <th>TPO Status</th>
                                 <th>Authority Status</th>
                                 <th>Final Status</th>
@@ -201,7 +202,7 @@
                             </tr>
                         </thead>
                         <tbody id="tutorRequestsTbody">
-                            <tr><td colspan="8" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading requests...</td></tr>
+                            <tr><td colspan="9" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading requests...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -331,7 +332,7 @@
         function renderRequests(list) {
             const tbody = document.getElementById("tutorRequestsTbody");
             if (!list.length) {
-                tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 24px; color: var(--text-muted);">No student requests found for this batch.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 24px; color: var(--text-muted);">No student requests found for this batch.</td></tr>`;
                 return;
             }
 
@@ -350,6 +351,7 @@
                     <td><span class="badge badge-secondary">${escapeHtml(r.branch_code || 'B.Tech')}</span></td>
                     <td><strong>${escapeHtml(r.request_type ? r.request_type.replace(/_/g, ' ') : '')}</strong></td>
                     <td>${escapeHtml(r.company_name || r.title || '-')}</td>
+                    <td>${getPill(r.hod_status)}</td>
                     <td>${getPill(r.tpo_status)}</td>
                     <td>${getPill(r.authority_status)}</td>
                     <td>${getPill(r.final_status)}</td>

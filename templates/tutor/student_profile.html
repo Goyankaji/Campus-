@@ -239,6 +239,7 @@
                                             <th>Type</th>
                                             <th>Company / Entity</th>
                                             <th>Submitted</th>
+                                            <th>HOD</th>
                                             <th>TPO</th>
                                             <th>Authority</th>
                                             <th>Final Status</th>
@@ -397,7 +398,7 @@
         function renderRequests(list) {
             const tbody = document.getElementById("requestsTbody");
             if (!list.length) {
-                tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 20px; color: var(--text-muted);">No dual-approval requests submitted by this student.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 20px; color: var(--text-muted);">No dual-approval requests submitted by this student.</td></tr>`;
                 return;
             }
 
@@ -412,6 +413,7 @@
                     <td><strong>${escapeHtml(r.request_type ? r.request_type.replace(/_/g, ' ') : '')}</strong></td>
                     <td>${escapeHtml(r.company_name || r.title || '-')}</td>
                     <td>${escapeHtml(r.submitted_at_formatted)}</td>
+                    <td>${getPill(r.hod_status)}</td>
                     <td>${getPill(r.tpo_status)}</td>
                     <td>${getPill(r.authority_status)}</td>
                     <td>${getPill(r.final_status)}</td>
