@@ -1200,7 +1200,7 @@ input {
    25. DARK MODE
 ========================================================= */
 
-html.dark-mode {
+html:not(.light-mode) {
     --admin-bg: #0b1020;
     --admin-card: #12192b;
 
@@ -1217,16 +1217,16 @@ html.dark-mode {
         0 15px 35px rgba(0, 0, 0, 0.30);
 }
 
-html.dark-mode body {
+html:not(.light-mode) body {
     background: var(--admin-bg);
 }
 
-html.dark-mode .admin-main {
+html:not(.light-mode) .admin-main {
     background: var(--admin-bg);
 }
 
-html.dark-mode .outline-button,
-html.dark-mode .card-filter select {
+html:not(.light-mode) .outline-button,
+html:not(.light-mode) .card-filter select {
     background: var(--admin-card);
 
     color: var(--admin-text);
@@ -1234,36 +1234,102 @@ html.dark-mode .card-filter select {
     border-color: var(--admin-border);
 }
 
-html.dark-mode .quick-action {
+html:not(.light-mode) .quick-action {
     background: #0f1627;
 
     border-color: var(--admin-border);
 }
 
-html.dark-mode .stat-trend {
+html:not(.light-mode) .stat-trend {
     background: #20283a;
 
     color: #aab3c8;
 }
 
-html.dark-mode .stat-trend.positive {
+html:not(.light-mode) .stat-trend.positive {
     background: rgba(24, 165, 102, 0.13);
 
     color: #54d69a;
 }
 
-html.dark-mode .students-icon,
-html.dark-mode .companies-icon,
-html.dark-mode .drives-icon,
-html.dark-mode .placements-icon,
-html.dark-mode .quick-icon,
-html.dark-mode .module-icon,
-html.dark-mode .drive-company-icon,
-html.dark-mode .company-avatar {
+html:not(.light-mode) .students-icon,
+html:not(.light-mode) .companies-icon,
+html:not(.light-mode) .drives-icon,
+html:not(.light-mode) .placements-icon,
+html:not(.light-mode) .quick-icon,
+html:not(.light-mode) .module-icon,
+html:not(.light-mode) .drive-company-icon,
+html:not(.light-mode) .company-avatar {
     background: #20263b;
 }
 
-html.dark-mode .drive-status.closed {
+html:not(.light-mode) .recent-drive-icon,
+html:not(.light-mode) .company-rank {
+    background: #20263b;
+}
+
+html:not(.light-mode) .company-rank.rank-1 {
+    background: rgba(245, 158, 11, 0.22);
+    color: #fbbf24;
+}
+
+html:not(.light-mode) .company-rank.rank-2 {
+    background: rgba(148, 163, 184, 0.22);
+    color: #e2e8f0;
+}
+
+html:not(.light-mode) .company-rank.rank-3 {
+    background: rgba(249, 115, 22, 0.22);
+    color: #fb923c;
+}
+
+.quick-action strong {
+    font-size: 13px;
+}
+
+.quick-action span:not(.quick-icon):not(.quick-arrow) {
+    font-size: 11px;
+}
+
+.module-card strong {
+    font-size: 13.5px;
+}
+
+.module-card > span:last-child {
+    font-size: 11.5px;
+}
+
+html:not(.light-mode) .recent-drive-item:hover,
+html:not(.light-mode) .top-company-item:hover {
+    background: rgba(139, 92, 246, 0.08);
+}
+
+html:not(.light-mode) .company-placement-count {
+    background: rgba(99, 102, 241, 0.2);
+    color: #c7d2fe;
+}
+
+html:not(.light-mode) .recent-drive-status.status-held {
+    background: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+}
+
+html:not(.light-mode) .recent-drive-status.status-pending {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fbbf24;
+}
+
+html:not(.light-mode) .recent-drive-status.status-zero {
+    background: rgba(239, 68, 68, 0.16);
+    color: #f87171;
+}
+
+html:not(.light-mode) .recent-drive-status.status-postponed {
+    background: rgba(148, 163, 184, 0.16);
+    color: #cbd5e1;
+}
+
+html:not(.light-mode) .drive-status.closed {
     background: #252b3a;
 
     color: #a4aec1;
@@ -1493,10 +1559,168 @@ html.dark-mode .drive-status.closed {
         animation: none !important;
     }
 }
-/* Workbook-backed dashboard metadata */
+/* Workbook-backed dashboard metadata & list items */
+.recent-drive-item,
+.top-company-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 10px;
+    border-bottom: 1px solid var(--admin-border);
+    border-radius: 10px;
+    transition: background var(--admin-transition);
+}
+
+.recent-drive-item:last-child,
+.top-company-item:last-child {
+    border-bottom: 0;
+}
+
+.recent-drive-item:hover,
+.top-company-item:hover {
+    background: rgba(100, 36, 238, 0.04);
+}
+
+.recent-drive-icon {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: #f0edff;
+    color: var(--admin-primary);
+    font-size: 15px;
+}
+
+.recent-drive-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.recent-drive-company {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--admin-heading);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.recent-drive-role {
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--admin-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .recent-drive-meta {
     margin-top: 4px;
-    color: var(--text-muted, #7b8494);
-    font-size: 0.76rem;
+    color: var(--admin-muted, #7b8494);
+    font-size: 11.5px;
     line-height: 1.35;
+}
+
+.recent-drive-status {
+    flex-shrink: 0;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    background: #eef2ff;
+    color: var(--admin-primary);
+}
+
+.recent-drive-status.status-held {
+    background: #e9f9f1;
+    color: #15945a;
+}
+
+.recent-drive-status.status-pending {
+    background: #fff4df;
+    color: #c17b0b;
+}
+
+.recent-drive-status.status-zero {
+    background: #fef2f2;
+    color: #dc2626;
+}
+
+.recent-drive-status.status-postponed {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.company-rank {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: #f0edff;
+    color: var(--admin-primary);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.company-rank.rank-1 {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.company-rank.rank-2 {
+    background: #e2e8f0;
+    color: #334155;
+}
+
+.company-rank.rank-3 {
+    background: #ffedd5;
+    color: #c2410c;
+}
+
+.top-company-item .company-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.company-name {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--admin-heading);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.company-placement-count {
+    flex-shrink: 0;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: #4338ca;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.dashboard-empty-state {
+    min-height: 140px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--admin-muted);
+    font-size: 13px;
 }

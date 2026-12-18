@@ -1652,7 +1652,22 @@ function updateRecentDrives(data) {
                 const status =
                     drive.status ||
                     "Listed in Excel";
-                const meta = [drive.drive_date, drive.package_lpa]
+                const statusLower = String(status).toLowerCase();
+                let statusCls = "status-held";
+                if (statusLower.includes("pending") || statusLower.includes("listed")) {
+                    statusCls = "status-pending";
+                } else if (statusLower.includes("zero")) {
+                    statusCls = "status-zero";
+                } else if (statusLower.includes("postponed")) {
+                    statusCls = "status-postponed";
+                }
+
+                let pkgText = "";
+                if (drive.package_lpa !== null && drive.package_lpa !== undefined && drive.package_lpa !== "") {
+                    const rawPkg = String(drive.package_lpa).trim();
+                    pkgText = /^\d+(\.\d+)?$/.test(rawPkg) ? `${rawPkg} LPA` : rawPkg;
+                }
+                const meta = [drive.drive_date, pkgText]
                     .filter(Boolean)
                     .join(" · ");
 
@@ -1668,11 +1683,11 @@ function updateRecentDrives(data) {
 
                     <div class="recent-drive-content">
 
-                        <div class="recent-drive-company">
+                        <div class="recent-drive-company" title="${escapeHtml(company)}">
                             ${escapeHtml(company)}
                         </div>
 
-                        <div class="recent-drive-role">
+                        <div class="recent-drive-role" title="${escapeHtml(role)}">
                             ${escapeHtml(role)}
                         </div>
                         ${meta ? `<div class="recent-drive-meta">${escapeHtml(meta)}</div>` : ""}
@@ -1680,7 +1695,7 @@ function updateRecentDrives(data) {
                     </div>
 
 
-                    <span class="recent-drive-status">
+                    <span class="recent-drive-status ${statusCls}">
                         ${escapeHtml(status)}
                     </span>
 
@@ -1788,14 +1803,14 @@ function updateTopCompanies(data) {
 
                 item.innerHTML = `
 
-                    <div class="company-rank">
+                    <div class="company-rank rank-${index + 1}">
                         ${index + 1}
                     </div>
 
 
                     <div class="company-info">
 
-                        <div class="company-name">
+                        <div class="company-name" title="${escapeHtml(name)}">
                             ${escapeHtml(name)}
                         </div>
 
