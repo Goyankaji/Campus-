@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Off-Campus Management | Campus</title>
+
+    <!-- Existing Admin shell: DO NOT CHANGE -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/sidebar.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/topbar.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/off_campus.css') }}">
+</head>
+<body>
+
+<div class="admin-layout">
+    {% include 'admin/components/sidebar.html' %}
+
+    <main class="main-content">
+        {% include 'admin/components/topbar.html' %}
+
+        <section class="noc-page">
+            <div class="noc-page-header">
+                <div>
+                    <div class="noc-breadcrumb">Admin / Off-Campus Management</div>
+                    <h1>Off-Campus Management</h1>
+                    <p>Manage off-campus placement requests and monitor the complete approval workflow.</p>
+                </div>
+
+                <div class="noc-header-actions">
+                    <button class="noc-btn secondary" id="refreshBtn" type="button">
+                        <i class="fa-solid fa-rotate"></i>
+                        Refresh
+                    </button>
+                    <button class="noc-btn primary" id="exportBtn" type="button">
+                        <i class="fa-solid fa-download"></i>
+                        Export
+                    </button>
+                </div>
+            </div>
+
+            <!-- Three requested sections -->
+            <div class="noc-section-tabs" role="tablist" aria-label="Off-Campus sections">
+                <button class="noc-section-tab active" data-section="requests" type="button">
+                    <span class="tab-icon pending"><i class="fa-solid fa-inbox"></i></span>
+                    <span>
+                        <strong>Requests</strong>
+                        <small>Pending requests</small>
+                    </span>
+                    <b id="tabRequestsCount">0</b>
+                </button>
+
+                <button class="noc-section-tab" data-section="completed" type="button">
+                    <span class="tab-icon completed"><i class="fa-solid fa-circle-check"></i></span>
+                    <span>
+                        <strong>Completed / Imported Data</strong>
+                        <small>Approved and imported off-campus records</small>
+                    </span>
+                    <b id="tabCompletedCount">0</b>
+                </button>
+
+                <button class="noc-section-tab" data-section="rejected" type="button">
+                    <span class="tab-icon rejected"><i class="fa-solid fa-circle-xmark"></i></span>
+                    <span>
+                        <strong>Rejected</strong>
+                        <small>Rejected requests</small>
+                    </span>
+                    <b id="tabRejectedCount">0</b>
+                </button>
+            </div>
+
+            <div class="noc-summary-row">
+                <div class="noc-summary-card">
+                    <span>Total Off-Campus Records</span>
+                    <strong id="totalRequests">0</strong>
+                </div>
+                <div class="noc-summary-card warning">
+                    <span>Currently Pending</span>
+                    <strong id="pendingRequests">0</strong>
+                </div>
+                <div class="noc-summary-card success">
+                    <span>Completed / Imported</span>
+                    <strong id="approvedRequests">0</strong>
+                </div>
+                <div class="noc-summary-card danger">
+                    <span>Rejected</span>
+                    <strong id="rejectedRequests">0</strong>
+                </div>
+            </div>
+
+            <div class="noc-card">
+                <div class="noc-card-heading">
+                    <div>
+                        <h2 id="sectionTitle">Pending Off-Campus Requests</h2>
+                        <p id="sectionSubtitle">Requests waiting for Higher Authority or TPO approval.</p>
+                    </div>
+                    <span class="noc-current-stage" id="sectionCountLabel">0 records</span>
+                </div>
+
+                <div class="noc-toolbar">
+                    <div class="noc-search-box">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input id="searchInput" type="text" placeholder="Search student, registration no., company or job role..." autocomplete="off">
+                    </div>
+
+                    <select id="stageFilter" class="noc-filter" aria-label="Filter by approval stage">
+                        <option value="">All Stages</option>
+                        <option value="HOD">HOD</option>
+                        <option value="HIGHER_AUTHORITY">Higher Authority</option>
+                        <option value="TPO">TPO</option>
+                        <option value="COMPLETED">Completed</option>
+                    </select>
+
+                    <select id="statusFilter" class="noc-filter" aria-label="Filter by status">
+                        <option value="">All Status</option>
+                        <option value="SUBMITTED">Pending</option>
+                        <option value="COMPLETED">Completed</option>
+                        <option value="REJECTED">Rejected</option>
+                    </select>
+                </div>
+
+                <div class="noc-table-wrapper">
+                    <table class="noc-table">
+                        <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Registration No.</th>
+                            <th>Company</th>
+                            <th>Job Role</th>
+                            <th>Package</th>
+                            <th>HOD</th>
+                            <th>Higher Authority</th>
+                            <th>TPO</th>
+                            <th>Current Stage</th>
+                            <th>Action</th>
+                        </tr>
+                        </thead>
+                        <tbody id="nocTableBody">
+                        <tr>
+                            <td colspan="10" class="noc-loading">Loading off-campus requests...</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="noc-table-footer">
+                    <span id="resultCount">Showing 0 results</span>
+                    <div class="noc-pagination">
+                        <button id="prevPage" class="page-btn" type="button" aria-label="Previous page">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </button>
+                        <span id="pageInfo">Page 1 of 1</span>
+                        <button id="nextPage" class="page-btn" type="button" aria-label="Next page">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- Details drawer -->
+<div class="noc-overlay" id="drawerOverlay"></div>
+<aside class="noc-details-drawer" id="detailsDrawer" aria-hidden="true">
+    <div class="drawer-header">
+        <div>
+            <span>Off-Campus Request</span>
+            <h2 id="drawerTitle">Request Details</h2>
+        </div>
+        <button id="closeDrawer" class="drawer-close" type="button" aria-label="Close">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+    </div>
+
+    <div class="drawer-content">
+        <div class="detail-section">
+            <div class="section-title"><i class="fa-solid fa-user"></i> Student Information</div>
+            <div class="detail-grid">
+                <div><label>Name</label><strong id="detailStudentName">—</strong></div>
+                <div><label>Registration No.</label><strong id="detailRegistration">—</strong></div>
+                <div><label>Enrollment No.</label><strong id="detailEnrollment">—</strong></div>
+                <div><label>Branch</label><strong id="detailBranch">—</strong></div>
+            </div>
+        </div>
+
+        <div class="detail-section">
+            <div class="section-title"><i class="fa-solid fa-building"></i> Placement Details</div>
+            <div class="detail-grid">
+                <div><label>Company</label><strong id="detailCompany">—</strong></div>
+                <div><label>Job Role</label><strong id="detailJobRole">—</strong></div>
+                <div><label>Package</label><strong id="detailPackage">—</strong></div>
+                <div><label>Submitted</label><strong id="detailRequestDate">—</strong></div>
+            </div>
+        </div>
+
+        <div class="detail-section">
+            <div class="section-title"><i class="fa-solid fa-route"></i> Approval Progress</div>
+            <div class="approval-timeline">
+                <div class="timeline-step" id="timelineHod">
+                    <div class="timeline-dot"><i class="fa-solid fa-user-tie"></i></div>
+                    <div><strong>HOD</strong><small id="hodApprover">Not assigned</small><span id="hodDecision" class="status-badge pending">Pending</span></div>
+                </div>
+                <div class="timeline-line"></div>
+                <div class="timeline-step" id="timelineAuthority">
+                    <div class="timeline-dot"><i class="fa-solid fa-user-shield"></i></div>
+                    <div><strong>Higher Authority</strong><small id="authorityApprover">Not assigned</small><span id="authorityDecision" class="status-badge waiting">Waiting</span></div>
+                </div>
+                <div class="timeline-line"></div>
+                <div class="timeline-step" id="timelineTpo">
+                    <div class="timeline-dot"><i class="fa-solid fa-user-check"></i></div>
+                    <div><strong>TPO</strong><small id="tpoApprover">Not assigned</small><span id="tpoDecision" class="status-badge waiting">Waiting</span></div>
+                </div>
+                <div class="timeline-line"></div>
+                <div class="timeline-step" id="timelineCompleted">
+                    <div class="timeline-dot"><i class="fa-solid fa-flag-checkered"></i></div>
+                    <div><strong>Completed</strong><small>All three approvals completed</small><span id="detailFinalStatus" class="status-badge pending">Pending</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="detail-section">
+            <div class="section-title"><i class="fa-solid fa-message"></i> Reason / Remarks</div>
+            <div class="detail-text" id="detailComments">—</div>
+            <div class="detail-text rejection" id="detailRejection"></div>
+        </div>
+
+        <div class="admin-monitor-note">
+            <i class="fa-solid fa-circle-info"></i>
+            <div>
+                <strong>Approval sequence</strong>
+                <p>HOD → Higher Authority / Vice Principal → TPO. Admin only monitors this workflow; the approval action is performed by the responsible authority.</p>
+            </div>
+        </div>
+    </div>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/js/all.min.js"></script>
+<script src="{{ url_for('static', filename='js/admin/sidebar.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/topbar.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/off_campus.js') }}"></script>
+</body>
+</html>

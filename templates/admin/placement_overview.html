@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Placement Overview | Campus</title>
+
+
+    <!-- COMMON ADMIN CSS -->
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/admin/sidebar.css') }}"
+    >
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/admin/topbar.css') }}"
+    >
+
+    <!-- PAGE CSS -->
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/admin/placement_overview.css') }}"
+    >
+
+
+    <!-- FONT AWESOME -->
+
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    >
+
+</head>
+
+
+<body>
+
+
+    <!-- =====================================================
+         SIDEBAR
+    ====================================================== -->
+
+    {% include "admin/components/sidebar.html" %}
+
+
+
+    <!-- =====================================================
+         MAIN
+    ====================================================== -->
+
+    <main class="admin-main">
+
+
+        <!-- =================================================
+             TOPBAR
+        ================================================== -->
+
+        {% include "admin/components/topbar.html" %}
+
+
+
+        <!-- =================================================
+             CONTENT
+        ================================================== -->
+
+        <section class="placement-overview-page">
+
+
+            <!-- =================================================
+                 PAGE HEADER
+            ================================================== -->
+
+            <div class="placement-page-header">
+
+
+                <div class="placement-page-title">
+
+                    <span class="page-eyebrow">
+                        PLACEMENTS
+                    </span>
+
+                    <h1>
+                        Placement Overview
+                    </h1>
+
+                    <p>
+                        Manage and monitor placement drives,
+                        company participation and student placements.
+                    </p>
+
+                </div>
+
+
+                <div class="placement-header-actions">
+
+
+                    <div class="current-date">
+
+                        <i class="fa-regular fa-calendar"></i>
+
+                        <span id="overviewDate">
+                            —
+                        </span>
+
+                    </div>
+
+
+                    <button
+                        type="button"
+                        class="overview-refresh-btn"
+                        id="overviewRefreshBtn"
+                    >
+
+                        <i class="fa-solid fa-rotate"></i>
+
+                        Refresh
+
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="overview-primary-btn"
+                        id="addDriveBtn"
+                    >
+
+                        <i class="fa-solid fa-plus"></i>
+
+                        Add Placement Drive
+
+                    </button>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- =================================================
+                 KPI CARDS
+            ================================================== -->
+
+            <div class="overview-stats-grid">
+
+
+                <!-- TOTAL DRIVES -->
+
+                <div class="overview-stat-card">
+
+                    <div class="overview-stat-icon purple">
+
+                        <i class="fa-solid fa-briefcase"></i>
+
+                    </div>
+
+
+                    <div class="overview-stat-content">
+
+                        <span>
+                            Total Placement Drives
+                        </span>
+
+                        <strong id="totalPlacementDrives">
+                            —
+                        </strong>
+
+                        <small
+                            id="driveGrowth"
+                            class="growth-positive"
+                        >
+                            —
+                        </small>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- COMPANIES -->
+
+                <div class="overview-stat-card">
+
+                    <div class="overview-stat-icon blue">
+
+                        <i class="fa-solid fa-building"></i>
+
+                    </div>
+
+
+                    <div class="overview-stat-content">
+
+                        <span>
+                            Companies Participated
+                        </span>
+
+                        <strong id="participatingCompanies">
+                            —
+                        </strong>
+
+                        <small
+                            id="companyGrowth"
+                            class="growth-positive"
+                        >
+                            —
+                        </small>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- STUDENTS -->
+
+                <div class="overview-stat-card">
+
+                    <div class="overview-stat-icon green">
+
+                        <i class="fa-solid fa-users"></i>
+
+                    </div>
+
+
+                    <div class="overview-stat-content">
+
+                        <span>
+                            Students Placed
+                        </span>
+
+                        <strong id="overviewStudentsPlaced">
+                            —
+                        </strong>
+
+                        <small
+                            id="placementGrowth"
+                            class="growth-positive"
+                        >
+                            —
+                        </small>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- PERCENTAGE -->
+
+                <div class="overview-stat-card">
+
+                    <div class="overview-stat-icon pink">
+
+                        <i class="fa-solid fa-bullseye"></i>
+
+                    </div>
+
+
+                    <div class="overview-stat-content">
+
+                        <span>
+                            Placement Percentage
+                        </span>
+
+                        <strong id="overviewPlacementPercentage">
+                            —
+                        </strong>
+
+                        <small
+                            id="percentageGrowth"
+                            class="growth-positive"
+                        >
+                            —
+                        </small>
+
+                    </div>
+
+                </div>
+
+
+            </div>
+
+
+
+            <!-- =================================================
+                 FILTER BAR
+            ================================================== -->
+
+            <div class="overview-filter-card">
+
+
+                <div class="overview-filter">
+
+
+                    <!-- ACADEMIC YEAR -->
+
+                    <div class="filter-field">
+
+                        <label>
+                            Academic Year
+                        </label>
+
+                        <select
+                            id="academicYearFilter"
+                        >
+
+                            <option value="">
+                                All Years
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+
+                    <!-- BRANCH -->
+
+                    <div class="filter-field">
+
+                        <label>
+                            Branch
+                        </label>
+
+                        <select
+                            id="branchFilter"
+                        >
+
+                            <option value="">
+                                All Branches
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+
+                    <!-- COMPANY -->
+
+                    <div class="filter-field">
+
+                        <label>
+                            Company
+                        </label>
+
+                        <select
+                            id="companyFilter"
+                        >
+
+                            <option value="">
+                                All Companies
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+
+                    <!-- STATUS -->
+
+                    <div class="filter-field">
+
+                        <label>
+                            Drive Status
+                        </label>
+
+                        <select
+                            id="driveStatusFilter"
+                        >
+
+                            <option value="">
+                                All Status
+                            </option>
+
+                            <option value="UPCOMING">
+                                Upcoming
+                            </option>
+
+                            <option value="SCHEDULED">
+                                Scheduled
+                            </option>
+
+                            <option value="ONGOING">
+                                Ongoing
+                            </option>
+
+                            <option value="COMPLETED">
+                                Completed
+                            </option>
+
+                            <option value="CANCELLED">
+                                Cancelled
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+
+                    <!-- ACTIONS -->
+
+                    <div class="filter-actions">
+
+                        <button
+                            type="button"
+                            class="filter-btn"
+                            id="applyFiltersBtn"
+                        >
+
+                            <i class="fa-solid fa-filter"></i>
+
+                            Filter
+
+                        </button>
+
+
+                        <button
+                            type="button"
+                            class="clear-filter-btn"
+                            id="clearFiltersBtn"
+                        >
+
+                            <i class="fa-solid fa-rotate-left"></i>
+
+                            Clear
+
+                        </button>
+
+                    </div>
+
+
+                </div>
+
+            </div>
+
+
+
+            <!-- =================================================
+                 PLACEMENT DRIVES TABLE
+            ================================================== -->
+
+            <div class="overview-card drives-card">
+
+
+                <div class="overview-card-header">
+
+
+                    <div>
+
+                        <span class="card-eyebrow">
+                            RECRUITMENT
+                        </span>
+
+                        <h2>
+                            Placement Drives
+                        </h2>
+
+                        <p>
+                            List of all placement drives
+                            and their status.
+                        </p>
+
+                    </div>
+
+
+                    <div class="table-header-actions">
+
+                        <div class="overview-search">
+
+                            <i class="fa-solid fa-magnifying-glass"></i>
+
+                            <input
+                                type="text"
+                                id="driveSearch"
+                                placeholder="Search companies or job roles..."
+                            >
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- TABLE -->
+
+                <div class="overview-table-wrapper">
+
+                    <table class="overview-table">
+
+                        <thead>
+
+                            <tr>
+
+                                <th>
+                                    #
+                                </th>
+
+                                <th>
+                                    Company Name
+                                </th>
+
+                                <th>
+                                    Job Role
+                                </th>
+
+                                <th>
+                                    Eligible Branches
+                                </th>
+
+                                <th>
+                                    Drive Date
+                                </th>
+
+                                <th>
+                                    Students Registered
+                                </th>
+
+                                <th>
+                                    Status
+                                </th>
+
+                                <th>
+                                    Actions
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody
+                            id="placementDrivesTableBody"
+                        >
+
+                            <tr>
+
+                                <td
+                                    colspan="8"
+                                    class="table-loading"
+                                >
+
+                                    <i class="fa-solid fa-spinner fa-spin"></i>
+
+                                    Loading placement drives...
+
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+
+
+                <!-- EMPTY -->
+
+                <div
+                    class="table-empty"
+                    id="drivesEmptyState"
+                    style="display:none;"
+                >
+
+                    <div class="empty-icon">
+
+                        <i class="fa-solid fa-briefcase"></i>
+
+                    </div>
+
+                    <h3>
+                        No Placement Drives Found
+                    </h3>
+
+                    <p>
+                        Placement drives matching your
+                        filters will appear here.
+                    </p>
+
+                </div>
+
+
+
+                <!-- PAGINATION -->
+
+                <div class="overview-pagination">
+
+                    <span id="driveResultCount">
+                        Showing 0 results
+                    </span>
+
+
+                    <div
+                        class="pagination-buttons"
+                        id="drivePagination"
+                    ></div>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- =================================================
+                 ANALYTICS
+            ================================================== -->
+
+            <div class="overview-analytics-grid">
+
+
+                <!-- =================================================
+                     PLACEMENT TRENDS
+                ================================================== -->
+
+                <div class="overview-card trend-card">
+
+
+                    <div class="overview-card-header">
+
+                        <div>
+
+                            <span class="card-eyebrow">
+                                PERFORMANCE
+                            </span>
+
+                            <h2>
+                                Placement Trends
+                            </h2>
+
+                            <p>
+                                Number of students placed
+                                over the years.
+                            </p>
+
+                        </div>
+
+
+                        <select
+                            class="chart-filter"
+                            id="trendYearFilter"
+                        >
+
+                            <option value="">
+                                Last 7 Years
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                    <div class="overview-chart-container">
+
+                        <canvas
+                            id="placementTrendChart"
+                        ></canvas>
+
+
+                        <div
+                            class="chart-empty"
+                            id="trendChartEmpty"
+                        >
+
+                            <i class="fa-solid fa-chart-column"></i>
+
+                            <span>
+                                No placement data available yet.
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- =================================================
+                     BRANCH WISE
+                ================================================== -->
+
+                <div class="overview-card branch-chart-card">
+
+
+                    <div class="overview-card-header">
+
+                        <div>
+
+                            <span class="card-eyebrow">
+                                DISTRIBUTION
+                            </span>
+
+                            <h2>
+                                Branch-wise Placements
+                            </h2>
+
+                            <p>
+                                Placement distribution
+                                across branches.
+                            </p>
+
+                        </div>
+
+
+                        <select
+                            class="chart-filter"
+                            id="branchChartFilter"
+                        >
+
+                            <option value="">
+                                This Year
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                    <div class="branch-chart-content">
+
+
+                        <div class="branch-donut-wrapper">
+
+                            <canvas
+                                id="branchPlacementChart"
+                            ></canvas>
+
+
+                            <div
+                                class="branch-donut-center"
+                                id="branchChartCenter"
+                            >
+
+                                <strong>
+                                    —
+                                </strong>
+
+                                <span>
+                                    Placed
+                                </span>
+
+                            </div>
+
+                        </div>
+
+
+                        <div
+                            class="branch-legend"
+                            id="branchPlacementLegend"
+                        >
+
+                            <div class="chart-empty-small">
+                                No branch data available.
+                            </div>
+
+                        </div>
+
+
+                    </div>
+
+                </div>
+
+
+            </div>
+
+
+
+            <!-- =================================================
+                 DRIVE DETAIL MODAL
+            ================================================== -->
+
+            <div
+                class="overview-modal"
+                id="driveDetailModal"
+            >
+
+                <div class="overview-modal-overlay"></div>
+
+
+                <div class="overview-modal-box">
+
+
+                    <div class="overview-modal-header">
+
+                        <div>
+
+                            <span class="modal-eyebrow">
+                                PLACEMENT DRIVE
+                            </span>
+
+                            <h2 id="modalCompanyName">
+                                Company
+                            </h2>
+
+                            <p id="modalJobRole">
+                                Job Role
+                            </p>
+
+                        </div>
+
+
+                        <button
+                            type="button"
+                            class="modal-close-btn"
+                            id="closeDriveModal"
+                        >
+
+                            <i class="fa-solid fa-xmark"></i>
+
+                        </button>
+
+                    </div>
+
+
+
+                    <!-- DRIVE INFO -->
+
+                    <div class="drive-detail-summary">
+
+
+                        <div class="detail-item">
+
+                            <span>
+                                Drive Date
+                            </span>
+
+                            <strong id="modalDriveDate">
+                                —
+                            </strong>
+
+                        </div>
+
+
+                        <div class="detail-item">
+
+                            <span>
+                                Students Registered
+                            </span>
+
+                            <strong id="modalRegisteredStudents">
+                                —
+                            </strong>
+
+                        </div>
+
+
+                        <div class="detail-item">
+
+                            <span>
+                                Students Placed
+                            </span>
+
+                            <strong id="modalPlacedStudents">
+                                —
+                            </strong>
+
+                        </div>
+
+
+                        <div class="detail-item">
+
+                            <span>
+                                Status
+                            </span>
+
+                            <strong id="modalDriveStatus">
+                                —
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- =================================================
+                         ROUND PROGRESS
+                    ================================================== -->
+
+                    <div class="round-tracking-section">
+
+                        <div class="round-section-header">
+
+                            <div>
+
+                                <span class="card-eyebrow">
+                                    RECRUITMENT PROCESS
+                                </span>
+
+                                <h3>
+                                    Round-wise Student Tracking
+                                </h3>
+
+                                <p>
+                                    Track how students progress
+                                    through each recruitment round.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div
+                            class="round-summary-grid"
+                            id="roundSummaryGrid"
+                        >
+
+                            <div class="round-empty">
+
+                                <i class="fa-solid fa-layer-group"></i>
+
+                                <span>
+                                    Round data will appear
+                                    when recruitment rounds
+                                    are configured.
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- =================================================
+                         STUDENT ROUND TABLE
+                    ================================================== -->
+
+                    <div class="student-round-section">
+
+
+                        <div class="student-round-header">
+
+                            <div>
+
+                                <h3>
+                                    Student Recruitment Status
+                                </h3>
+
+                                <p>
+                                    See the exact round where
+                                    each student exited the process.
+                                </p>
+
+                            </div>
+
+
+                            <div class="student-round-search">
+
+                                <i class="fa-solid fa-magnifying-glass"></i>
+
+                                <input
+                                    type="text"
+                                    id="roundStudentSearch"
+                                    placeholder="Search student..."
+                                >
+
+                            </div>
+
+                        </div>
+
+
+
+                        <div class="student-round-table-wrapper">
+
+                            <table class="student-round-table">
+
+                                <thead>
+
+                                    <tr>
+
+                                        <th>
+                                            Student
+                                        </th>
+
+                                        <th>
+                                            Registration No.
+                                        </th>
+
+                                        <th>
+                                            Current Round
+                                        </th>
+
+                                        <th>
+                                            Status
+                                        </th>
+
+                                        <th>
+                                            Exit Round
+                                        </th>
+
+                                        <th>
+                                            Action
+                                        </th>
+
+                                    </tr>
+
+                                </thead>
+
+
+                                <tbody
+                                    id="roundStudentTableBody"
+                                >
+
+                                    <tr>
+
+                                        <td
+                                            colspan="6"
+                                            class="table-loading"
+                                        >
+
+                                            No round data loaded.
+
+                                        </td>
+
+                                    </tr>
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    </div>
+
+
+                </div>
+
+            </div>
+
+
+
+            <!-- =================================================
+                 STUDENT TIMELINE MODAL
+            ================================================== -->
+
+            <div
+                class="overview-modal"
+                id="studentTimelineModal"
+            >
+
+                <div class="overview-modal-overlay"></div>
+
+
+                <div class="overview-modal-box student-timeline-box">
+
+
+                    <div class="overview-modal-header">
+
+                        <div>
+
+                            <span class="modal-eyebrow">
+                                STUDENT RECRUITMENT JOURNEY
+                            </span>
+
+                            <h2 id="timelineStudentName">
+                                Student
+                            </h2>
+
+                            <p id="timelineStudentInfo">
+                                —
+                            </p>
+
+                        </div>
+
+
+                        <button
+                            type="button"
+                            class="modal-close-btn"
+                            id="closeTimelineModal"
+                        >
+
+                            <i class="fa-solid fa-xmark"></i>
+
+                        </button>
+
+                    </div>
+
+
+
+                    <div
+                        class="recruitment-timeline"
+                        id="recruitmentTimeline"
+                    >
+
+                        <div class="timeline-empty">
+
+                            <i class="fa-solid fa-route"></i>
+
+                            <span>
+                                Recruitment timeline
+                                will appear here.
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                </div>
+
+            </div>
+
+
+        </section>
+
+    </main>
+
+
+
+    <!-- =====================================================
+         CHART.JS
+    ====================================================== -->
+
+    <script
+        src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"
+    ></script>
+
+
+    <!-- COMMON JS -->
+
+    <script
+        src="{{ url_for('static', filename='js/admin/sidebar.js') }}"
+    ></script>
+
+    <script
+        src="{{ url_for('static', filename='js/admin/topbar.js') }}"
+    ></script>
+
+
+    <!-- PAGE JS -->
+
+    <script
+        src="{{ url_for('static', filename='js/admin/placement_overview.js') }}"
+    ></script>
+
+
+</body>
+
+</html>

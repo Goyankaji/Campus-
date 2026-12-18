@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HOD Settings | HOD Portal - Poornima</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/hod/hod-common.css') }}">
+</head>
+<body>
+    <div class="hod-sidebar">
+        {% include 'hod/components/sidebar.html' %}
+    </div>
+
+    <div class="hod-main">
+        {% set page_title = "Department Portal Settings" %}
+        {% include 'hod/components/topbar.html' %}
+
+        <main class="hod-content">
+            <div style="margin-bottom: 24px;">
+                <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Department Portal Settings</h1>
+                <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 2px;">Manage portal interface appearance, academic alert notifications, and security.</p>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 24px; max-width: 800px;">
+                <!-- Appearance Settings -->
+                <div class="card-panel">
+                    <div class="card-panel-header">
+                        <div class="card-panel-title">
+                            <i class="fa-solid fa-palette" style="color: var(--primary);"></i> Appearance &amp; Color Theme
+                        </div>
+                    </div>
+                    <div class="card-panel-body">
+                        <p style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 16px;">
+                            Choose your preferred visual mode. The setting is synchronized across the portal sessions on this device.
+                        </p>
+                        <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                            <label style="display: flex; align-items: center; gap: 10px; background: var(--bg-surface-elevated); border: 1px solid var(--border-color); padding: 12px 20px; border-radius: var(--radius-sm); cursor: pointer;">
+                                <input type="radio" name="portal_theme" value="dark" id="themeDarkRadio" onchange="setThemeMode('dark')">
+                                <span><i class="fa-solid fa-moon"></i> Dark Mode (Default)</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 10px; background: var(--bg-surface-elevated); border: 1px solid var(--border-color); padding: 12px 20px; border-radius: var(--radius-sm); cursor: pointer;">
+                                <input type="radio" name="portal_theme" value="light" id="themeLightRadio" onchange="setThemeMode('light')">
+                                <span><i class="fa-solid fa-sun"></i> Light Mode</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Academic Notification Preferences -->
+                <div class="card-panel">
+                    <div class="card-panel-header">
+                        <div class="card-panel-title">
+                            <i class="fa-solid fa-bell" style="color: var(--secondary);"></i> Department Alert Notifications
+                        </div>
+                    </div>
+                    <div class="card-panel-body" style="display: flex; flex-direction: column; gap: 14px;">
+                        <label style="display: flex; align-items: center; gap: 12px; font-size: 13.5px; cursor: pointer;">
+                            <input type="checkbox" id="prefRequests" checked>
+                            <span>Notify when department students submit Off-Campus, NOC, or Startup requests</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 12px; font-size: 13.5px; cursor: pointer;">
+                            <input type="checkbox" id="prefPlacements" checked>
+                            <span>Notify when department students are selected / placed in campus recruitment drives</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 12px; font-size: 13.5px; cursor: pointer;">
+                            <input type="checkbox" id="prefAnnouncements" checked>
+                            <span>Receive immediate alerts for new placement cell directives and circulars</span>
+                        </label>
+
+                        <button type="button" class="btn btn-primary btn-sm" style="align-self: flex-start; margin-top: 10px;" onclick="savePreferences()">
+                            <i class="fa-solid fa-floppy-disk"></i> Save Preferences
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Security & Password -->
+                <div class="card-panel">
+                    <div class="card-panel-header">
+                        <div class="card-panel-title">
+                            <i class="fa-solid fa-shield-halved" style="color: var(--warning);"></i> Account Security
+                        </div>
+                    </div>
+                    <div class="card-panel-body" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+                        <div>
+                            <h4 style="font-size: 14px; font-weight: 700; color: var(--text-main);">Update Login Password</h4>
+                            <p style="font-size: 12.5px; color: var(--text-muted); margin-top: 2px;">Ensure your department administrative account is secured with a strong password.</p>
+                        </div>
+                        <a href="/change-password" class="btn btn-secondary">
+                            <i class="fa-solid fa-key"></i> Update Password
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/hod/hod-common.js') }}"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const currentTheme = localStorage.getItem("campus-admin-theme") || "dark";
+            if (currentTheme === "light") {
+                const r = document.getElementById("themeLightRadio");
+                if (r) r.checked = true;
+            } else {
+                const r = document.getElementById("themeDarkRadio");
+                if (r) r.checked = true;
+            }
+        });
+
+        function setThemeMode(mode) {
+            document.documentElement.setAttribute("data-theme", mode);
+            localStorage.setItem("campus-admin-theme", mode);
+            showToast(`Theme switched to ${mode} mode`, "info");
+        }
+
+        function savePreferences() {
+            showToast("Preferences saved successfully", "success");
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mentee Dashboard | Tutor Portal - Poornima</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tutor/tutor-common.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="tutor-sidebar">
+        {% include 'tutor/components/sidebar.html' %}
+    </div>
+
+    <div class="tutor-main">
+        {% set page_title = "Mentee Placement & Academic Dashboard" %}
+        {% include 'tutor/components/topbar.html' %}
+
+        <main class="tutor-content">
+            <!-- Header -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;">
+                <div>
+                    <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Assigned Mentee Batch Overview</h1>
+                    <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 2px;">Real-time mentorship tracking: academic standing, placement pipelines, and dual-approval student requests.</p>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <label style="font-size: 13px; font-weight: 700; color: var(--text-muted);">Department / Branch:</label>
+                    <select id="branchSelector" class="form-control" style="width: auto; min-width: 220px;" onchange="handleBranchChange()">
+                        <option value="ALL">All Mentee Batches</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Monitoring Notice Banner -->
+            <div style="background: rgba(99, 102, 241, 0.08); border-left: 4px solid var(--primary); padding: 14px 18px; border-radius: var(--radius-md); font-size: 13px; margin-bottom: 24px; display: flex; align-items: flex-start; gap: 12px;">
+                <i class="fa-solid fa-circle-info" style="color: var(--primary); font-size: 18px; margin-top: 2px;"></i>
+                <div style="line-height: 1.5;">
+                    <strong style="color: var(--text-main);">Mentorship Oversight Notice:</strong>
+                    <span style="color: var(--text-muted);"> Class Tutors monitor assigned students for academic pacing, eligibility criteria, and career readiness. In accordance with university placement rules, dual-approval authority for Off-Campus, NOC, Pre-Placement, and Startup requests is handled exclusively by the TPO and Higher Authority.</span>
+                </div>
+            </div>
+
+            <!-- Top Row: Placement & Academic KPIs -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Assigned Students</div>
+                        <div class="kpi-value" id="kpiTotalStudents">-</div>
+                        <div class="kpi-sub">Total batch mentees</div>
+                    </div>
+                    <div class="kpi-icon" style="background: rgba(99, 102, 241, 0.15); color: var(--primary);">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Placed Mentees</div>
+                        <div class="kpi-value" id="kpiPlacedStudents">-</div>
+                        <div class="kpi-sub" id="kpiPlacementRate">0.0% batch placement</div>
+                    </div>
+                    <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.15); color: var(--success);">
+                        <i class="fa-solid fa-user-check"></i>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Average Batch CGPA</div>
+                        <div class="kpi-value" id="kpiAvgCgpa">-</div>
+                        <div class="kpi-sub" id="kpiBacklogStudents">0 students with backlogs</div>
+                    </div>
+                    <div class="kpi-icon" style="background: rgba(139, 92, 246, 0.15); color: var(--info);">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Average Package</div>
+                        <div class="kpi-value" id="kpiAvgPackage">-</div>
+                        <div class="kpi-sub" id="kpiMaxPackage">Max: -</div>
+                    </div>
+                    <div class="kpi-icon" style="background: rgba(14, 165, 233, 0.15); color: var(--secondary);">
+                        <i class="fa-solid fa-indian-rupee-sign"></i>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Pending Dual-Approvals</div>
+                        <div class="kpi-value" id="kpiPendingRequests">-</div>
+                        <div class="kpi-sub">Awaiting TPO / Authority</div>
+                    </div>
+                    <div class="kpi-icon" style="background: rgba(245, 158, 11, 0.15); color: var(--warning);">
+                        <i class="fa-solid fa-clock"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-panel">
+                <div class="card-panel-header">
+                    <div class="card-panel-title"><i class="fa-solid fa-users" style="color:var(--primary)"></i> Assigned PCE Mentees</div>
+                    <a href="/tutor/students" class="btn btn-secondary btn-sm">Open Mentee Directory <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead><tr><th>Student</th><th>Registration / Enrollment</th><th>Branch</th><th>CGPA</th><th>Backlogs</th><th>Academic standing</th></tr></thead>
+                        <tbody id="tutorMenteesTbody"><tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-muted)">Loading assigned mentees…</td></tr></tbody>
+                    </table>
+                </div>
+                <div id="tutorMenteeListNote" style="font-size:12px;color:var(--text-muted);margin-top:8px"></div>
+            </div>
+
+            <!-- Charts Section: 5 Visual Analytics Panels -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; margin-bottom: 24px;">
+                <!-- Chart 1: Placement Status -->
+                <div class="card-panel" style="margin-bottom: 0;">
+                    <div class="card-panel-header">
+                        <div class="card-panel-title">
+                            <i class="fa-solid fa-chart-pie" style="color: var(--success);"></i> Mentee Placement Status
+                        </div>
+                    </div>
+                    <div style="position: relative; height: 240px; display: flex; align-items: center; justify-content: center; padding: 10px;">
+                        <canvas id="tutorPlacementChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Package Brackets -->
+                <div class="card-panel" style="margin-bottom: 0;">
+                    <div class="card-panel-header">
+                        <div class="card-panel-title">
+                            <i class="fa-solid fa-chart-column" style="color: var(--secondary);"></i> Salary Brackets (LPA)
+                        </div>
+                    </div>
+                    <div style="position: relative; height: 240px; display: flex; align-items: center; justify-content: center; padding: 10px;">
+                        <canvas id="tutorPackageChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 3: Request Types -->
+                <div class="card-panel" style="margin-bottom: 0;">
+                    <div class="card-panel-header">
+                        <div class="card-panel-title">
+                            <i class="fa-solid fa-folder-tree" style="color: var(--warning);"></i> Mentee Requests by Type
+                        </div>
+                    </div>
+                    <div style="position: relative; height: 240px; display: flex; align-items: center; justify-content: center; padding: 10px;">
+                        <canvas id="tutorReqTypeChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 4: CGPA Ranges -->
+                <div class="card-panel" style="margin-bottom: 0;">
+                    <div class="card-panel-header">
+                        <div class="card-panel-title">
+                            <i class="fa-solid fa-chart-simple" style="color: var(--primary);"></i> CGPA Distribution
+                        </div>
+                    </div>
+                    <div style="position: relative; height: 240px; display: flex; align-items: center; justify-content: center; padding: 10px;">
+                        <canvas id="tutorCgpaChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 5: Backlogs -->
+                <div class="card-panel" style="margin-bottom: 0;">
+                    <div class="card-panel-header">
+                        <div class="card-panel-title">
+                            <i class="fa-solid fa-triangle-exclamation" style="color: var(--danger);"></i> Academic Backlog Profile
+                        </div>
+                    </div>
+                    <div style="position: relative; height: 240px; display: flex; align-items: center; justify-content: center; padding: 10px;">
+                        <canvas id="tutorBacklogChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Student Requests Monitoring Queue -->
+            <div class="card-panel">
+                <div class="card-panel-header">
+                    <div class="card-panel-title">
+                        <i class="fa-solid fa-clipboard-list" style="color: var(--primary);"></i> Mentee Student Requests (Live Dual-Approval Tracking)
+                    </div>
+                    <a href="/tutor/requests" class="btn btn-secondary btn-sm">
+                        View All Requests <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Branch</th>
+                                <th>Request Type</th>
+                                <th>Company / Entity</th>
+                                <th>TPO Status</th>
+                                <th>Authority Status</th>
+                                <th>Final Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tutorRequestsTbody">
+                            <tr><td colspan="8" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading requests...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Recent Mentee Placements -->
+            <div class="card-panel">
+                <div class="card-panel-header">
+                    <div class="card-panel-title">
+                        <i class="fa-solid fa-award" style="color: var(--success);"></i> Recent Mentee Placement Achievements
+                    </div>
+                    <a href="/tutor/placement-records" class="btn btn-secondary btn-sm">
+                        Full Placement Directory <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Branch</th>
+                                <th>Company</th>
+                                <th>Role</th>
+                                <th>Package</th>
+                                <th>Selection Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tutorPlacementsTbody">
+                            <tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading placements...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tutor/tutor-common.js') }}"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            loadBranches();
+            loadDashboardData();
+            loadMenteeRoster();
+        });
+
+        async function loadMenteeRoster() {
+            const tbody = document.getElementById("tutorMenteesTbody");
+            try {
+                const response = await fetch("/api/tutor/students?limit=1000");
+                const data = await response.json();
+                if (!response.ok || !data.success) throw new Error(data.message || "Could not load assigned mentees");
+                const students = data.students || [];
+                if (!students.length) {
+                    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-muted)">No PCE mentees are currently assigned.</td></tr>`;
+                    return;
+                }
+                tbody.innerHTML = students.map(student => `
+                    <tr>
+                        <td><a href="/tutor/students/${encodeURIComponent(student.student_id)}">${escapeHtml(student.student_name)}</a></td>
+                        <td>${escapeHtml(student.registration_no || student.enrollment_no || "—")}<br><small>${escapeHtml(student.enrollment_no || "")}</small></td>
+                        <td>${escapeHtml(student.branch_code || student.branch_name || "—")}</td>
+                        <td>${student.cgpa == null ? "—" : Number(student.cgpa).toFixed(2)}</td>
+                        <td>${Number(student.active_backlogs || 0)}</td>
+                        <td>${escapeHtml(student.academic_tag || "—")}</td>
+                    </tr>`).join("");
+                document.getElementById("tutorMenteeListNote").textContent = data.truncated
+                    ? `Showing ${students.length} of ${data.assigned_total} assigned mentees. Open the directory to search and filter.`
+                    : `Showing ${students.length} assigned mentees from the PCE-scoped directory.`;
+            } catch (error) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:20px;color:#ef4444">Unable to load assigned mentees.</td></tr>`;
+            }
+        }
+
+        async function loadBranches() {
+            try {
+                const res = await fetch("/api/tutor/branches");
+                const data = await res.json();
+                if (!data.success) return;
+
+                const sel = document.getElementById("branchSelector");
+                const current = localStorage.getItem("tutor-selected-branch") || "ALL";
+
+                data.branches.forEach(b => {
+                    const opt = document.createElement("option");
+                    opt.value = b.branch_id;
+                    opt.textContent = `${b.branch_name} (${b.branch_code})`;
+                    if (b.branch_id === current) opt.selected = true;
+                    sel.appendChild(opt);
+                });
+            } catch (e) {
+                console.error("Failed to load branches:", e);
+            }
+        }
+
+        function handleBranchChange() {
+            const val = document.getElementById("branchSelector").value;
+            localStorage.setItem("tutor-selected-branch", val);
+            loadDashboardData();
+        }
+
+        async function loadDashboardData() {
+            const branchId = document.getElementById("branchSelector").value;
+            try {
+                const res = await fetch(`/api/tutor/dashboard-stats?branch_id=${encodeURIComponent(branchId)}`);
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || "Failed to load dashboard");
+
+                const s = data.stats || {};
+                document.getElementById("kpiTotalStudents").textContent = s.total_students || 0;
+                document.getElementById("kpiPlacedStudents").textContent = s.placed_students || 0;
+                document.getElementById("kpiPlacementRate").textContent = `${s.placement_rate || 0}% placement rate`;
+                document.getElementById("kpiAvgCgpa").textContent = s.avg_cgpa ? Number(s.avg_cgpa).toFixed(2) : "0.0";
+                document.getElementById("kpiBacklogStudents").textContent = `${s.backlog_students || 0} mentees with backlogs`;
+                document.getElementById("kpiAvgPackage").textContent = (s.avg_package ? Number(s.avg_package).toFixed(2) : "0.0") + " LPA";
+                document.getElementById("kpiMaxPackage").textContent = `Max: ${(s.max_package ? Number(s.max_package).toFixed(2) : "0.0")} LPA`;
+                document.getElementById("kpiPendingRequests").textContent = s.pending_requests || 0;
+
+                renderRequests(data.recent_requests || []);
+                renderPlacements(data.recent_placements || []);
+                renderTutorCharts(data.charts);
+
+            } catch (err) {
+                console.error(err);
+                showToast("Failed to load dashboard metrics", "danger");
+            }
+        }
+
+        function renderRequests(list) {
+            const tbody = document.getElementById("tutorRequestsTbody");
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 24px; color: var(--text-muted);">No student requests found for this batch.</td></tr>`;
+                return;
+            }
+
+            const getPill = (status) => {
+                if (status === 'APPROVED') return `<span class="badge badge-approved"><i class="fa-solid fa-check"></i> APPROVED</span>`;
+                if (status === 'REJECTED') return `<span class="badge badge-rejected"><i class="fa-solid fa-xmark"></i> REJECTED</span>`;
+                return `<span class="badge badge-pending"><i class="fa-solid fa-clock"></i> PENDING</span>`;
+            };
+
+            tbody.innerHTML = list.map(r => `
+                <tr>
+                    <td>
+                        <div style="font-weight: 700;">${escapeHtml(r.student_name)}</div>
+                        <div style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(r.enrollment_no)}</div>
+                    </td>
+                    <td><span class="badge badge-secondary">${escapeHtml(r.branch_code || 'B.Tech')}</span></td>
+                    <td><strong>${escapeHtml(r.request_type ? r.request_type.replace(/_/g, ' ') : '')}</strong></td>
+                    <td>${escapeHtml(r.company_name || r.title || '-')}</td>
+                    <td>${getPill(r.tpo_status)}</td>
+                    <td>${getPill(r.authority_status)}</td>
+                    <td>${getPill(r.final_status)}</td>
+                    <td>
+                        <a href="/tutor/requests/${r.request_id}" class="btn btn-secondary btn-sm" title="View details">
+                            <i class="fa-solid fa-eye"></i> View Dossier
+                        </a>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        function renderPlacements(list) {
+            const tbody = document.getElementById("tutorPlacementsTbody");
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--text-muted);">No placement selections recorded yet.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(p => `
+                <tr>
+                    <td>
+                        <div style="font-weight: 700;">${escapeHtml(p.student_name)}</div>
+                        <div style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(p.enrollment_no)}</div>
+                    </td>
+                    <td><span class="badge badge-secondary">${escapeHtml(p.branch_code || '-')}</span></td>
+                    <td><strong>${escapeHtml(p.company_name)}</strong></td>
+                    <td>${escapeHtml(p.designation || 'Associate Engineer')}</td>
+                    <td><span class="badge badge-approved">${p.package_lpa ? p.package_lpa + ' LPA' : '-'}</span></td>
+                    <td><span style="font-size: 12px; color: var(--text-muted);">${p.placed_date_formatted || '-'}</span></td>
+                </tr>
+            `).join("");
+        }
+
+        let chartInstances = {};
+
+        function renderTutorCharts(charts) {
+            if (!charts) return;
+            const cardBg = getComputedStyle(document.documentElement).getPropertyValue('--bg-card').trim() || '#1e293b';
+            const textMain = getComputedStyle(document.documentElement).getPropertyValue('--text-main').trim() || '#f8fafc';
+            const textMuted = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim() || '#94a3b8';
+
+            // 1. Placement Status
+            const ctx1 = document.getElementById("tutorPlacementChart");
+            if (ctx1) {
+                if (chartInstances.pStatus) chartInstances.pStatus.destroy();
+                const pData = charts.placement_status || { placed: 0, unplaced: 0 };
+                chartInstances.pStatus = new Chart(ctx1, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Placed Mentees', 'Unplaced Mentees'],
+                        datasets: [{
+                            data: [pData.placed || 0, pData.unplaced || 0],
+                            backgroundColor: ['#10b981', '#64748b'],
+                            borderColor: cardBg,
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12, color: textMain } }
+                        }
+                    }
+                });
+            }
+
+            // 2. Package Brackets
+            const ctx2 = document.getElementById("tutorPackageChart");
+            if (ctx2) {
+                if (chartInstances.pkg) chartInstances.pkg.destroy();
+                const bData = charts.package_brackets || {};
+                chartInstances.pkg = new Chart(ctx2, {
+                    type: 'bar',
+                    data: {
+                        labels: ['< 5 LPA', '5-10 LPA', '10-15 LPA', '> 15 LPA'],
+                        datasets: [{
+                            label: 'Mentee Count',
+                            data: [bData.under_5 || 0, bData['5_to_10'] || 0, bData['10_to_15'] || 0, bData.above_15 || 0],
+                            backgroundColor: '#0ea5e9',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, ticks: { stepSize: 1, color: textMuted }, grid: { color: 'rgba(148, 163, 184, 0.15)' } },
+                            x: { ticks: { color: textMuted }, grid: { display: false } }
+                        }
+                    }
+                });
+            }
+
+            // 3. Request Types
+            const ctx3 = document.getElementById("tutorReqTypeChart");
+            if (ctx3) {
+                if (chartInstances.req) chartInstances.req.destroy();
+                const rData = charts.request_types || {};
+                chartInstances.req = new Chart(ctx3, {
+                    type: 'pie',
+                    data: {
+                        labels: ['Off-Campus', 'NOC', 'Pre-Placement', 'Startup'],
+                        datasets: [{
+                            data: [rData.OFF_CAMPUS || 0, rData.NOC || 0, rData.PRE_PLACEMENT || 0, rData.STARTUP || 0],
+                            backgroundColor: ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b'],
+                            borderColor: cardBg,
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12, color: textMain } }
+                        }
+                    }
+                });
+            }
+
+            // 4. CGPA Distribution
+            const ctx4 = document.getElementById("tutorCgpaChart");
+            if (ctx4) {
+                if (chartInstances.cgpa) chartInstances.cgpa.destroy();
+                const cData = charts.cgpa_distribution || {};
+                chartInstances.cgpa = new Chart(ctx4, {
+                    type: 'bar',
+                    data: {
+                        labels: ['>= 8.5', '7.5 - 8.49', '6.5 - 7.49', '< 6.5'],
+                        datasets: [{
+                            label: 'Students',
+                            data: [cData.excellent || 0, cData.good || 0, cData.average || 0, cData.low || 0],
+                            backgroundColor: ['#10b981', '#6366f1', '#f59e0b', '#ef4444'],
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, ticks: { stepSize: 1, color: textMuted }, grid: { color: 'rgba(148, 163, 184, 0.15)' } },
+                            x: { ticks: { color: textMuted }, grid: { display: false } }
+                        }
+                    }
+                });
+            }
+
+            // 5. Backlog Distribution
+            const ctx5 = document.getElementById("tutorBacklogChart");
+            if (ctx5) {
+                if (chartInstances.backlog) chartInstances.backlog.destroy();
+                const blData = charts.backlog_distribution || {};
+                chartInstances.backlog = new Chart(ctx5, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['0 Backlogs (Clear)', '1 Active Backlog', '2+ Backlogs'],
+                        datasets: [{
+                            data: [blData.zero || 0, blData.one || 0, blData.two_or_more || 0],
+                            backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+                            borderColor: cardBg,
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12, color: textMain } }
+                        }
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>

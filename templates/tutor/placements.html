@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mentee Placements | Tutor Portal - Poornima</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tutor/tutor-common.css') }}">
+</head>
+<body>
+    <div class="tutor-sidebar">
+        {% include 'tutor/components/sidebar.html' %}
+    </div>
+
+    <div class="tutor-main">
+        {% set page_title = "Mentee Placement Records" %}
+        {% include 'tutor/components/topbar.html' %}
+
+        <main class="tutor-content">
+            <div style="margin-bottom: 24px;">
+                <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Mentee Campus &amp; Off-Campus Placements</h1>
+                <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 2px;">Track recruitment offers, salary packages, and employer selections for your assigned batch.</p>
+            </div>
+
+            <!-- Filters -->
+            <div class="card-panel">
+                <div class="card-panel-body" style="padding: 18px 24px;">
+                    <div style="display: flex; gap: 14px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+                        <div style="display: flex; gap: 12px; flex: 1; min-width: 280px; flex-wrap: wrap;">
+                            <input type="text" id="plSearch" class="form-control" placeholder="Search by student, enrollment, company..." style="max-width: 320px;" oninput="debouncePlSearch()">
+                            
+                            <select id="plBranchFilter" class="form-control" style="width: auto; min-width: 200px;" onchange="loadPlacements()">
+                                <option value="ALL">All Mentee Batches</option>
+                            </select>
+
+                            <select id="plTypeFilter" class="form-control" style="width: auto; min-width: 170px;" onchange="loadPlacements()">
+                                <option value="ALL">All Placement Types</option>
+                                <option value="ON_CAMPUS">On Campus</option>
+                                <option value="OFF_CAMPUS">Off Campus</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Branch</th>
+                                <th>Company</th>
+                                <th>Designation</th>
+                                <th>Package (LPA)</th>
+                                <th>Drive Type</th>
+                                <th>Selection Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="placementsTbody">
+                            <tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading placement records...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tutor/tutor-common.js') }}"></script>
+    <script>
+        let plSearchTimer = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadBranches();
+            loadPlacements();
+        });
+
+        async function loadBranches() {
+            try {
+                const res = await fetch("/api/tutor/branches");
+                const data = await res.json();
+                if (!data.success) return;
+
+                const sel = document.getElementById("plBranchFilter");
+                data.branches.forEach(b => {
+                    const opt = document.createElement("option");
+                    opt.value = b.branch_id;
+                    opt.textContent = `${b.branch_name} (${b.branch_code})`;
+                    sel.appendChild(opt);
+                });
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function debouncePlSearch() {
+            clearTimeout(plSearchTimer);
+            plSearchTimer = setTimeout(loadPlacements, 300);
+        }
+
+        async function loadPlacements() {
+            const search = document.getElementById("plSearch").value.trim();
+            const branch = document.getElementById("plBranchFilter").value;
+            const type = document.getElementById("plTypeFilter").value;
+
+            const url = new URL("/api/tutor/placements", window.location.origin);
+            if (search) url.searchParams.set("search", search);
+            if (branch !== "ALL") url.searchParams.set("branch_id", branch);
+            if (type !== "ALL") url.searchParams.set("placement_type", type);
+
+            try {
+                const res = await fetch(url.toString());
+                const data = await res.json();
+                const tbody = document.getElementById("placementsTbody");
+
+                if (!data.success || !data.placements || !data.placements.length) {
+                    tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 32px; color: var(--text-muted);"><i class="fa-solid fa-briefcase" style="font-size: 24px; margin-bottom: 8px; display: block;"></i> No placement records found for the selected criteria.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = data.placements.map(p => `
+                    <tr>
+                        <td>
+                            <div style="font-weight: 700;">${escapeHtml(p.student_name)}</div>
+                            <div style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(p.enrollment_no)}</div>
+                        </td>
+                        <td><span class="badge badge-secondary">${escapeHtml(p.branch_code || '-')}</span></td>
+                        <td><strong>${escapeHtml(p.company_name)}</strong></td>
+                        <td>${escapeHtml(p.designation || 'Software Engineer')}</td>
+                        <td><span class="badge badge-approved" style="font-size: 12.5px;">${p.package_lpa ? p.package_lpa + ' LPA' : '-'}</span></td>
+                        <td><span class="badge badge-info">${escapeHtml(p.placement_type || 'ON_CAMPUS')}</span></td>
+                        <td><span style="font-size: 12px; color: var(--text-muted);">${p.placed_date_formatted || '-'}</span></td>
+                    </tr>
+                `).join("");
+            } catch (e) {
+                console.error(e);
+                showToast("Failed to load placements", "danger");
+            }
+        }
+    </script>
+</body>
+</html>

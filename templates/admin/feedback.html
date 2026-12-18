@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Feedback Management | Campus</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/sidebar.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/topbar.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/feedback.css') }}">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+
+<body>
+
+<div class="admin-layout">
+
+    {% include 'admin/components/sidebar.html' %}
+
+    <main class="main-content">
+
+        {% include 'admin/components/topbar.html' %}
+
+        <section class="feedback-page">
+
+            <!-- =====================================================
+                 HEADER
+            ====================================================== -->
+
+            <div class="feedback-header">
+
+                <div>
+                    <div class="page-eyebrow">
+                        ADMINISTRATION
+                    </div>
+
+                    <h1>Feedback Management</h1>
+
+                    <p>
+                        Review, assign and resolve user feedback.
+                    </p>
+                </div>
+
+                <div class="feedback-header-actions">
+
+                    <button
+                        type="button"
+                        class="feedback-header-btn"
+                        id="refreshFeedbackBtn">
+
+                        <i class="fas fa-rotate-right"></i>
+
+                        Refresh
+                    </button>
+
+                    <button
+                        type="button"
+                        class="feedback-header-btn primary"
+                        id="exportFeedbackBtn">
+
+                        <i class="fas fa-file-export"></i>
+
+                        Export
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <!-- =====================================================
+                 STATS
+            ====================================================== -->
+
+            <div class="feedback-stats-grid">
+
+                <div class="feedback-stat-card">
+
+                    <div class="feedback-stat-icon">
+                        <i class="fas fa-comments"></i>
+                    </div>
+
+                    <div>
+                        <span>Total Feedback</span>
+                        <strong id="totalFeedback">0</strong>
+                    </div>
+
+                </div>
+
+
+                <div class="feedback-stat-card">
+
+                    <div class="feedback-stat-icon open">
+                        <i class="fas fa-inbox"></i>
+                    </div>
+
+                    <div>
+                        <span>Open</span>
+                        <strong id="openFeedback">0</strong>
+                    </div>
+
+                </div>
+
+
+                <div class="feedback-stat-card">
+
+                    <div class="feedback-stat-icon review">
+                        <i class="fas fa-magnifying-glass"></i>
+                    </div>
+
+                    <div>
+                        <span>In Review</span>
+                        <strong id="reviewFeedback">0</strong>
+                    </div>
+
+                </div>
+
+
+                <div class="feedback-stat-card">
+
+                    <div class="feedback-stat-icon resolved">
+                        <i class="fas fa-circle-check"></i>
+                    </div>
+
+                    <div>
+                        <span>Resolved</span>
+                        <strong id="resolvedFeedback">0</strong>
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- =====================================================
+                 TOOLBAR
+            ====================================================== -->
+
+            <div class="feedback-toolbar">
+
+                <div class="feedback-search">
+
+                    <i class="fas fa-search"></i>
+
+                    <input
+                        type="text"
+                        id="feedbackSearch"
+                        placeholder="Search subject, user, category..."
+                        autocomplete="off">
+
+                </div>
+
+
+                <select id="feedbackCategory">
+                    <option value="">All Categories</option>
+                </select>
+
+
+                <select id="feedbackPriority">
+
+                    <option value="">
+                        All Priorities
+                    </option>
+
+                    <option value="LOW">
+                        Low
+                    </option>
+
+                    <option value="MEDIUM">
+                        Medium
+                    </option>
+
+                    <option value="HIGH">
+                        High
+                    </option>
+
+                </select>
+
+
+                <select id="feedbackStatus">
+
+                    <option value="">
+                        All Status
+                    </option>
+
+                    <option value="OPEN">
+                        Open
+                    </option>
+
+                    <option value="IN_REVIEW">
+                        In Review
+                    </option>
+
+                    <option value="RESOLVED">
+                        Resolved
+                    </option>
+
+                    <option value="CLOSED">
+                        Closed
+                    </option>
+
+                </select>
+
+
+                <button
+                    type="button"
+                    class="feedback-reset-btn"
+                    id="resetFeedbackFilters">
+
+                    <i class="fas fa-rotate-left"></i>
+
+                    Reset
+
+                </button>
+
+            </div>
+
+
+            <!-- =====================================================
+                 TABLE
+            ====================================================== -->
+
+            <div class="feedback-table-card">
+
+                <div class="feedback-table-head">
+
+                    <div>
+                        <h2>Feedback</h2>
+
+                        <span id="feedbackResultCount">
+                            0 results
+                        </span>
+                    </div>
+
+                </div>
+
+
+                <div
+                    class="feedback-loading"
+                    id="feedbackLoading">
+
+                    <i class="fas fa-spinner fa-spin"></i>
+
+                    Loading feedback...
+
+                </div>
+
+
+                <div
+                    class="feedback-table-wrapper"
+                    id="feedbackTableWrapper">
+
+                    <table class="feedback-table">
+
+                        <thead>
+
+                        <tr>
+
+                            <th>User</th>
+
+                            <th>Subject</th>
+
+                            <th>Category</th>
+
+                            <th>Priority</th>
+
+                            <th>Rating</th>
+
+                            <th>Status</th>
+
+                            <th>Created</th>
+
+                            <th>Action</th>
+
+                        </tr>
+
+                        </thead>
+
+                        <tbody id="feedbackTableBody">
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+
+                <div
+                    class="feedback-empty"
+                    id="feedbackEmpty">
+
+                    <div class="feedback-empty-icon">
+                        <i class="fas fa-comments"></i>
+                    </div>
+
+                    <h3>No feedback found</h3>
+
+                    <p>
+                        There are no feedback records matching the
+                        selected filters.
+                    </p>
+
+                </div>
+
+
+                <!-- =================================================
+                     PAGINATION
+                ================================================== -->
+
+                <div class="feedback-pagination">
+
+                    <button
+                        type="button"
+                        id="prevFeedbackPage">
+
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+
+                    <div id="feedbackPagination"></div>
+
+                    <button
+                        type="button"
+                        id="nextFeedbackPage">
+
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<!-- =============================================================
+     DETAILS DRAWER
+============================================================== -->
+
+<div
+    class="feedback-drawer"
+    id="feedbackDetailsDrawer">
+
+    <div class="feedback-drawer-header">
+
+        <div>
+
+            <div class="page-eyebrow">
+                FEEDBACK DETAILS
+            </div>
+
+            <h2 id="drawerFeedbackSubject">
+                Feedback
+            </h2>
+
+        </div>
+
+        <button
+            type="button"
+            class="drawer-close"
+            id="closeFeedbackDrawer">
+
+            <i class="fas fa-xmark"></i>
+
+        </button>
+
+    </div>
+
+
+    <div
+        class="feedback-drawer-body"
+        id="feedbackDrawerBody">
+
+        <!-- JS -->
+
+    </div>
+
+</div>
+
+
+<div
+    class="drawer-overlay"
+    id="feedbackDrawerOverlay">
+</div>
+
+
+<!-- =============================================================
+     TOAST
+============================================================== -->
+
+<div
+    class="feedback-toast"
+    id="feedbackToast">
+</div>
+
+
+<script
+    src="{{ url_for('static', filename='js/admin/sidebar.js') }}">
+</script>
+
+<script
+    src="{{ url_for('static', filename='js/admin/topbar.js') }}">
+</script>
+
+<script
+    src="{{ url_for('static', filename='js/admin/feedback.js') }}">
+</script>
+
+</body>
+</html>

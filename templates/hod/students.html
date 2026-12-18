@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Department Students | HOD Portal - Poornima</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/hod/hod-common.css') }}">
+</head>
+<body>
+    <div class="hod-sidebar">
+        {% include 'hod/components/sidebar.html' %}
+    </div>
+
+    <div class="hod-main">
+        {% set page_title = "Department Students Directory" %}
+        {% include 'hod/components/topbar.html' %}
+
+        <main class="hod-content">
+            <div style="margin-bottom: 24px;">
+                <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Department Student Academic Directory</h1>
+                <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 2px;">Track academic performance, placement eligibility, backlogs, and placement records.</p>
+            </div>
+
+            <!-- Search and Filter Bar -->
+            <div class="card-panel">
+                <div class="card-panel-body" style="padding: 18px 24px;">
+                    <div style="display: flex; gap: 14px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+                        <div style="display: flex; gap: 12px; flex: 1; min-width: 280px; flex-wrap: wrap;">
+                            <input type="text" id="stuSearch" class="form-control" placeholder="Search by student name, enrollment no, email..." style="max-width: 320px;" oninput="debounceStuSearch()">
+                            
+                            <select id="stuBranchFilter" class="form-control" style="width: auto; min-width: 200px;" onchange="loadStudents()">
+                                <option value="ALL">All Engineering Depts</option>
+                            </select>
+
+                            <select id="stuPlacedFilter" class="form-control" style="width: auto; min-width: 170px;" onchange="loadStudents()">
+                                <option value="ALL">All Placement Statuses</option>
+                                <option value="PLACED">Placed</option>
+                                <option value="UNPLACED">Unplaced</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Branch</th>
+                                <th>CGPA</th>
+                                <th>Backlogs</th>
+                                <th>Status</th>
+                                <th>Company Placed</th>
+                                <th>Package</th>
+                                <th>Contact</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentsTbody">
+                            <tr><td colspan="8" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading students...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/hod/hod-common.js') }}"></script>
+    <script>
+        let searchTimer = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadBranches();
+            loadStudents();
+        });
+
+        async function loadBranches() {
+            try {
+                const res = await fetch("/api/hod/branches");
+                const data = await res.json();
+                if (!data.success) return;
+
+                const sel = document.getElementById("stuBranchFilter");
+                data.branches.forEach(b => {
+                    const opt = document.createElement("option");
+                    opt.value = b.branch_id;
+                    opt.textContent = `${b.branch_name} (${b.branch_code})`;
+                    sel.appendChild(opt);
+                });
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function debounceStuSearch() {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(loadStudents, 300);
+        }
+
+        async function loadStudents() {
+            const search = document.getElementById("stuSearch").value.trim();
+            const branch = document.getElementById("stuBranchFilter").value;
+            const status = document.getElementById("stuPlacedFilter").value;
+
+            const url = new URL("/api/hod/students", window.location.origin);
+            if (search) url.searchParams.set("search", search);
+            if (branch !== "ALL") url.searchParams.set("branch_id", branch);
+            if (status !== "ALL") url.searchParams.set("placement_status", status);
+
+            try {
+                const res = await fetch(url.toString());
+                const data = await res.json();
+                const tbody = document.getElementById("studentsTbody");
+
+                if (!data.success || !data.students || !data.students.length) {
+                    tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 32px; color: var(--text-muted);"><i class="fa-solid fa-users-slash" style="font-size: 24px; margin-bottom: 8px; display: block;"></i> No students found matching the criteria.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = data.students.map(s => {
+                    const isPlaced = s.is_placed || s.placement_count > 0;
+                    const statusBadge = isPlaced
+                        ? `<span class="badge badge-approved"><i class="fa-solid fa-check"></i> PLACED</span>`
+                        : `<span class="badge badge-secondary">UNPLACED</span>`;
+
+                    return `
+                        <tr>
+                            <td>
+                                <div style="font-weight: 700;">${escapeHtml(s.student_name)}</div>
+                                <div style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(s.enrollment_no)}</div>
+                            </td>
+                            <td><span class="badge badge-secondary">${escapeHtml(s.branch_code || '-')}</span></td>
+                            <td><strong>${s.cgpa != null ? s.cgpa : 'N/A'}</strong></td>
+                            <td>${s.active_backlogs > 0 ? `<span class="badge badge-rejected">${s.active_backlogs} Active</span>` : `<span style="color: var(--text-dim);">0</span>`}</td>
+                            <td>${statusBadge}</td>
+                            <td><strong>${escapeHtml(s.placed_company || '-')}</strong></td>
+                            <td>${s.highest_package ? `<span class="badge badge-approved">${s.highest_package} LPA</span>` : '-'}</td>
+                            <td>
+                                <div style="font-size: 12px; color: var(--text-muted);">${escapeHtml(s.email || '-')}</div>
+                                <div style="font-size: 11px; color: var(--text-dim);">${escapeHtml(s.phone || '')}</div>
+                            </td>
+                        </tr>
+                    `;
+                }).join("");
+            } catch (e) {
+                console.error(e);
+                showToast("Failed to load students", "danger");
+            }
+        }
+    </script>
+</body>
+</html>

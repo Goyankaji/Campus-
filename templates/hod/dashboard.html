@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Department Dashboard | HOD Portal - Poornima</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/hod/hod-common.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="hod-sidebar">
+        {% include 'hod/components/sidebar.html' %}
+    </div>
+
+    <div class="hod-main">
+        {% set page_title = "Department Dashboard & NOC Oversight" %}
+        {% include 'hod/components/topbar.html' %}
+
+        <main class="hod-content">
+            <!-- Header & Department Filter -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;">
+                <div>
+                    <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Department Academic &amp; Placement Oversight</h1>
+                    <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 2px;">Real-time academic tracking, student placements, and first-stage NOC approval management.</p>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <label style="font-size: 13px; font-weight: 700; color: var(--text-muted);">Department Filter:</label>
+                    <select id="branchSelector" class="form-control" style="width: auto; min-width: 220px;" onchange="handleBranchChange()">
+                        <option value="ALL">All Department Branches</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Active Pending Approval Alert Banner -->
+            <div id="pendingNocAlert" style="display: none; background: rgba(245, 158, 11, 0.12); border-left: 4px solid var(--warning); padding: 14px 18px; border-radius: var(--radius-md); font-size: 13.5px; margin-bottom: 24px; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <i class="fa-solid fa-triangle-exclamation" style="color: var(--warning); font-size: 20px;"></i>
+                    <div>
+                        <strong style="color: var(--text-main);">Action Required — Stage 1 NOC Approvals:</strong>
+                        <span style="color: var(--text-muted);" id="pendingNocAlertText">You have pending student NOC requests awaiting your departmental review.</span>
+                    </div>
+                </div>
+                <a href="/hod/requests?type=NOC&status=HOD_PENDING" class="btn btn-warning btn-sm" style="font-weight: 700;">
+                    <i class="fa-solid fa-clipboard-check"></i> Review NOC Requests
+                </a>
+            </div>
+
+            <!-- Department KPI Cards (8 Production Metric Cards) -->
+            <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 24px;">
+                <!-- 1. Total Department Students -->
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Total Dept Students</div>
+                        <div class="kpi-value" id="kpiTotalStudents">-</div>
+                        <div class="kpi-sub">Active enrolled candidates</div>
+                    </div>
+                    <div class="kpi-icon" style="background: rgba(13, 148, 136, 0.15); color: var(--primary);">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                </div>
+
+                <!-- 2. Eligible Students -->
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Eligible Students</div>
+                        <div class="kpi-value" id="kpiEligibleStudents">-</div>
+                        <div class="kpi-sub">CGPA &ge; 6.0 &amp; Zero Backlogs</div>
+                    </div>
+                    <div class="kpi-icon" style="background: rgba(2, 132, 199, 0.15); color: var(--secondary);">
+                        <i class="fa-solid fa-user-graduate"></i>
+                    </div>
+                </div>
+
+                <!-- 3. Placed Students -->
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Students Placed</div>
+                        <div class="kpi-value" id="kpiPlacedStudents">-</div>
+                        <div class="kpi-sub" id="kpiPlacementRate">0.0% placement rate</div>
+                    </div>
+                    <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.15); color: var(--success);">
+                        <i class="fa-solid fa-user-check"></i>
+                    </div>
+                </div>
+
+                <!-- 4. Placement Rate -->
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Placement Rate</div>
+                        <div class="kpi-value" id="kpiPlacementRateNum">0.0%</div>
+                        <div class="kpi-sub" id="kpiAvgPackage">Avg: -</div>
+                    </div>
+                    <div class="kpi-icon" style="background: rgba(6, 182, 212, 0.15); color: var(--info);">
+                        <i class="fa-solid fa-percent"></i>
+                    </div>
+                </div>
+
+                <!-- 5. Pending NOC Requests -->
+                <div class="kpi-card" style="border-left: 3px solid var(--warning);">
+                    <div>
+                        <div class="kpi-label">Pending NOC Requests</div>
+                        <div class="kpi-value" id="kpiPendingNoc" style="color: var(--warning);">-</div>
+                        <div class="kpi-sub">Awaiting your approval (Stage 1)</div>
+                    </div>
+                    <div class="kpi-icon" style="background: rgba(245, 158, 11, 0.15); color: var(--warning);">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                    </div>
+                </div>
+
+                <!-- 6. Approved NOC Requests -->
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Approved NOC Requests</div>
+                        <div class="kpi-value" id="kpiApprovedNoc" style="color: var(--success);">-</div>
+                        <div class="kpi-sub">Endorsed to Higher Authority</div>
+                    </div>
+                    <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.15); color: var(--success);">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                </div>
+
+                <!-- 7. Rejected NOC Requests -->
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Rejected NOC Requests</div>
+                        <div class="kpi-value" id="kpiRejectedNoc" style="color: var(--danger);">-</div>
+                        <div class="kpi-sub">Declined / Closed requests</div>
+                    </div>
+                    <div class="kpi-icon" style="background: rgba(239, 68, 68, 0.15); color: var(--danger);">
+                        <i class="fa-solid fa-circle-xmark"></i>
+                    </div>
+                </div>
+
+                <!-- 8. Total Department Offers -->
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Dept Placement Count</div>
+                        <div class="kpi-value" id="kpiPlacementCount">-</div>
+                        <div class="kpi-sub" id="kpiMaxPackage">Max: -</div>
+                    </div>
+                    <div class="kpi-icon" style="background: rgba(13, 148, 136, 0.15); color: var(--primary);">
+                        <i class="fa-solid fa-briefcase"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Department Visual Analytics Charts -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; margin-bottom: 24px;">
+                <div class="card-panel" style="margin-bottom: 0;">
+                    <div class="card-panel-header">
+                        <div class="card-panel-title">
+                            <i class="fa-solid fa-chart-pie" style="color: var(--primary);"></i> Department Placement Distribution
+                        </div>
+                    </div>
+                    <div style="position: relative; height: 260px; display: flex; align-items: center; justify-content: center; padding: 10px;">
+                        <canvas id="deptPlacementChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card-panel" style="margin-bottom: 0;">
+                    <div class="card-panel-header">
+                        <div class="card-panel-title">
+                            <i class="fa-solid fa-chart-column" style="color: var(--secondary);"></i> Salary Brackets (LPA)
+                        </div>
+                    </div>
+                    <div style="position: relative; height: 260px; display: flex; align-items: center; justify-content: center; padding: 10px;">
+                        <canvas id="deptPackageChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Student Requests Monitoring Queue -->
+            <div class="card-panel">
+                <div class="card-panel-header">
+                    <div class="card-panel-title">
+                        <i class="fa-solid fa-clipboard-list" style="color: var(--primary);"></i> Recent Student Requests (Stage 1 HOD Review Queue)
+                    </div>
+                    <a href="/hod/requests" class="btn btn-secondary btn-sm">
+                        View All Requests <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Branch</th>
+                                <th>Request Type</th>
+                                <th>Company / Entity</th>
+                                <th>HOD Status</th>
+                                <th>Authority Status</th>
+                                <th>TPO Status</th>
+                                <th>Final Status</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hodRequestsTbody">
+                            <tr><td colspan="9" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading department requests...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Recent Department Placements -->
+            <div class="card-panel">
+                <div class="card-panel-header">
+                    <div class="card-panel-title">
+                        <i class="fa-solid fa-award" style="color: var(--success);"></i> Recent Department Placement Selections
+                    </div>
+                    <a href="/hod/placements" class="btn btn-secondary btn-sm">
+                        Full Placement Directory <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Branch</th>
+                                <th>Company</th>
+                                <th>Role</th>
+                                <th>Package</th>
+                                <th>Selection Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hodPlacementsTbody">
+                            <tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading department placements...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/hod/hod-common.js') }}"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            loadBranches();
+            loadDashboardData();
+        });
+
+        async function loadBranches() {
+            try {
+                const res = await fetch("/api/hod/branches");
+                const data = await res.json();
+                if (!data.success) return;
+
+                const sel = document.getElementById("branchSelector");
+                const current = localStorage.getItem("hod-selected-branch") || "ALL";
+
+                data.branches.forEach(b => {
+                    const opt = document.createElement("option");
+                    opt.value = b.branch_id;
+                    opt.textContent = `${b.branch_name} (${b.branch_code})`;
+                    if (b.branch_id === current) opt.selected = true;
+                    sel.appendChild(opt);
+                });
+            } catch (e) {
+                console.error("Failed to load branches:", e);
+            }
+        }
+
+        function handleBranchChange() {
+            const val = document.getElementById("branchSelector").value;
+            localStorage.setItem("hod-selected-branch", val);
+            loadDashboardData();
+        }
+
+        async function loadDashboardData() {
+            const branchId = document.getElementById("branchSelector").value;
+            try {
+                const res = await fetch(`/api/hod/dashboard-stats?branch_id=${encodeURIComponent(branchId)}`);
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || "Failed to load dashboard");
+
+                const s = data.stats || {};
+                document.getElementById("kpiTotalStudents").textContent = s.total_students || 0;
+                document.getElementById("kpiEligibleStudents").textContent = s.eligible_students || 0;
+                document.getElementById("kpiPlacedStudents").textContent = s.placed_students || 0;
+                document.getElementById("kpiPlacementRate").textContent = `${s.placement_rate || 0}% placement rate`;
+                document.getElementById("kpiPlacementRateNum").textContent = `${s.placement_rate || 0}%`;
+                document.getElementById("kpiPendingNoc").textContent = s.pending_noc_requests || 0;
+                document.getElementById("kpiApprovedNoc").textContent = s.approved_noc_requests || 0;
+                document.getElementById("kpiRejectedNoc").textContent = s.rejected_noc_requests || 0;
+                document.getElementById("kpiPlacementCount").textContent = s.placement_count || 0;
+                document.getElementById("kpiAvgPackage").textContent = `Avg: ${(s.avg_package ? Number(s.avg_package).toFixed(2) : "0.0")} LPA`;
+                document.getElementById("kpiMaxPackage").textContent = `Max: ${(s.max_package ? Number(s.max_package).toFixed(2) : "0.0")} LPA`;
+
+                // Alert banner for pending NOC requests
+                const alertEl = document.getElementById("pendingNocAlert");
+                const alertText = document.getElementById("pendingNocAlertText");
+                if (s.pending_noc_requests > 0) {
+                    alertEl.style.display = "flex";
+                    alertText.textContent = `You have ${s.pending_noc_requests} student NOC request${s.pending_noc_requests > 1 ? 's' : ''} awaiting your departmental first-stage review and approval.`;
+                } else {
+                    alertEl.style.display = "none";
+                }
+
+                // Render requests
+                renderRequests(data.recent_requests || []);
+                // Render placements
+                renderPlacements(data.recent_placements || []);
+
+                // Render department charts
+                if (data.charts) {
+                    renderDeptCharts(data.charts);
+                }
+
+            } catch (err) {
+                console.error(err);
+                showToast("Failed to load department dashboard", "danger");
+            }
+        }
+
+        let placementChartInstance = null;
+        let packageChartInstance = null;
+
+        function renderDeptCharts(charts) {
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const textColor = isDark ? '#94a3b8' : '#64748b';
+            const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+
+            // 1. Placement Status (Doughnut)
+            const ctxPlc = document.getElementById('deptPlacementChart');
+            if (ctxPlc && charts.placement_status) {
+                if (placementChartInstance) placementChartInstance.destroy();
+                placementChartInstance = new Chart(ctxPlc, {
+                    type: 'doughnut',
+                    data: {
+                        labels: charts.placement_status.labels,
+                        datasets: [{
+                            data: charts.placement_status.data,
+                            backgroundColor: ['#10b981', '#94a3b8'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { color: textColor, boxWidth: 12, font: { size: 11 } }
+                            }
+                        },
+                        cutout: '70%'
+                    }
+                });
+            }
+
+            // 2. Package Brackets (Bar)
+            const ctxPkg = document.getElementById('deptPackageChart');
+            if (ctxPkg && charts.package_brackets) {
+                if (packageChartInstance) packageChartInstance.destroy();
+                packageChartInstance = new Chart(ctxPkg, {
+                    type: 'bar',
+                    data: {
+                        labels: charts.package_brackets.labels,
+                        datasets: [{
+                            label: 'Placed Students',
+                            data: charts.package_brackets.data,
+                            backgroundColor: '#0284c7',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                grid: { display: false },
+                                ticks: { color: textColor, font: { size: 11 } }
+                            },
+                            y: {
+                                grid: { color: gridColor },
+                                ticks: { color: textColor, stepSize: 1, font: { size: 11 } },
+                                beginAtZero: true
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false }
+                        }
+                    }
+                });
+            }
+        }
+
+        function renderRequests(list) {
+            const tbody = document.getElementById("hodRequestsTbody");
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 24px; color: var(--text-muted);">No student requests found for this department.</td></tr>`;
+                return;
+            }
+
+            const getPill = (status) => {
+                if (status === 'APPROVED') return `<span class="badge badge-approved"><i class="fa-solid fa-check"></i> APPROVED</span>`;
+                if (status === 'REJECTED') return `<span class="badge badge-rejected"><i class="fa-solid fa-xmark"></i> REJECTED</span>`;
+                return `<span class="badge badge-pending"><i class="fa-solid fa-clock"></i> PENDING</span>`;
+            };
+
+            tbody.innerHTML = list.map(r => `
+                <tr>
+                    <td>
+                        <div style="font-weight: 700;">${escapeHtml(r.student_name)}</div>
+                        <div style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(r.enrollment_no)}</div>
+                    </td>
+                    <td><span class="badge badge-secondary">${escapeHtml(r.branch_code || 'B.Tech')}</span></td>
+                    <td><strong>${escapeHtml(r.request_type ? r.request_type.replace(/_/g, ' ') : '')}</strong></td>
+                    <td>${escapeHtml(r.company_name || r.title || '-')}</td>
+                    <td>${getPill(r.hod_status)}</td>
+                    <td>${getPill(r.authority_status)}</td>
+                    <td>${getPill(r.tpo_status)}</td>
+                    <td>${getPill(r.final_status)}</td>
+                    <td style="text-align: right;">
+                        <a href="/hod/requests/${r.request_id}" class="btn ${r.can_hod_act ? 'btn-primary' : 'btn-secondary'} btn-sm" title="${r.can_hod_act ? 'Action Required' : 'View details'}">
+                            ${r.can_hod_act ? '<i class="fa-solid fa-clipboard-check"></i> Review &amp; Approve' : '<i class="fa-solid fa-eye"></i> View Dossier'}
+                        </a>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        function renderPlacements(list) {
+            const tbody = document.getElementById("hodPlacementsTbody");
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--text-muted);">No placement selections recorded yet.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(p => `
+                <tr>
+                    <td>
+                        <div style="font-weight: 700;">${escapeHtml(p.student_name)}</div>
+                        <div style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(p.enrollment_no)}</div>
+                    </td>
+                    <td><span class="badge badge-secondary">${escapeHtml(p.branch_code || '-')}</span></td>
+                    <td><strong>${escapeHtml(p.company_name)}</strong></td>
+                    <td>${escapeHtml(p.designation || 'Software Engineer')}</td>
+                    <td><span class="badge badge-approved">${p.package_lpa ? p.package_lpa + ' LPA' : '-'}</span></td>
+                    <td><span style="font-size: 12px; color: var(--text-muted);">${p.placed_date_formatted || '-'}</span></td>
+                </tr>
+            `).join("");
+        }
+    </script>
+</body>
+</html>

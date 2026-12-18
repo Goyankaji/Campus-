@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel Import | Campus Placement Manager</title>
+
+    <!-- Existing Admin shell: DO NOT CHANGE -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/sidebar.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/topbar.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/excel_import.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+
+<div class="admin-layout">
+    {% include 'admin/components/sidebar.html' %}
+
+    <main class="main-content">
+        {% include 'admin/components/topbar.html' %}
+
+        <section class="noc-page excel-page">
+            <!-- Breadcrumb + Title + Subtitle -->
+            <div class="noc-page-header">
+                <div>
+                    <div class="noc-breadcrumb">Admin / Excel Import</div>
+                    <h1>Excel Import</h1>
+                    <p>Upload the placement workbook, review its sheets, then import each module separately.</p>
+                </div>
+
+                <div class="noc-header-actions">
+                    <a href="#templateSection" class="noc-btn secondary" id="headerTemplatesBtn">
+                        <i class="fa-solid fa-file-arrow-down"></i>
+                        Templates
+                    </a>
+                    <button class="noc-btn secondary" id="resetWorkbookBtn" type="button">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- Global Alert Box -->
+            <div id="alertBox" class="excel-alert" hidden>
+                <div class="alert-icon"><i class="fa-solid fa-circle-info"></i></div>
+                <div class="alert-message" id="alertMessage"></div>
+                <button type="button" class="alert-close" id="alertCloseBtn" aria-label="Close alert">&times;</button>
+            </div>
+
+            <!-- SECTION 1 — WORKBOOK UPLOAD -->
+            <div class="noc-card excel-upload-card">
+                <div class="upload-grid">
+                    <!-- Left Column: Instructions & Supported Info -->
+                    <div class="upload-info-col">
+                        <div class="upload-badge-tag">
+                            <i class="fa-solid fa-file-excel"></i> WORKBOOK UPLOAD
+                        </div>
+                        <h2>Upload Master Placement Workbook</h2>
+                        <p class="upload-info-desc">
+                            Select your consolidated placement tracker workbook. The system will inspect and detect all worksheets before anything is written to the database.
+                        </p>
+                        
+                        <div class="upload-features-list">
+                            <div class="upload-feature-item">
+                                <div class="feature-icon"><i class="fa-solid fa-check"></i></div>
+                                <div>
+                                    <strong>Supported Formats:</strong>
+                                    <span>Accepts <code>.xlsx</code> and <code>.xlsm</code> (Macro-enabled) spreadsheets up to 15 MB.</span>
+                                </div>
+                            </div>
+                            <div class="upload-feature-item">
+                                <div class="feature-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                                <div>
+                                    <strong>Non-Destructive Analysis:</strong>
+                                    <span>Analyzing inspects sheet names, row counts, and sample headers with zero database modifications.</span>
+                                </div>
+                            </div>
+                            <div class="upload-feature-item">
+                                <div class="feature-icon"><i class="fa-solid fa-user-lock"></i></div>
+                                <div>
+                                    <strong>Master Record Dependency:</strong>
+                                    <span>Import <strong>Student Details first</strong> to create core student profiles and login accounts (default password = Mobile No.).</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="upload-pills-row">
+                            <span class="upload-pill"><i class="fa-regular fa-file-excel"></i> .xlsx / .xlsm</span>
+                            <span class="upload-pill"><i class="fa-solid fa-hard-drive"></i> Max 15 MB</span>
+                            <span class="upload-pill"><i class="fa-solid fa-shield-check"></i> Safe Duplicate Skipping</span>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Clean File Picker + Analyze Button -->
+                    <div class="upload-action-col">
+                        <form id="uploadForm" class="upload-form-box" onsubmit="return false;">
+                            <label class="dropzone-area" id="fileDropzone" for="excelFile">
+                                <div class="dropzone-icon">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                                </div>
+                                <div class="dropzone-text">
+                                    <strong id="dropzonePrompt">Choose Excel file or drag & drop here</strong>
+                                    <span>Supports .xlsx and .xlsm files up to 15MB</span>
+                                </div>
+                                <span class="browse-btn">Browse File</span>
+                                <input id="excelFile" type="file" name="file" accept=".xlsx,.xlsm" required>
+                            </label>
+
+                            <!-- Selected File Meta (shown when file is selected) -->
+                            <div id="fileMetaBox" class="file-meta-box" hidden>
+                                <div class="file-meta-left">
+                                    <i class="fa-solid fa-file-excel file-type-icon"></i>
+                                    <div class="file-meta-details">
+                                        <strong id="fileName">No file selected</strong>
+                                        <span id="fileSize">0 KB</span>
+                                    </div>
+                                </div>
+                                <div class="file-meta-right">
+                                    <span id="workbookStatusBadge" class="status-badge waiting">Ready to analyze</span>
+                                    <button type="button" class="remove-file-btn" id="removeFileBtn" title="Remove file">
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <button class="noc-btn primary analyze-action-btn" type="button" id="analyzeBtn" disabled>
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <span>Analyze Workbook</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 2 — IMPORT WORKFLOW EXPLANATION -->
+            <div class="noc-card workflow-card">
+                <div class="noc-card-heading">
+                    <div>
+                        <h2>Recommended Import Workflow</h2>
+                        <p>Follow this 5-step sequence to ensure relational integrity across all database modules.</p>
+                    </div>
+                    <span class="stage-badge">5 Sequential Steps</span>
+                </div>
+
+                <div class="workflow-steps-grid">
+                    <div class="workflow-step-card">
+                        <div class="step-badge">01</div>
+                        <div class="step-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+                        <h3>Upload Workbook</h3>
+                        <p>Select your master <code>.xlsx</code> or <code>.xlsm</code> file containing placement tracking sheets.</p>
+                    </div>
+
+                    <div class="workflow-step-divider"><i class="fa-solid fa-chevron-right"></i></div>
+
+                    <div class="workflow-step-card">
+                        <div class="step-badge">02</div>
+                        <div class="step-icon"><i class="fa-solid fa-magnifying-glass-chart"></i></div>
+                        <h3>Analyze Sheets</h3>
+                        <p>Click "Analyze Workbook" to detect worksheets, row counts, and column schemas safely.</p>
+                    </div>
+
+                    <div class="workflow-step-divider"><i class="fa-solid fa-chevron-right"></i></div>
+
+                    <div class="workflow-step-card highlighted">
+                        <div class="step-badge primary">03</div>
+                        <div class="step-icon primary"><i class="fa-solid fa-user-graduate"></i></div>
+                        <h3>Import Student Details</h3>
+                        <p><strong>First priority:</strong> Creates student profiles and portal login credentials (password = mobile).</p>
+                        <span class="step-tag-pill">Required First</span>
+                    </div>
+
+                    <div class="workflow-step-divider"><i class="fa-solid fa-chevron-right"></i></div>
+
+                    <div class="workflow-step-card">
+                        <div class="step-badge">04</div>
+                        <div class="step-icon"><i class="fa-solid fa-diagram-project"></i></div>
+                        <h3>Import Module Data</h3>
+                        <p>Import Tracker, NOC, Startup, Pre-Placed & Off-Campus data linked safely by Registration No.</p>
+                    </div>
+
+                    <div class="workflow-step-divider"><i class="fa-solid fa-chevron-right"></i></div>
+
+                    <div class="workflow-step-card">
+                        <div class="step-badge">05</div>
+                        <div class="step-icon"><i class="fa-solid fa-clipboard-check"></i></div>
+                        <h3>Review & Verify</h3>
+                        <p>Inspect imported records, duplicate skips, and row-by-row error diagnostics in the results section.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 3 — IMPORT MODULES -->
+            <div class="noc-card modules-section-card">
+                <div class="noc-card-heading">
+                    <div>
+                        <h2>Import Modules</h2>
+                        <p>Review detected worksheets and trigger imports individually or in batch sequence.</p>
+                    </div>
+
+                    <div class="modules-header-actions">
+                        <button class="noc-btn secondary" id="togglePreviewBtn" type="button" disabled>
+                            <i class="fa-solid fa-table-cells"></i>
+                            <span id="previewToggleText">View Sheet Previews</span>
+                        </button>
+                        <button class="noc-btn primary" id="importAllBtn" type="button" disabled>
+                            <i class="fa-solid fa-layer-group"></i>
+                            Import All Detected Sheets
+                        </button>
+                    </div>
+                </div>
+
+                <div id="moduleCardsGrid" class="module-cards-grid">
+                    <!-- Module cards populated dynamically by excel_import.js -->
+                </div>
+
+                <!-- Workbook Sheets Preview (collapsible) -->
+                <div id="workbookPreviewSection" class="workbook-preview-section" hidden>
+                    <div class="preview-section-header">
+                        <div>
+                            <h3><i class="fa-solid fa-table-list"></i> Workbook Sheets Preview</h3>
+                            <p>Inspect sample rows and column structure detected in <strong id="workbookName">workbook</strong>.</p>
+                        </div>
+                        <span id="sheetCount" class="count-pill">0 sheets</span>
+                    </div>
+                    <div id="sheetGrid" class="sheet-preview-grid"></div>
+                </div>
+
+                <!-- Download Templates Strip -->
+                <div id="templateSection" class="templates-strip">
+                    <div class="templates-strip-info">
+                        <div class="templates-icon"><i class="fa-solid fa-file-arrow-down"></i></div>
+                        <div>
+                            <strong>Download Blank Import Templates</strong>
+                            <p>Use pre-formatted Excel templates to prepare error-free bulk imports for any module.</p>
+                        </div>
+                    </div>
+                    <div id="templateLinks" class="template-links-grid">
+                        <!-- Populated by JS with template download links -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 4 — IMPORT RESULT / STATUS -->
+            <div class="noc-card results-section-card" id="resultsSection">
+                <div class="noc-card-heading">
+                    <div>
+                        <h2>Import Results & Activity Logs</h2>
+                        <p>Real-time execution counters and row-by-row validation diagnostics.</p>
+                    </div>
+                    <div class="results-heading-actions">
+                        <button class="noc-btn secondary" id="clearLogsBtn" type="button">
+                            <i class="fa-solid fa-trash-can"></i>
+                            Clear Logs
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Summary Row matching NOC -->
+                <div class="noc-summary-row import-summary-row">
+                    <div class="noc-summary-card success">
+                        <span>TOTAL IMPORTED</span>
+                        <strong id="statImported">0</strong>
+                    </div>
+                    <div class="noc-summary-card warning">
+                        <span>TOTAL SKIPPED (DUPLICATES)</span>
+                        <strong id="statSkipped">0</strong>
+                    </div>
+                    <div class="noc-summary-card danger">
+                        <span>TOTAL ERRORS</span>
+                        <strong id="statErrors">0</strong>
+                    </div>
+                    <div class="noc-summary-card">
+                        <span>MODULES PROCESSED</span>
+                        <strong id="statModules">0</strong>
+                    </div>
+                </div>
+
+                <!-- Scrollable Log Box -->
+                <div class="log-box-card">
+                    <div class="log-box-toolbar">
+                        <div class="log-toolbar-left">
+                            <span class="log-count-indicator" id="logCountIndicator">0 log entries</span>
+                            <div class="log-filter-chips">
+                                <button type="button" class="log-filter-chip active" data-filter="all">All</button>
+                                <button type="button" class="log-filter-chip" data-filter="error">Errors</button>
+                                <button type="button" class="log-filter-chip" data-filter="warning">Warnings</button>
+                                <button type="button" class="log-filter-chip" data-filter="success">Success</button>
+                            </div>
+                        </div>
+                        <div class="log-toolbar-right">
+                            <button class="noc-btn secondary copy-logs-btn" id="copyLogsBtn" type="button">
+                                <i class="fa-regular fa-copy"></i>
+                                Copy Logs
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="log-entries-viewport" id="logEntriesViewport">
+                        <div class="log-empty-state" id="logEmptyState">
+                            <i class="fa-solid fa-clipboard-list"></i>
+                            <h4>No import operations executed yet</h4>
+                            <p>Upload your workbook and import a module above to view real-time row-by-row validation logs.</p>
+                        </div>
+                        <div class="log-list" id="logList" hidden></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script src="{{ url_for('static', filename='js/admin/sidebar.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/topbar.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/excel_import.js') }}"></script>
+</body>
+</html>

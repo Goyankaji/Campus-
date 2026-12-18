@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Requests & Approvals | Student Portal - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/student-common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        .req-hero-card {
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(79, 70, 229, 0.04) 100%);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 24px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .req-quick-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .req-filter-bar {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .req-filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .req-filter-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+        .req-filter-group select, .req-filter-group input {
+            background: var(--bg-surface-elevated);
+            border: 1px solid var(--border-color-strong);
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 13px;
+            color: var(--text-main);
+            outline: none;
+        }
+        .req-filter-group input {
+            width: 100%;
+        }
+        .req-filter-group select::placeholder, .req-filter-group input::placeholder {
+            color: var(--text-muted);
+        }
+        .req-table-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+        }
+        .req-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 13.5px;
+        }
+        .req-table th {
+            background: var(--bg-surface-elevated);
+            padding: 14px 18px;
+            font-weight: 700;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+            text-transform: uppercase;
+            font-size: 11.5px;
+            letter-spacing: 0.5px;
+        }
+        .req-table td {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-main);
+            vertical-align: middle;
+        }
+        .req-table tr:hover {
+            background: rgba(99, 102, 241, 0.06);
+        }
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .status-pill.pending { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+        .status-pill.approved { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+        .status-pill.rejected { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+        .status-pill.waiting { background: rgba(148, 163, 184, 0.15); color: var(--text-muted); }
+        .status-pill.cancelled { background: rgba(148, 163, 184, 0.15); color: var(--text-muted); }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .modal-card {
+            background: var(--bg-surface);
+            color: var(--text-main);
+            border-radius: 16px;
+            max-width: 700px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border-color-strong);
+        }
+        .modal-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-body {
+            padding: 24px;
+        }
+        .modal-footer {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        /* Stepper Styles */
+        .stepper-container {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin: 20px 0;
+            position: relative;
+        }
+        .stepper-step {
+            display: flex;
+            gap: 16px;
+            position: relative;
+        }
+        .stepper-step:not(:last-child)::before {
+            content: '';
+            position: absolute;
+            left: 17px;
+            top: 36px;
+            bottom: -16px;
+            width: 2px;
+            background: var(--border-color);
+        }
+        .stepper-step.completed:not(:last-child)::before {
+            background: #10b981;
+        }
+        .stepper-step.rejected-step:not(:last-child)::before {
+            background: #ef4444;
+        }
+        .stepper-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            flex-shrink: 0;
+            z-index: 1;
+        }
+        .stepper-icon.completed { background: #10b981; color: white; }
+        .stepper-icon.active { background: #f59e0b; color: white; }
+        .stepper-icon.waiting { background: var(--bg-surface-elevated); color: var(--text-muted); border: 1px solid var(--border-color-strong); }
+        .stepper-icon.rejected { background: #ef4444; color: white; }
+        .stepper-content {
+            flex: 1;
+            padding-top: 4px;
+        }
+        .stepper-title {
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--text-main);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .stepper-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+        .stepper-remarks {
+            background: var(--bg-surface-elevated);
+            color: var(--text-main);
+            border-left: 3px solid #3b82f6;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 12.5px;
+            margin-top: 6px;
+        }
+        .stepper-remarks.rejection {
+            border-left-color: #ef4444;
+            background: var(--danger-bg);
+            color: var(--danger);
+        }
+    </style>
+</head>
+<body>
+    <div class="student-layout">
+        {% include "student/components/sidebar.html" %}
+        <div class="student-main-content">
+            {% include "student/components/topbar.html" %}
+            <main class="student-page-body">
+
+                <!-- Header Banner -->
+                <div class="req-hero-card">
+                    <div>
+                        <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main); margin-bottom: 4px;">
+                            Student Approval Requests
+                        </h1>
+                        <p style="font-size: 13.5px; color: var(--text-muted);">
+                            3-Stage Sequential Approval Workflow (1. Department HOD &rarr; 2. Higher Authority &rarr; 3. TPO Final Approval) for Off-Campus, NOC, Pre-Placement, and Startup applications.
+                        </p>
+                    </div>
+                    <div class="req-quick-actions">
+                        <a href="/student/requests/off-campus" class="btn-student btn-student-primary" style="font-size: 13px;">
+                            <i class="fa-solid fa-plus"></i> Off Campus
+                        </a>
+                        <a href="/student/requests/noc" class="btn-student btn-student-outline" style="font-size: 13px;">
+                            <i class="fa-solid fa-plus"></i> NOC
+                        </a>
+                        <a href="/student/requests/pre-placement" class="btn-student btn-student-outline" style="font-size: 13px;">
+                            <i class="fa-solid fa-plus"></i> Pre-Placement
+                        </a>
+                        <a href="/student/requests/startup" class="btn-student btn-student-outline" style="font-size: 13px;">
+                            <i class="fa-solid fa-plus"></i> Startup
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="req-filter-bar">
+                    <div class="req-filter-group">
+                        <label for="filterType"><i class="fa-solid fa-filter"></i> Request Type:</label>
+                        <select id="filterType" onchange="loadRequests()">
+                            <option value="ALL">All Types</option>
+                            <option value="OFF_CAMPUS">Off Campus</option>
+                            <option value="NOC">NOC Request</option>
+                            <option value="PRE_PLACEMENT">Pre-Placement</option>
+                            <option value="STARTUP">Startup</option>
+                        </select>
+                    </div>
+                    <div class="req-filter-group">
+                        <label for="filterStatus">Status:</label>
+                        <select id="filterStatus" onchange="loadRequests()">
+                            <option value="ALL">All Statuses</option>
+                            <option value="PENDING">Pending (Active)</option>
+                            <option value="HOD_PENDING">Awaiting HOD (Stage 1)</option>
+                            <option value="AUTHORITY_PENDING">Awaiting Authority (Stage 2)</option>
+                            <option value="TPO_PENDING">Awaiting TPO (Stage 3)</option>
+                            <option value="APPROVED">Approved / Final Approved</option>
+                            <option value="REJECTED">Rejected</option>
+                            <option value="CANCELLED">Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="req-filter-group" style="flex: 1; min-width: 200px;">
+                        <input type="text" id="filterSearch" placeholder="Search by company, role, or title..." onkeyup="debounceSearch()">
+                    </div>
+                </div>
+
+                <!-- Table Card -->
+                <div class="req-table-card">
+                    <div style="overflow-x: auto;">
+                        <table class="req-table">
+                            <thead>
+                                <tr>
+                                    <th>Request Type</th>
+                                    <th>Title / Entity</th>
+                                    <th>Submitted Date</th>
+                                    <th>HOD (1)</th>
+                                    <th>Authority (2)</th>
+                                    <th>TPO (3)</th>
+                                    <th>Final Status</th>
+                                    <th style="text-align: right;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="requestsTableBody">
+                                <tr>
+                                    <td colspan="8" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                                        <i class="fa-solid fa-spinner fa-spin" style="font-size: 24px;"></i>
+                                        <p style="margin-top: 8px;">Loading your requests...</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Request Details Modal -->
+    <div class="modal-overlay" id="requestDetailModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div>
+                    <h2 id="modalReqTitle" style="font-size: 18px; font-weight: 700; color: var(--text-main);">Request Details</h2>
+                    <span id="modalReqTypeBadge" class="status-pill pending" style="margin-top: 4px;">OFF CAMPUS</span>
+                </div>
+                <button type="button" onclick="closeModal()" style="background: none; border: none; font-size: 20px; color: var(--text-muted); cursor: pointer;">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <!-- Overview Details Grid -->
+                <div id="modalDetailsGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px; font-size: 13px;">
+                    <!-- Injected dynamically -->
+                </div>
+
+                <!-- Description / Purpose -->
+                <div style="margin-bottom: 20px;">
+                    <h4 style="font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px;">DESCRIPTION / REASON</h4>
+                    <p id="modalReqDescription" style="font-size: 13.5px; color: var(--text-main); background: var(--bg-surface-elevated); border: 1px solid var(--border-color); padding: 12px; border-radius: 8px; line-height: 1.5;"></p>
+                </div>
+
+                <!-- Attached Document -->
+                <div id="modalDocSection" style="margin-bottom: 24px;">
+                    <!-- Injected dynamically -->
+                </div>
+
+                <!-- Approval Progress Stepper -->
+                <h4 style="font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: 12px; text-transform: uppercase;">
+                    <i class="fa-solid fa-route"></i> 3-Stage Approval Progress
+                </h4>
+                <div class="stepper-container" id="modalStepperContainer">
+                    <!-- Injected dynamically -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="btnCancelRequest" class="btn-student btn-student-outline" style="color: #ef4444; border-color: #ef4444; display: none;" onclick="cancelActiveRequest()">
+                    <i class="fa-solid fa-ban"></i> Cancel Request
+                </button>
+                <button type="button" class="btn-student btn-student-outline" onclick="closeModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/student/student-common.js') }}"></script>
+    <script>
+        let currentRequestId = null;
+        let searchTimeout = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadRequests();
+        });
+
+        function debounceSearch() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                loadRequests();
+            }, 300);
+        }
+
+        async function loadRequests() {
+            const type = document.getElementById("filterType").value;
+            const status = document.getElementById("filterStatus").value;
+            const search = document.getElementById("filterSearch").value;
+
+            const tbody = document.getElementById("requestsTableBody");
+            try {
+                const res = await fetch(`/api/student/requests?type=${encodeURIComponent(type)}&status=${encodeURIComponent(status)}&search=${encodeURIComponent(search)}`);
+                const data = await res.json();
+
+                if (!data.success || !data.data || data.data.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="8" style="text-align: center; padding: 48px; color: var(--text-muted);">
+                                <i class="fa-solid fa-folder-open" style="font-size: 32px; margin-bottom: 10px; color: #94a3b8;"></i>
+                                <p style="font-size: 14px; font-weight: 600;">No requests found</p>
+                                <p style="font-size: 12.5px; margin-top: 4px;">Submit a new approval request using the action buttons above.</p>
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                tbody.innerHTML = data.data.map(req => {
+                    const typeLabel = req.request_type.replace(/_/g, " ");
+                    const hodBadge = renderStepBadge(req.hod_status);
+                    const authBadge = renderStepBadge(req.authority_status);
+                    const tpoBadge = renderStepBadge(req.tpo_status);
+                    const finalBadge = renderFinalBadge(req.final_status, req.status, req.hod_status, req.authority_status, req.tpo_status);
+
+                    return `
+                        <tr>
+                            <td>
+                                <span class="status-pill" style="background: rgba(37, 99, 235, 0.1); color: #2563eb; font-weight: 700;">
+                                    ${typeLabel}
+                                </span>
+                            </td>
+                            <td>
+                                <div style="font-weight: 700; color: var(--text-main);">${escapeHtml(req.title || req.company_name || 'Request')}</div>
+                                <div style="font-size: 12px; color: var(--text-muted);">${escapeHtml(req.job_role || req.category || '')}</div>
+                            </td>
+                            <td>${req.submitted_at_formatted}</td>
+                            <td>${hodBadge}</td>
+                            <td>${authBadge}</td>
+                            <td>${tpoBadge}</td>
+                            <td>${finalBadge}</td>
+                            <td style="text-align: right;">
+                                <button type="button" class="btn-student btn-student-outline" style="padding: 6px 12px; font-size: 12px;" onclick="viewRequestDetails('${req.request_id}')">
+                                    <i class="fa-solid fa-eye"></i> View
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join("");
+
+            } catch (err) {
+                console.error("Error loading requests:", err);
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: #ef4444; padding: 20px;">Failed to load requests. Please refresh.</td></tr>`;
+            }
+        }
+
+        function renderStepBadge(status) {
+            if (status === 'APPROVED') return '<span class="status-pill approved"><i class="fa-solid fa-check"></i> Approved</span>';
+            if (status === 'REJECTED') return '<span class="status-pill rejected"><i class="fa-solid fa-xmark"></i> Rejected</span>';
+            return '<span class="status-pill pending"><i class="fa-regular fa-hourglass-half"></i> Pending</span>';
+        }
+
+        function renderFinalBadge(finalStatus, status, hodStatus, authStatus, tpoStatus) {
+            const fst = String(finalStatus || '').toUpperCase();
+            const st = String(status || '').toUpperCase();
+            if (fst === 'FINAL_APPROVED' || fst === 'APPROVED' || st === 'APPROVED' || st === 'FINAL_APPROVED') {
+                return '<span class="status-pill approved" style="font-weight: 800;"><i class="fa-solid fa-circle-check"></i> FINAL APPROVED</span>';
+            }
+            if (fst.includes('REJECTED') || st.includes('REJECTED')) {
+                return '<span class="status-pill rejected"><i class="fa-solid fa-circle-xmark"></i> Rejected</span>';
+            }
+            if (fst === 'CANCELLED' || st === 'CANCELLED') {
+                return '<span class="status-pill cancelled"><i class="fa-solid fa-ban"></i> Cancelled</span>';
+            }
+            if (fst === 'HOD_PENDING' || hodStatus === 'PENDING') {
+                return '<span class="status-pill pending"><i class="fa-regular fa-clock"></i> Awaiting HOD</span>';
+            }
+            if (fst === 'AUTHORITY_PENDING' || authStatus === 'PENDING') {
+                return '<span class="status-pill pending"><i class="fa-regular fa-clock"></i> Awaiting Authority</span>';
+            }
+            if (fst === 'TPO_PENDING' || tpoStatus === 'PENDING') {
+                return '<span class="status-pill pending"><i class="fa-regular fa-clock"></i> Awaiting TPO</span>';
+            }
+            return '<span class="status-pill pending"><i class="fa-regular fa-clock"></i> In Review</span>';
+        }
+
+        async function viewRequestDetails(reqId) {
+            currentRequestId = reqId;
+            const modal = document.getElementById("requestDetailModal");
+            try {
+                const res = await fetch(`/api/student/requests/${reqId}`);
+                const resData = await res.json();
+                if (!resData.success) {
+                    alert(resData.message || "Failed to load request details");
+                    return;
+                }
+
+                const req = resData.data;
+                const stepper = resData.stepper;
+
+                document.getElementById("modalReqTitle").innerText = req.title || req.company_name || "Request Details";
+                document.getElementById("modalReqTypeBadge").innerText = req.request_type.replace(/_/g, " ");
+
+                // Grid fields
+                let gridHtml = `
+                    <div><strong>Submitted On:</strong> <span>${req.submitted_at_formatted}</span></div>
+                    <div><strong>Current Status:</strong> <span>${req.status.replace(/_/g, " ")}</span></div>
+                `;
+                if (req.company_name) gridHtml += `<div><strong>Company / Org:</strong> <span>${escapeHtml(req.company_name)}</span></div>`;
+                if (req.job_role) gridHtml += `<div><strong>Job Role:</strong> <span>${escapeHtml(req.job_role)}</span></div>`;
+                if (req.package_lpa) gridHtml += `<div><strong>Package:</strong> <span>${req.package_lpa} LPA</span></div>`;
+                if (req.location) gridHtml += `<div><strong>Location:</strong> <span>${escapeHtml(req.location)}</span></div>`;
+                if (req.category) gridHtml += `<div><strong>Category / Purpose:</strong> <span>${escapeHtml(req.category)}</span></div>`;
+                if (req.stage) gridHtml += `<div><strong>Startup Stage:</strong> <span>${escapeHtml(req.stage)}</span></div>`;
+                if (req.team_members) gridHtml += `<div><strong>Team:</strong> <span>${escapeHtml(req.team_members)}</span></div>`;
+                document.getElementById("modalDetailsGrid").innerHTML = gridHtml;
+
+                document.getElementById("modalReqDescription").innerText = req.description || "No additional description provided.";
+
+                // Document link
+                const docSection = document.getElementById("modalDocSection");
+                if (req.has_document) {
+                    docSection.innerHTML = `
+                        <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(37,99,235,0.05); border: 1px solid rgba(37,99,235,0.2); padding: 12px 16px; border-radius: 8px;">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <i class="fa-solid fa-file-pdf" style="font-size: 20px; color: #2563eb;"></i>
+                                <span style="font-weight: 600; font-size: 13px; color: var(--text-main);">Attached Supporting Document</span>
+                            </div>
+                            <a href="/api/requests/document/${req.request_id}" target="_blank" class="btn-student btn-student-primary" style="padding: 6px 14px; font-size: 12px;">
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i> View Document
+                            </a>
+                        </div>
+                    `;
+                } else {
+                    docSection.innerHTML = `<span style="font-size: 12.5px; color: var(--text-muted);"><i class="fa-solid fa-paperclip"></i> No document attached.</span>`;
+                }
+
+                if (req.request_type === "NOC" && (req.final_status === "FINAL_APPROVED" || req.final_status === "APPROVED")) {
+                    const certificateUrl = `/api/requests/${encodeURIComponent(req.request_id)}/noc-certificate`;
+                    fetch(certificateUrl, { method: "HEAD" }).then(certResponse => {
+                        if (!certResponse.ok || !docSection.isConnected) return;
+                        const links = document.createElement("div");
+                        links.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;";
+                        const viewLink = document.createElement("a");
+                        viewLink.href = certificateUrl;
+                        viewLink.target = "_blank";
+                        viewLink.rel = "noopener";
+                        viewLink.className = "btn-student btn-student-primary";
+                        viewLink.innerHTML = '<i class="fa-solid fa-certificate"></i> View NOC Certificate';
+                        const downloadLink = document.createElement("a");
+                        downloadLink.href = `${certificateUrl}?download=1`;
+                        downloadLink.className = "btn-student btn-student-outline";
+                        downloadLink.innerHTML = '<i class="fa-solid fa-download"></i> Download Certificate';
+                        links.append(viewLink, downloadLink);
+                        docSection.appendChild(links);
+                    }).catch(() => {});
+                }
+
+                // Render Visual Stepper
+                const stepperEl = document.getElementById("modalStepperContainer");
+                stepperEl.innerHTML = stepper.map((step, idx) => {
+                    let iconClass = "waiting";
+                    let iconContent = idx + 1;
+
+                    if (step.status === "COMPLETED" || step.status === "APPROVED") {
+                        iconClass = "completed";
+                        iconContent = '<i class="fa-solid fa-check"></i>';
+                    } else if (step.status === "REJECTED") {
+                        iconClass = "rejected";
+                        iconContent = '<i class="fa-solid fa-xmark"></i>';
+                    } else if (step.status === "PENDING" || step.status === "HOD_PENDING" || step.status === "TPO_PENDING" || step.status === "AUTHORITY_PENDING") {
+                        iconClass = "active";
+                        iconContent = '<i class="fa-solid fa-hourglass-half"></i>';
+                    }
+
+                    return `
+                        <div class="stepper-step ${step.status === 'COMPLETED' || step.status === 'APPROVED' ? 'completed' : (step.status === 'REJECTED' ? 'rejected-step' : '')}">
+                            <div class="stepper-icon ${iconClass}">
+                                ${iconContent}
+                            </div>
+                            <div class="stepper-content">
+                                <div class="stepper-title">
+                                    <span>${escapeHtml(step.name || step.title || '')}</span>
+                                    <span style="font-size: 12px; font-weight: 500; color: var(--text-muted);">${step.timestamp || step.date || ''}</span>
+                                </div>
+                                <div class="stepper-desc">${escapeHtml(step.label || '')}</div>
+                                ${step.remarks ? `<div class="stepper-remarks ${step.status === 'REJECTED' ? 'rejection' : ''}"><strong>Remarks:</strong> ${escapeHtml(step.remarks)}</div>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+
+                // Cancel button visible only if pending before any approval action
+                const btnCancel = document.getElementById("btnCancelRequest");
+                if ((req.final_status === "PENDING" || req.final_status === "HOD_PENDING") && (req.hod_status === "PENDING" || !req.hod_status) && req.tpo_status === "PENDING" && req.authority_status === "PENDING") {
+                    btnCancel.style.display = "inline-flex";
+                } else {
+                    btnCancel.style.display = "none";
+                }
+
+                modal.style.display = "flex";
+
+            } catch (err) {
+                console.error("Error opening details:", err);
+                alert("Could not load details modal.");
+            }
+        }
+
+        async function cancelActiveRequest() {
+            if (!currentRequestId) return;
+            if (!confirm("Are you sure you want to cancel this request? This action cannot be undone.")) return;
+
+            try {
+                const res = await fetch(`/api/student/requests/${currentRequestId}/cancel`, { method: "POST" });
+                const data = await res.json();
+                if (data.success) {
+                    alert("Request cancelled successfully.");
+                    closeModal();
+                    loadRequests();
+                } else {
+                    alert(data.message || "Failed to cancel request.");
+                }
+            } catch (err) {
+                alert("Error cancelling request.");
+            }
+        }
+
+        function closeModal() {
+            document.getElementById("requestDetailModal").style.display = "none";
+            currentRequestId = null;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>

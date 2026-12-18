@@ -1,0 +1,17 @@
+CAMPUS — Placed Students Excel Import Fix
+
+Updated routes/admin.py.
+
+Placed Students import now follows this order:
+1. Resolve/create all companies from First Company / Second Company.
+2. Resolve the student using Registration No.
+3. Reuse or create the campus/company placement drive.
+4. Create/reuse the student's placement application for that company drive.
+5. Insert the CAMPUS placement.
+6. Keep database triggers enabled.
+7. Use a row-level SAVEPOINT so a failed row does not leave partial application/placement records.
+
+Important schema correction:
+placement_applications uses created_by, not applied_by.
+placement_drives.job_role is populated with "Imported Placement" when the
+Placed Students workbook does not provide a job-role column.

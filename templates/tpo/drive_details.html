@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drive Details | TPO Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tpo/tpo-common.css') }}">
+</head>
+<body>
+    <div class="tpo-layout">
+        {% include 'tpo/components/sidebar.html' %}
+
+        <main class="tpo-main">
+            {% include 'tpo/components/topbar.html' %}
+
+            <div class="tpo-content">
+                <!-- Header Banner -->
+                <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 24px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+                            <span class="badge badge-info" id="detailStatus">LOADING</span>
+                            <span style="font-size: 13px; color: var(--text-dim);" id="detailGradYear">Graduation Year: --</span>
+                        </div>
+                        <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main);" id="detailDriveName">Loading Drive...</h1>
+                        <p style="font-size: 14.5px; color: var(--text-muted); margin-top: 4px;">
+                            <i class="fa-solid fa-building" style="color: var(--primary);"></i> <strong id="detailCompany">--</strong> &bull;
+                            <i class="fa-solid fa-briefcase" style="color: var(--secondary);"></i> <span id="detailRole">--</span>
+                        </p>
+                    </div>
+
+                    <div style="display: flex; gap: 10px;">
+                        <a href="/tpo/drives/{{ drive_id }}/edit" class="btn btn-secondary">
+                            <i class="fa-solid fa-pen-to-square"></i> Edit Drive
+                        </a>
+                        <a href="/tpo/applications?drive_id={{ drive_id }}" class="btn btn-primary">
+                            <i class="fa-solid fa-users"></i> View Applicants
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Stats Grid -->
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-icon blue"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+                        <div>
+                            <div class="kpi-val" id="statPackage">-- LPA</div>
+                            <div class="kpi-label">Offered CTC</div>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon cyan"><i class="fa-solid fa-users"></i></div>
+                        <div>
+                            <div class="kpi-val" id="statApplicants">0</div>
+                            <div class="kpi-label">Total Applicants</div>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon yellow"><i class="fa-solid fa-user-check"></i></div>
+                        <div>
+                            <div class="kpi-val" id="statShortlisted">0</div>
+                            <div class="kpi-label">Shortlisted</div>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon purple"><i class="fa-solid fa-location-dot"></i></div>
+                        <div>
+                            <div class="kpi-val" id="statLocation" style="font-size: 16px;">--</div>
+                            <div class="kpi-label">Work Location</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Drive Info Grid -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 24px; margin-bottom: 24px;">
+                    <!-- Criteria -->
+                    <div class="card-panel" style="margin-bottom: 0;">
+                        <div class="card-panel-header">
+                            <div class="card-panel-title">
+                                <i class="fa-solid fa-sliders" style="color: var(--primary);"></i> Eligibility Criteria
+                            </div>
+                        </div>
+                        <div class="card-panel-body" style="display: flex; flex-direction: column; gap: 14px; font-size: 13.5px;">
+                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                                <span style="color: var(--text-muted);">Minimum CGPA:</span>
+                                <strong id="critCgpa">--</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                                <span style="color: var(--text-muted);">Max Backlogs Allowed:</span>
+                                <strong id="critBacklogs">--</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                                <span style="color: var(--text-muted);">Min 10th Percentage:</span>
+                                <strong id="crit10th">--</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                                <span style="color: var(--text-muted);">Min 12th Percentage:</span>
+                                <strong id="crit12th">--</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                                <span style="color: var(--text-muted);">Application Deadline:</span>
+                                <strong id="critDeadline">--</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span style="color: var(--text-muted);">Drive Commencement Date:</span>
+                                <strong id="critDriveDate">--</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Eligible Streams -->
+                    <div class="card-panel" style="margin-bottom: 0;">
+                        <div class="card-panel-header">
+                            <div class="card-panel-title">
+                                <i class="fa-solid fa-code-branch" style="color: var(--secondary);"></i> Eligible Academic Streams
+                            </div>
+                        </div>
+                        <div class="card-panel-body">
+                            <div style="margin-bottom: 14px;">
+                                <span style="font-size: 11.5px; font-weight: 700; color: var(--text-dim); text-transform: uppercase;">Courses</span>
+                                <div id="coursesList" style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px;">--</div>
+                            </div>
+                            <div>
+                                <span style="font-size: 11.5px; font-weight: 700; color: var(--text-dim); text-transform: uppercase;">Branches</span>
+                                <div id="branchesList" style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; max-height: 140px; overflow-y: auto;">--</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Job Description -->
+                <div class="card-panel">
+                    <div class="card-panel-header">
+                        <div class="card-panel-title">
+                            <i class="fa-solid fa-file-lines" style="color: var(--info);"></i> Job Description &amp; Details
+                        </div>
+                    </div>
+                    <div class="card-panel-body" id="detailDescription" style="font-size: 13.5px; line-height: 1.7; color: var(--text-main); white-space: pre-line;">
+                        No description provided.
+                    </div>
+                </div>
+
+                <!-- Interview Rounds Panel -->
+                <div class="card-panel">
+                    <div class="card-panel-header">
+                        <div class="card-panel-title">
+                            <i class="fa-solid fa-calendar-check" style="color: var(--success);"></i> Selection &amp; Interview Rounds
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="openAddRoundModal()">
+                            <i class="fa-solid fa-plus"></i> Schedule Round
+                        </button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Round #</th>
+                                    <th>Round Name</th>
+                                    <th>Scheduled Date &amp; Time</th>
+                                    <th>Description</th>
+                                    <th>Status</th>
+                                    <th style="text-align: right;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="roundsTableBody">
+                                <tr>
+                                    <td colspan="6" style="text-align: center; padding: 24px; color: var(--text-dim);">
+                                        No interview rounds scheduled yet.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Schedule Round Modal -->
+    <div class="modal-overlay" id="roundModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title">Schedule Selection Round</div>
+                <div class="modal-close" onclick="closeRoundModal()">&times;</div>
+            </div>
+            <form onsubmit="handleCreateRound(event)">
+                <div class="modal-body">
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label class="form-label">Round Number *</label>
+                            <input type="number" id="rndNumber" min="1" class="form-control" style="width: 100%;" value="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Round Name *</label>
+                            <input type="text" id="rndName" class="form-control" style="width: 100%;" placeholder="e.g. Online Assessment / Technical Interview" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Scheduled Date &amp; Time</label>
+                        <input type="datetime-local" id="rndScheduledAt" class="form-control" style="width: 100%;">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Round Description / Instructions</label>
+                        <textarea id="rndDesc" rows="3" class="form-control" style="width: 100%;" placeholder="Venue, platform link, syllabus, or instructions for candidates..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeRoundModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="btnSaveRound">Schedule Round</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tpo/tpo-common.js') }}"></script>
+    <script>
+        const driveId = "{{ drive_id }}";
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadDriveDetails();
+        });
+
+        async function loadDriveDetails() {
+            try {
+                const res = await fetch(`/api/tpo/drives/${driveId}`);
+                const data = await res.json();
+                if (!data.success) {
+                    showToast("Drive not found", "danger");
+                    return;
+                }
+
+                const d = data.drive;
+                document.getElementById("detailDriveName").innerText = d.drive_name;
+                document.getElementById("detailCompany").innerText = d.company_name;
+                document.getElementById("detailRole").innerText = d.job_role;
+                document.getElementById("detailGradYear").innerText = `Graduation Year: ${d.graduation_year || 'Any'}`;
+                document.getElementById("statPackage").innerText = d.package_lpa ? d.package_lpa + " LPA" : "N/A";
+                document.getElementById("statLocation").innerText = d.work_location || "Pan-India";
+
+                const st = document.getElementById("detailStatus");
+                st.innerText = d.drive_status;
+                st.className = `badge ${d.drive_status === 'OPEN' ? 'badge-success' : (d.drive_status === 'CLOSED' ? 'badge-danger' : 'badge-warning')}`;
+
+                document.getElementById("statApplicants").innerText = (data.stats && data.stats.total_applicants) || 0;
+                document.getElementById("statShortlisted").innerText = (data.stats && data.stats.shortlisted) || 0;
+
+                document.getElementById("critCgpa").innerText = d.minimum_cgpa ? `${d.minimum_cgpa} CGPA` : "None";
+                document.getElementById("critBacklogs").innerText = d.minimum_backlogs != null ? `${d.minimum_backlogs} Max` : "None";
+                document.getElementById("crit10th").innerText = d.minimum_tenth_percentage ? `${d.minimum_tenth_percentage}%` : "None";
+                document.getElementById("crit12th").innerText = d.minimum_twelfth_percentage ? `${d.minimum_twelfth_percentage}%` : "None";
+                document.getElementById("critDeadline").innerText = d.deadline_formatted;
+                document.getElementById("critDriveDate").innerText = d.drive_date_formatted;
+
+                if (d.job_description) {
+                    document.getElementById("detailDescription").innerText = d.job_description;
+                }
+
+                // Courses list
+                const cBox = document.getElementById("coursesList");
+                cBox.innerHTML = (data.eligible_courses || []).map(c => `<span class="badge badge-secondary">${escapeHtml(c.course_code)}</span>`).join("") || "All Courses";
+
+                // Branches list
+                const bBox = document.getElementById("branchesList");
+                bBox.innerHTML = (data.eligible_branches || []).map(b => `<span class="badge badge-primary">${escapeHtml(b.branch_name)}</span>`).join("") || "All Branches";
+
+                // Rounds table
+                renderRounds(data.rounds || []);
+
+            } catch (err) {
+                console.error("Error loading drive:", err);
+            }
+        }
+
+        function renderRounds(rounds) {
+            const tbody = document.getElementById("roundsTableBody");
+            if (!rounds.length) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--text-dim);">No interview rounds scheduled yet. Click "Schedule Round" above.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = rounds.map(r => `
+                <tr>
+                    <td><strong>Round ${r.round_number}</strong></td>
+                    <td><span style="font-weight: 600; color: var(--text-main);">${escapeHtml(r.round_name)}</span></td>
+                    <td>${r.scheduled_at_formatted || 'TBD'}</td>
+                    <td><span style="font-size: 12.5px; color: var(--text-muted);">${escapeHtml(r.description || 'N/A')}</span></td>
+                    <td><span class="badge badge-info">${r.status}</span></td>
+                    <td style="text-align: right;">
+                        <a href="/tpo/interviews?drive_id=${driveId}" class="btn btn-secondary btn-sm">
+                            <i class="fa-solid fa-list-check"></i> Evaluate
+                        </a>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        function openAddRoundModal() {
+            document.getElementById("roundModal").classList.add("show");
+        }
+        function closeRoundModal() {
+            document.getElementById("roundModal").classList.remove("show");
+        }
+
+        async function handleCreateRound(e) {
+            e.preventDefault();
+            const btn = document.getElementById("btnSaveRound");
+            btn.disabled = true;
+
+            const payload = {
+                drive_id: driveId,
+                round_number: parseInt(document.getElementById("rndNumber").value),
+                round_name: document.getElementById("rndName").value.trim(),
+                scheduled_at: document.getElementById("rndScheduledAt").value || null,
+                description: document.getElementById("rndDesc").value.trim() || null
+            };
+
+            try {
+                const res = await fetch("/api/tpo/rounds", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message, "success");
+                    closeRoundModal();
+                    loadDriveDetails();
+                } else {
+                    showToast(data.message || "Failed to schedule round", "danger");
+                }
+            } catch (e) {
+                showToast("Network error", "danger");
+            } finally {
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

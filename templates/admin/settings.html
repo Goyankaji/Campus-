@@ -1,0 +1,1912 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Settings | Campus Placement Management</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/admin/sidebar.css') }}"
+    >
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/admin/topbar.css') }}"
+    >
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/admin/settings.css') }}?v=20260919"
+    >
+</head>
+
+
+<body>
+
+    {% include 'admin/components/sidebar.html' %}
+
+    {% include 'admin/components/topbar.html' %}
+
+
+    <main class="main-content">
+
+        <div class="settings-page">
+
+
+            <!-- =====================================================
+                 HEADER
+            ====================================================== -->
+
+            <div class="settings-header">
+
+                <div class="settings-heading">
+
+                    <div class="settings-eyebrow">
+                        SYSTEM CONFIGURATION
+                    </div>
+
+                    <h1>Settings</h1>
+
+                    <p>
+                        Manage your campus placement management
+                        system configuration.
+                    </p>
+
+                </div>
+
+
+                <div class="settings-header-actions">
+
+                    <button
+                        type="button"
+                        class="reset-btn"
+                        id="resetSettingsBtn"
+                    >
+                        ↻
+                        Reset to Default
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="saveSettingsBtn"
+                        id="saveSettingsBtn">
+                        <span>✓</span>
+                        Save Changes
+                    </button>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- =====================================================
+                 ALERT
+            ====================================================== -->
+
+            <div
+                class="settings-alert"
+                id="settingsAlert"
+            >
+
+                <span id="settingsAlertMessage"></span>
+
+                <button
+                    type="button"
+                    id="settingsAlertClose"
+                >
+                    ×
+                </button>
+
+            </div>
+
+
+
+            <!-- =====================================================
+                 LOADING
+            ====================================================== -->
+
+            <div
+                class="settings-loading"
+                id="settingsLoading"
+            >
+
+                <div class="loading-spinner"></div>
+
+                <span>
+                    Loading settings...
+                </span>
+
+            </div>
+
+
+
+            <!-- =====================================================
+                 SETTINGS LAYOUT
+            ====================================================== -->
+
+            <div
+                class="settings-layout"
+                id="settingsLayout"
+            >
+
+
+                <!-- =================================================
+                     LEFT NAVIGATION
+                ================================================== -->
+
+                <aside class="settings-sidebar">
+
+                    <div class="settings-nav-title">
+                        Settings Menu
+                    </div>
+
+
+                    <button
+                        type="button"
+                        class="settings-nav-item active"
+                        data-section="general"
+                    >
+                        <span class="nav-icon">⚙</span>
+                        <span>General</span>
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="settings-nav-item"
+                        data-section="academic"
+                    >
+                        <span class="nav-icon">🎓</span>
+                        <span>Academic</span>
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="settings-nav-item"
+                        data-section="placement"
+                    >
+                        <span class="nav-icon">💼</span>
+                        <span>Placement</span>
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="settings-nav-item"
+                        data-section="approvals"
+                    >
+                        <span class="nav-icon">✓</span>
+                        <span>Approvals</span>
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="settings-nav-item"
+                        data-section="notifications"
+                    >
+                        <span class="nav-icon">♧</span>
+                        <span>Notifications</span>
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="settings-nav-item"
+                        data-section="announcements"
+                    >
+                        <span class="nav-icon">📢</span>
+                        <span>Announcements</span>
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="settings-nav-item"
+                        data-section="security"
+                    >
+                        <span class="nav-icon">◈</span>
+                        <span>Security</span>
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="settings-nav-item"
+                        data-section="roles"
+                    >
+                        <span class="nav-icon">♙</span>
+                        <span>Roles & Permissions</span>
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="settings-nav-item"
+                        data-section="data"
+                    >
+                        <span class="nav-icon">▤</span>
+                        <span>Data Management</span>
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="settings-nav-item"
+                        data-section="audit"
+                    >
+                        <span class="nav-icon">▧</span>
+                        <span>Audit & Logs</span>
+                    </button>
+
+
+                    <div class="system-config-card">
+
+                        <div class="system-config-icon">
+                            ⚙
+                        </div>
+
+                        <h4>
+                            System Configuration
+                        </h4>
+
+                        <p>
+                            Configure all aspects of your campus
+                            placement management system from here.
+                        </p>
+
+                    </div>
+
+                </aside>
+
+
+
+                <!-- =================================================
+                     CONTENT
+                ================================================== -->
+
+                <section class="settings-content">
+
+
+                    <!-- =================================================
+                         GENERAL
+                    ================================================== -->
+
+                    <div
+                        class="settings-section active"
+                        id="section-general"
+                    >
+
+                        <div class="content-section-header">
+
+                            <div class="content-title-icon">
+                                ▦
+                            </div>
+
+                            <div>
+
+                                <h2>
+                                    General Settings
+                                </h2>
+
+                                <p>
+                                    Basic information and general
+                                    configuration for the system.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="settings-card">
+
+                            <div class="card-heading">
+
+                                <h3>
+                                    Organization Information
+                                </h3>
+
+                                <p>
+                                    Set your institution and
+                                    system details.
+                                </p>
+
+                            </div>
+
+
+                            <div class="general-grid">
+
+
+                                <!-- LEFT -->
+
+                                <div class="general-column">
+
+
+                                    <div class="setting-field">
+
+                                        <label>
+                                            System Name
+                                            <span>*</span>
+                                        </label>
+
+                                        <input
+                                            type="text"
+                                            id="systemName"
+                                            autocomplete="off"
+                                            placeholder="System name"
+                                        >
+
+                                    </div>
+
+
+                                    <div class="setting-field">
+
+                                        <label>
+                                            Organization / University Name
+                                            <span>*</span>
+                                        </label>
+
+                                        <input
+                                            type="text"
+                                            id="organizationName"
+                                            autocomplete="off"
+                                            placeholder="Organization name"
+                                        >
+
+                                    </div>
+
+
+                                    <div class="setting-field">
+
+                                        <label>
+                                            Admin Portal Title
+                                        </label>
+
+                                        <input
+                                            type="text"
+                                            id="adminPortalTitle"
+                                            autocomplete="off"
+                                            placeholder="Admin portal title"
+                                        >
+
+                                    </div>
+
+
+                                    <div class="setting-field">
+
+                                        <label>
+                                            Contact Email
+                                        </label>
+
+                                        <input
+                                            type="email"
+                                            id="contactEmail"
+                                            autocomplete="off"
+                                            placeholder="Contact email"
+                                        >
+
+                                    </div>
+
+
+                                    <div class="setting-field">
+
+                                        <label>
+                                            Contact Phone
+                                        </label>
+
+                                        <input
+                                            type="text"
+                                            id="contactPhone"
+                                            autocomplete="off"
+                                            placeholder="+91 XXXXX XXXXX"
+                                        >
+
+                                    </div>
+
+                                </div>
+
+
+
+                                <!-- RIGHT -->
+
+                                <div class="general-column">
+
+
+                                    <div class="setting-field">
+
+                                        <label>
+                                            System Logo
+                                        </label>
+
+                                        <div class="logo-upload-box">
+
+                                            <div
+                                                class="logo-preview"
+                                                id="logoPreview"
+                                            >
+                                                <span>P</span>
+                                            </div>
+
+
+                                            <button
+                                                type="button"
+                                                class="change-logo-btn"
+                                                id="changeLogoBtn"
+                                            >
+                                                ↑ Change Logo
+                                            </button>
+
+
+                                            <input
+                                                type="file"
+                                                id="logoInput"
+                                                accept=".png,.jpg,.jpeg,.webp"
+                                                hidden
+                                            >
+
+
+                                            <small>
+                                                Recommended size:
+                                                300 × 80 px
+                                            </small>
+
+                                        </div>
+
+                                    </div>
+
+
+                                    <div class="setting-field">
+
+                                        <label>
+                                            Default Campus
+                                            <span>*</span>
+                                        </label>
+
+                                        <select
+                                            id="defaultCampus"
+                                        >
+
+                                            <option value="">
+                                                Select Campus
+                                            </option>
+
+                                        </select>
+
+                                    </div>
+
+
+                                    <div class="two-column-fields">
+
+
+                                        <div class="setting-field">
+
+                                            <label>
+                                                Default Academic Session
+                                                <span>*</span>
+                                            </label>
+
+                                            <select
+                                                id="defaultSession"
+                                            >
+
+                                                <option value="">
+                                                    Select Session
+                                                </option>
+
+                                            </select>
+
+                                        </div>
+
+
+                                        <div class="setting-field">
+
+                                            <label>
+                                                Date Format
+                                            </label>
+
+                                            <select
+                                                id="dateFormat"
+                                            >
+
+                                                <option value="DD-MM-YYYY">
+                                                    DD-MM-YYYY
+                                                </option>
+
+                                                <option value="MM-DD-YYYY">
+                                                    MM-DD-YYYY
+                                                </option>
+
+                                                <option value="YYYY-MM-DD">
+                                                    YYYY-MM-DD
+                                                </option>
+
+                                            </select>
+
+                                        </div>
+
+                                    </div>
+
+
+                                    <div class="two-column-fields">
+
+
+                                        <div class="setting-field">
+
+                                            <label>
+                                                Time Zone
+                                            </label>
+
+                                            <select
+                                                id="timezone"
+                                            >
+
+                                                <option value="Asia/Kolkata">
+                                                    Asia/Kolkata (GMT +5:30)
+                                                </option>
+
+                                                <option value="UTC">
+                                                    UTC
+                                                </option>
+
+                                                <option value="Asia/Dubai">
+                                                    Asia/Dubai
+                                                </option>
+
+                                                <option value="Asia/Singapore">
+                                                    Asia/Singapore
+                                                </option>
+
+                                            </select>
+
+                                        </div>
+
+
+                                        <div class="setting-field">
+
+                                            <label>
+                                                Currency
+                                            </label>
+
+                                            <select
+                                                id="currency"
+                                            >
+
+                                                <option value="INR">
+                                                    INR (₹) - Indian Rupee
+                                                </option>
+
+                                                <option value="USD">
+                                                    USD ($) - US Dollar
+                                                </option>
+
+                                                <option value="AED">
+                                                    AED - UAE Dirham
+                                                </option>
+
+                                            </select>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+
+                            <div class="important-note">
+
+                                <div class="note-icon">
+                                    i
+                                </div>
+
+                                <div>
+
+                                    <strong>
+                                        Important Note
+                                    </strong>
+
+                                    <p>
+                                        These settings are stored
+                                        globally and can affect
+                                        different modules of the system.
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- =================================================
+                         ACADEMIC
+                    ================================================== -->
+
+                    <div
+                        class="settings-section"
+                        id="section-academic"
+                    >
+
+                        <div class="content-section-header">
+
+                            <div class="content-title-icon">
+                                🎓
+                            </div>
+
+                            <div>
+
+                                <h2>
+                                    Academic Settings
+                                </h2>
+
+                                <p>
+                                    Configure academic structure
+                                    and session behavior.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="settings-card">
+
+
+                            <div class="settings-option-row">
+
+                                <div>
+
+                                    <h3>
+                                        Default Academic Session
+                                    </h3>
+
+                                    <p>
+                                        Session used as the default
+                                        across admin modules.
+                                    </p>
+
+                                </div>
+
+
+                                <select
+                                    id="academicDefaultSession"
+                                >
+
+                                    <option value="">
+                                        Select Session
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+
+                            <div class="settings-option-row">
+
+                                <div>
+
+                                    <h3>
+                                        Allow Multiple Active Sections
+                                    </h3>
+
+                                    <p>
+                                        Allow branches to have multiple
+                                        active sections.
+                                    </p>
+
+                                </div>
+
+
+                                <label class="switch">
+
+                                    <input
+                                        type="checkbox"
+                                        id="multipleSections"
+                                    >
+
+                                    <span></span>
+
+                                </label>
+
+                            </div>
+
+
+                            <div class="settings-option-row">
+
+                                <div>
+
+                                    <h3>
+                                        Academic Structure Management
+                                    </h3>
+
+                                    <p>
+                                        Enable academic hierarchy
+                                        management.
+                                    </p>
+
+                                </div>
+
+
+                                <label class="switch">
+
+                                    <input
+                                        type="checkbox"
+                                        id="academicStructure"
+                                    >
+
+                                    <span></span>
+
+                                </label>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- =================================================
+                         PLACEMENT
+                    ================================================== -->
+
+                    <div
+                        class="settings-section"
+                        id="section-placement"
+                    >
+
+                        <div class="content-section-header">
+
+                            <div class="content-title-icon">
+                                💼
+                            </div>
+
+                            <div>
+
+                                <h2>
+                                    Placement Settings
+                                </h2>
+
+                                <p>
+                                    Configure global placement rules.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="settings-card">
+
+
+                            <div class="settings-option-row">
+
+                                <div>
+
+                                    <h3>
+                                        Allow Multiple Placement Attempts
+                                    </h3>
+
+                                    <p>
+                                        Allow students to participate
+                                        in multiple placement drives.
+                                    </p>
+
+                                </div>
+
+
+                                <label class="switch">
+
+                                    <input
+                                        type="checkbox"
+                                        id="multiplePlacementAttempts"
+                                    >
+
+                                    <span></span>
+
+                                </label>
+
+                            </div>
+
+
+                            <div class="settings-option-row">
+
+                                <div>
+
+                                    <h3>
+                                        Enforce Application Deadline
+                                    </h3>
+
+                                    <p>
+                                        Prevent applications after the
+                                        configured drive deadline.
+                                    </p>
+
+                                </div>
+
+
+                                <label class="switch">
+
+                                    <input
+                                        type="checkbox"
+                                        id="deadlineEnforcement"
+                                    >
+
+                                    <span></span>
+
+                                </label>
+
+                            </div>
+
+
+                            <div class="settings-option-row">
+
+                                <div>
+
+                                    <h3>
+                                        Require Joining Date
+                                    </h3>
+
+                                    <p>
+                                        Require joining date when
+                                        placement is confirmed.
+                                    </p>
+
+                                </div>
+
+
+                                <label class="switch">
+
+                                    <input
+                                        type="checkbox"
+                                        id="joiningDateRequired"
+                                    >
+
+                                    <span></span>
+
+                                </label>
+
+                            </div>
+
+
+                            <div class="placement-number-grid">
+
+
+                                <div class="setting-field">
+
+                                    <label>
+                                        Default Minimum CGPA
+                                    </label>
+
+                                    <input
+                                        type="number"
+                                        id="minimumCgpa"
+                                        min="0"
+                                        max="10"
+                                        step="0.01"
+                                    >
+
+                                </div>
+
+
+                                <div class="setting-field">
+
+                                    <label>
+                                        Maximum Allowed Backlogs
+                                    </label>
+
+                                    <input
+                                        type="number"
+                                        id="maximumBacklogs"
+                                        min="0"
+                                        step="1"
+                                    >
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- =================================================
+                         APPROVALS
+                    ================================================== -->
+
+                    <div
+                        class="settings-section"
+                        id="section-approvals"
+                    >
+
+                        <div class="content-section-header">
+
+                            <div class="content-title-icon">
+                                ✓
+                            </div>
+
+                            <div>
+
+                                <h2>
+                                    Approval Settings
+                                </h2>
+
+                                <p>
+                                    Configure approval workflow rules.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="settings-card">
+
+
+                            <div class="approval-flow">
+
+                                <div class="approval-step">
+
+                                    <div class="approval-number">
+                                        1
+                                    </div>
+
+                                    <div>
+
+                                        <strong>
+                                            TPO Approval
+                                        </strong>
+
+                                        <p>
+                                            TPO reviews the request.
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+
+                                <div class="approval-line"></div>
+
+
+                                <div class="approval-step">
+
+                                    <div class="approval-number">
+                                        2
+                                    </div>
+
+                                    <div>
+
+                                        <strong>
+                                            Higher Authority Approval
+                                        </strong>
+
+                                        <p>
+                                            Higher Authority performs
+                                            the final approval review.
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+
+                                <div class="approval-line"></div>
+
+
+                                <div class="approval-step">
+
+                                    <div class="approval-number">
+                                        3
+                                    </div>
+
+                                    <div>
+
+                                        <strong>
+                                            Final Decision
+                                        </strong>
+
+                                        <p>
+                                            Both required approvals
+                                            must be completed.
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+
+                            <div class="settings-option-row">
+
+                                <div>
+
+                                    <h3>
+                                        TPO Approval Required
+                                    </h3>
+
+                                    <p>
+                                        Require TPO approval for
+                                        controlled requests.
+                                    </p>
+
+                                </div>
+
+
+                                <label class="switch">
+
+                                    <input
+                                        type="checkbox"
+                                        id="tpoApprovalRequired"
+                                    >
+
+                                    <span></span>
+
+                                </label>
+
+                            </div>
+
+
+                            <div class="settings-option-row">
+
+                                <div>
+
+                                    <h3>
+                                        Higher Authority Approval Required
+                                    </h3>
+
+                                    <p>
+                                        Require Higher Authority
+                                        approval for controlled requests.
+                                    </p>
+
+                                </div>
+
+
+                                <label class="switch">
+
+                                    <input
+                                        type="checkbox"
+                                        id="authorityApprovalRequired"
+                                    >
+
+                                    <span></span>
+
+                                </label>
+
+                            </div>
+
+
+                            <div class="settings-option-row">
+
+                                <div>
+
+                                    <h3>
+                                        Either Rejection Rejects Request
+                                    </h3>
+
+                                    <p>
+                                        If either required approver rejects,
+                                        the request becomes rejected.
+                                    </p>
+
+                                </div>
+
+
+                                <label class="switch">
+
+                                    <input
+                                        type="checkbox"
+                                        id="eitherRejects"
+                                    >
+
+                                    <span></span>
+
+                                </label>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- =================================================
+                         NOTIFICATIONS
+                    ================================================== -->
+
+                    <div
+                        class="settings-section"
+                        id="section-notifications"
+                    >
+
+                        <div class="content-section-header">
+
+                            <div class="content-title-icon">
+                                ♧
+                            </div>
+
+                            <div>
+
+                                <h2>
+                                    Notification Settings
+                                </h2>
+
+                                <p>
+                                    Configure notification behavior.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="settings-card">
+
+
+                            <div class="settings-option-row">
+
+                                <div>
+
+                                    <h3>
+                                        In-App Notifications
+                                    </h3>
+
+                                    <p>
+                                        Show notifications inside
+                                        the Campus portal.
+                                    </p>
+
+                                </div>
+
+
+                                <label class="switch">
+
+                                    <input
+                                        type="checkbox"
+                                        id="inAppNotifications"
+                                    >
+
+                                    <span></span>
+
+                                </label>
+
+                            </div>
+
+
+                            <div class="settings-option-row">
+
+                                <div>
+
+                                    <h3>
+                                        Placement Notifications
+                                    </h3>
+
+                                    <p>
+                                        Notify users about placement
+                                        activities and updates.
+                                    </p>
+
+                                </div>
+
+
+                                <label class="switch">
+
+                                    <input
+                                        type="checkbox"
+                                        id="placementNotifications"
+                                    >
+
+                                    <span></span>
+
+                                </label>
+
+                            </div>
+
+
+                            <div class="settings-option-row">
+
+                                <div>
+
+                                    <h3>
+                                        Approval Notifications
+                                    </h3>
+
+                                    <p>
+                                        Notify users when approval
+                                        status changes.
+                                    </p>
+
+                                </div>
+
+
+                                <label class="switch">
+
+                                    <input
+                                        type="checkbox"
+                                        id="approvalNotifications"
+                                    >
+
+                                    <span></span>
+
+                                </label>
+
+                            </div>
+
+
+                            <div class="settings-option-row">
+
+                                <div>
+
+                                    <h3>
+                                        Announcement Notifications
+                                    </h3>
+
+                                    <p>
+                                        Notify users about new
+                                        announcements.
+                                    </p>
+
+                                </div>
+
+
+                                <label class="switch">
+
+                                    <input
+                                        type="checkbox"
+                                        id="announcementNotifications"
+                                    >
+
+                                    <span></span>
+
+                                </label>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- =================================================
+                         ANNOUNCEMENTS
+                    ================================================== -->
+
+                    <div
+                        class="settings-section"
+                        id="section-announcements"
+                    >
+
+                        <div class="content-section-header">
+
+                            <div class="content-title-icon">
+                                📢
+                            </div>
+
+                            <div>
+
+                                <h2>
+                                    Announcement Settings
+                                </h2>
+
+                                <p>
+                                    Configure announcement publishing
+                                    and targeting.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="settings-card">
+
+
+                            <div class="settings-option-row">
+
+                                <div>
+
+                                    <h3>
+                                        Scheduled Announcements
+                                    </h3>
+
+                                    <p>
+                                        Allow announcements to be
+                                        scheduled for future publishing.
+                                    </p>
+
+                                </div>
+
+
+                                <label class="switch">
+
+                                    <input
+                                        type="checkbox"
+                                        id="scheduledAnnouncements"
+                                    >
+
+                                    <span></span>
+
+                                </label>
+
+                            </div>
+
+
+                            <div class="settings-option-row">
+
+                                <div>
+
+                                    <h3>
+                                        Auto Archive
+                                    </h3>
+
+                                    <p>
+                                        Automatically archive expired
+                                        announcements.
+                                    </p>
+
+                                </div>
+
+
+                                <label class="switch">
+
+                                    <input
+                                        type="checkbox"
+                                        id="autoArchiveAnnouncements"
+                                    >
+
+                                    <span></span>
+
+                                </label>
+
+                            </div>
+
+
+                            <div class="settings-option-row">
+
+                                <div>
+
+                                    <h3>
+                                        Role Targeting
+                                    </h3>
+
+                                    <p>
+                                        Allow announcements to target
+                                        specific roles.
+                                    </p>
+
+                                </div>
+
+
+                                <label class="switch">
+
+                                    <input
+                                        type="checkbox"
+                                        id="roleTargeting"
+                                    >
+
+                                    <span></span>
+
+                                </label>
+
+                            </div>
+
+
+                            <div class="settings-option-row">
+
+                                <div>
+
+                                    <h3>
+                                        Academic Targeting
+                                    </h3>
+
+                                    <p>
+                                        Allow targeting by campus,
+                                        course, branch and session.
+                                    </p>
+
+                                </div>
+
+
+                                <label class="switch">
+
+                                    <input
+                                        type="checkbox"
+                                        id="academicTargeting"
+                                    >
+
+                                    <span></span>
+
+                                </label>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- =================================================
+                         SECURITY
+                    ================================================== -->
+
+                    <div
+                        class="settings-section"
+                        id="section-security"
+                    >
+
+                        <div class="content-section-header">
+
+                            <div class="content-title-icon">
+                                ◈
+                            </div>
+
+                            <div>
+
+                                <h2>
+                                    Security Settings
+                                </h2>
+
+                                <p>
+                                    Configure password, login and
+                                    session security.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="settings-card">
+
+
+                            <div class="security-number-grid">
+
+
+                                <div class="setting-field">
+
+                                    <label>
+                                        Minimum Password Length
+                                    </label>
+
+                                    <input
+                                        type="number"
+                                        id="passwordLength"
+                                        min="6"
+                                        max="64"
+                                        step="1"
+                                    >
+
+                                </div>
+
+
+                                <div class="setting-field">
+
+                                    <label>
+                                        Login Attempt Limit
+                                    </label>
+
+                                    <input
+                                        type="number"
+                                        id="loginAttemptLimit"
+                                        min="1"
+                                        max="20"
+                                        step="1"
+                                    >
+
+                                </div>
+
+
+                                <div class="setting-field">
+
+                                    <label>
+                                        Session Timeout
+                                    </label>
+
+                                    <input
+                                        type="number"
+                                        id="sessionTimeout"
+                                        min="5"
+                                        max="1440"
+                                        step="5"
+                                    >
+
+                                </div>
+
+                            </div>
+
+
+                            <div class="settings-option-row">
+
+                                <div>
+
+                                    <h3>
+                                        Audit Logging
+                                    </h3>
+
+                                    <p>
+                                        Record important administrative
+                                        actions.
+                                    </p>
+
+                                </div>
+
+
+                                <label class="switch">
+
+                                    <input
+                                        type="checkbox"
+                                        id="auditLogging"
+                                    >
+
+                                    <span></span>
+
+                                </label>
+
+                            </div>
+
+
+                            <div class="settings-option-row">
+
+                                <div>
+
+                                    <h3>
+                                        User Password Change
+                                    </h3>
+
+                                    <p>
+                                        Allow users to change their
+                                        account password.
+                                    </p>
+
+                                </div>
+
+
+                                <label class="switch">
+
+                                    <input
+                                        type="checkbox"
+                                        id="passwordChange"
+                                    >
+
+                                    <span></span>
+
+                                </label>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- =================================================
+                         ROLES
+                    ================================================== -->
+
+                    <div
+                        class="settings-section"
+                        id="section-roles"
+                    >
+
+                        <div class="content-section-header">
+
+                            <div class="content-title-icon">
+                                ♙
+                            </div>
+
+                            <div>
+
+                                <h2>
+                                    Roles & Permissions
+                                </h2>
+
+                                <p>
+                                    Manage role based access control.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="settings-card">
+
+                            <div class="redirect-card">
+
+                                <div class="redirect-icon">
+                                    ♙
+                                </div>
+
+                                <div>
+
+                                    <h3>
+                                        Role Management
+                                    </h3>
+
+                                    <p>
+                                        Detailed role permissions and
+                                        module access are managed from
+                                        the dedicated Role Management
+                                        module.
+                                    </p>
+
+                                </div>
+
+
+                                <a
+                                    href="/admin/roles"
+                                    class="open-module-btn"
+                                >
+                                    Open Role Management →
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- =================================================
+                         DATA
+                    ================================================== -->
+
+                    <div
+                        class="settings-section"
+                        id="section-data"
+                    >
+
+                        <div class="content-section-header">
+
+                            <div class="content-title-icon">
+                                ▤
+                            </div>
+
+                            <div>
+
+                                <h2>
+                                    Data Management
+                                </h2>
+
+                                <p>
+                                    Configure student import and
+                                    duplicate protection.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="settings-card">
+
+
+                            <div class="settings-option-row">
+
+                                <div>
+
+                                    <h3>
+                                        Student Import Validation
+                                    </h3>
+
+                                    <p>
+                                        Validate student records before
+                                        inserting imported data.
+                                    </p>
+
+                                </div>
+
+
+                                <label class="switch">
+
+                                    <input
+                                        type="checkbox"
+                                        id="studentImportValidation"
+                                    >
+
+                                    <span></span>
+
+                                </label>
+
+                            </div>
+
+
+                            <div class="settings-option-row">
+
+                                <div>
+
+                                    <h3>
+                                        Duplicate Registration Protection
+                                    </h3>
+
+                                    <p>
+                                        Prevent duplicate registration
+                                        numbers.
+                                    </p>
+
+                                </div>
+
+
+                                <label class="switch">
+
+                                    <input
+                                        type="checkbox"
+                                        id="duplicateRegistration"
+                                    >
+
+                                    <span></span>
+
+                                </label>
+
+                            </div>
+
+
+                            <div class="settings-option-row">
+
+                                <div>
+
+                                    <h3>
+                                        Duplicate Enrollment Protection
+                                    </h3>
+
+                                    <p>
+                                        Prevent duplicate enrollment
+                                        numbers.
+                                    </p>
+
+                                </div>
+
+
+                                <label class="switch">
+
+                                    <input
+                                        type="checkbox"
+                                        id="duplicateEnrollment"
+                                    >
+
+                                    <span></span>
+
+                                </label>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- =================================================
+                         AUDIT
+                    ================================================== -->
+
+                    <div
+                        class="settings-section"
+                        id="section-audit"
+                    >
+
+                        <div class="content-section-header">
+
+                            <div class="content-title-icon">
+                                ▧
+                            </div>
+
+                            <div>
+
+                                <h2>
+                                    Audit & Logs
+                                </h2>
+
+                                <p>
+                                    Monitor administrative system activity.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="settings-card">
+
+                            <div class="audit-info">
+
+                                <div class="audit-info-icon">
+                                    ✓
+                                </div>
+
+                                <div>
+
+                                    <h3>
+                                        Audit Logging
+                                    </h3>
+
+                                    <p>
+                                        Audit logging can be controlled
+                                        from Security Settings.
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+
+                            <a
+                                href="/admin/audit_logs"
+                                class="open-module-btn"
+                            >
+                                Open Audit Logs →
+                            </a>
+
+                        </div>
+
+                    </div>
+
+
+                </section>
+
+            </div>
+
+
+            <!-- =====================================================
+                 FOOTER
+            ====================================================== -->
+
+            <div class="settings-footer">
+
+                <span>
+                    © 2026 Campus Placement Management.
+                    All rights reserved.
+                </span>
+
+                <div>
+
+                    <span>Privacy Policy</span>
+
+                    <i>|</i>
+
+                    <span>Terms of Service</span>
+
+                    <i>|</i>
+
+                    <span>Help</span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+
+    <script
+        src="{{ url_for('static', filename='js/admin/settings.js') }}?v=20260919"
+    ></script>
+
+</body>
+
+</html>

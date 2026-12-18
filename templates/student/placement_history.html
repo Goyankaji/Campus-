@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placement History | Student Portal - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/student-common.css') }}">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <div class="student-layout">
+        {% include "student/components/sidebar.html" %}
+        <div class="student-main-content">
+            {% include "student/components/topbar.html" %}
+            <main class="student-page-body">
+
+<div style="margin-bottom: 24px;">
+    <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Placement History &amp; Records</h1>
+    <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 4px;">Historical archive of your placement drives participation, test evaluations, and feedback notes.</p>
+</div>
+
+<div class="student-card">
+    <div class="student-card-header">
+        <div class="student-card-title">
+            <i class="fa-solid fa-clock-rotate-left" style="color: var(--primary);"></i>
+            <span>Completed Drives Log</span>
+        </div>
+    </div>
+    <div id="applicationsContainer">
+        <!-- Re-uses applications API to render all drives history -->
+    </div>
+</div>
+
+            </main>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/student/student-common.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/student/applications.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Corporate Profile &amp; Recruitment History | Higher Authority - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/authority/authority-common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    {% include "authority/components/sidebar.html" %}
+
+    <div class="authority-main">
+        {% set page_title = "Corporate Recruitment Dossier" %}
+        {% include "authority/components/topbar.html" %}
+
+        <main class="authority-content">
+            <div style="margin-bottom: 20px;">
+                <a href="/authority/companies" class="btn btn-secondary btn-sm">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Corporate Partners
+                </a>
+            </div>
+
+            <div id="loadingBox" style="text-align: center; padding: 60px; color: var(--text-muted);">
+                <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+                <div style="margin-top: 12px; font-weight: 600;">Loading corporate profile...</div>
+            </div>
+
+            <div id="companyContent" style="display: none;">
+                <!-- Company Header Card -->
+                <div class="card">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+                        <div>
+                            <span class="badge badge-info" id="compIndustryBadge">Technology</span>
+                            <h2 style="font-size: 22px; font-weight: 800; color: var(--text-main); margin-top: 8px;" id="compName">-</h2>
+                            <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;" id="compLocation">
+                                <i class="fa-solid fa-location-dot"></i> <span>-</span>
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <span class="badge badge-approved" id="compStatusBadge">ACTIVE</span>
+                            <a id="compWebsiteBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="display: none;">
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i> Visit Official Site
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Metrics Grid -->
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-top: 24px;">
+                        <div style="padding: 14px; background: var(--bg-base); border-radius: 8px;">
+                            <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Drives Conducted</span>
+                            <h4 style="font-size: 20px; font-weight: 800; color: var(--text-main); margin-top: 2px;" id="statDrives">0</h4>
+                        </div>
+                        <div style="padding: 14px; background: var(--bg-base); border-radius: 8px;">
+                            <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Candidates Placed</span>
+                            <h4 style="font-size: 20px; font-weight: 800; color: var(--success); margin-top: 2px;" id="statPlaced">0</h4>
+                        </div>
+                        <div style="padding: 14px; background: var(--bg-base); border-radius: 8px;">
+                            <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Average Package</span>
+                            <h4 style="font-size: 20px; font-weight: 800; color: var(--primary); margin-top: 2px;" id="statAvgPkg">0.0 LPA</h4>
+                        </div>
+                        <div style="padding: 14px; background: var(--bg-base); border-radius: 8px;">
+                            <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Highest Package</span>
+                            <h4 style="font-size: 20px; font-weight: 800; color: var(--text-main); margin-top: 2px;" id="statMaxPkg">0.0 LPA</h4>
+                        </div>
+                    </div>
+
+                    <!-- Contact Details Strip -->
+                    <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-color); display: flex; gap: 24px; flex-wrap: wrap; font-size: 13px;">
+                        <div>
+                            <span style="color: var(--text-muted);">Contact Person:</span>
+                            <strong style="color: var(--text-main); margin-left: 4px;" id="compContactPerson">-</strong>
+                        </div>
+                        <div>
+                            <span style="color: var(--text-muted);">Contact Email:</span>
+                            <strong style="color: var(--text-main); margin-left: 4px;" id="compContactEmail">-</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Campus Placement Drives Conducted -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-calendar-check" style="color: var(--primary);"></i>
+                            Campus Placement Drives Organized
+                        </div>
+                        <span class="badge badge-info" id="drivesBadgeCount">0 Drives</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Drive Title</th>
+                                    <th>Job Role</th>
+                                    <th>Package</th>
+                                    <th>Drive Date</th>
+                                    <th>Applicants</th>
+                                    <th>Shortlisted</th>
+                                    <th>Selections</th>
+                                    <th style="text-align: right;">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="drivesTableBody">
+                                <tr><td colspan="8" style="text-align: center; padding: 20px; color: var(--text-muted);">No placement drives recorded for this company.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Candidates Placed Alumni -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-graduation-cap" style="color: var(--success);"></i>
+                            Placed Students / Recruits
+                        </div>
+                        <span class="badge badge-approved" id="placedBadgeCount">0 Recruits</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Branch</th>
+                                    <th>CGPA</th>
+                                    <th>Designation / Role</th>
+                                    <th>Package Offered</th>
+                                    <th>Recruitment Route</th>
+                                    <th style="text-align: right;">Date</th>
+                                </tr>
+                            </thead>
+                            <tbody id="placedTableBody">
+                                <tr><td colspan="7" style="text-align: center; padding: 20px; color: var(--text-muted);">No alumni placement records for this company.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/authority/authority-common.js') }}"></script>
+    <script>
+        const companyId = "{{ company_id }}";
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadCompanyDetails();
+        });
+
+        async function loadCompanyDetails() {
+            try {
+                const res = await fetch(`/api/authority/companies/${companyId}`);
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || "Failed to load company details");
+
+                const c = data.company;
+                document.getElementById("compName").textContent = c.company_name;
+                document.getElementById("compIndustryBadge").textContent = c.industry || "General";
+                document.getElementById("compLocation").innerHTML = `<i class="fa-solid fa-location-dot"></i> ${escapeHtml(c.location || 'Pan-India')}`;
+                document.getElementById("compStatusBadge").textContent = c.status;
+                document.getElementById("compStatusBadge").className = `badge ${c.status === 'ACTIVE' ? 'badge-approved' : 'badge-rejected'}`;
+
+                if (c.website) {
+                    const webBtn = document.getElementById("compWebsiteBtn");
+                    webBtn.href = c.website;
+                    webBtn.style.display = "inline-flex";
+                }
+
+                document.getElementById("statDrives").textContent = c.total_drives || 0;
+                document.getElementById("statPlaced").textContent = c.total_placed || 0;
+                document.getElementById("statAvgPkg").textContent = (c.avg_package ? c.avg_package.toFixed(2) : "0.0") + " LPA";
+                document.getElementById("statMaxPkg").textContent = (c.max_package ? c.max_package.toFixed(2) : "0.0") + " LPA";
+
+                document.getElementById("compContactPerson").textContent = c.contact_person || "Placement Cell Liaison";
+                document.getElementById("compContactEmail").textContent = c.contact_email || "corporate@poornima.org";
+
+                // Drives Table
+                const drives = data.drives || [];
+                document.getElementById("drivesBadgeCount").textContent = `${drives.length} Drives`;
+                const drivesTbody = document.getElementById("drivesTableBody");
+                if (!drives.length) {
+                    drivesTbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 24px; color: var(--text-muted);">No placement drives recorded for this company.</td></tr>`;
+                } else {
+                    drivesTbody.innerHTML = drives.map(d => `
+                        <tr>
+                            <td>
+                                <a href="/authority/placement-drives/${d.drive_id}" style="font-weight: 700; color: var(--primary);">
+                                    ${escapeHtml(d.drive_name)}
+                                </a>
+                            </td>
+                            <td>${escapeHtml(d.job_role)}</td>
+                            <td><span style="font-weight: 700; color: var(--text-main);">${d.package_lpa ? d.package_lpa.toFixed(2) + ' LPA' : 'TBD'}</span></td>
+                            <td><span style="font-size: 12px; color: var(--text-muted);">${d.drive_date_formatted}</span></td>
+                            <td>${d.total_applicants}</td>
+                            <td>${d.shortlisted_count}</td>
+                            <td><strong style="color: var(--success);">${d.placed_count}</strong></td>
+                            <td style="text-align: right;"><span class="badge badge-info">${d.status}</span></td>
+                        </tr>
+                    `).join("");
+                }
+
+                // Placed Table
+                const placed = data.placed_students || [];
+                document.getElementById("placedBadgeCount").textContent = `${placed.length} Recruits`;
+                const placedTbody = document.getElementById("placedTableBody");
+                if (!placed.length) {
+                    placedTbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--text-muted);">No alumni placement records for this partner yet.</td></tr>`;
+                } else {
+                    placedTbody.innerHTML = placed.map(p => `
+                        <tr>
+                            <td>
+                                <div style="font-weight: 700;">${escapeHtml(p.student_name)}</div>
+                                <div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(p.enrollment_no)}</div>
+                            </td>
+                            <td><span class="badge badge-secondary">${escapeHtml(p.branch_code)}</span></td>
+                            <td>${p.cgpa ? p.cgpa.toFixed(2) : '-'}</td>
+                            <td>${escapeHtml(p.job_role)}</td>
+                            <td><span style="font-weight: 700; color: var(--success);">${p.package_lpa.toFixed(2)} LPA</span></td>
+                            <td><span class="badge badge-info">${p.placement_type}</span></td>
+                            <td style="text-align: right;"><span style="font-size: 12px; color: var(--text-muted);">${p.date_formatted}</span></td>
+                        </tr>
+                    `).join("");
+                }
+
+                document.getElementById("loadingBox").style.display = "none";
+                document.getElementById("companyContent").style.display = "block";
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById("loadingBox").innerHTML = `
+                    <div style="color: var(--danger); font-weight: 700;">
+                        <i class="fa-solid fa-triangle-exclamation fa-2x"></i>
+                        <div style="margin-top: 8px;">${escapeHtml(err.message || 'Error loading corporate dossier')}</div>
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

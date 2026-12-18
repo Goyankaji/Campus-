@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eligible Students Explorer | TPO Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tpo/tpo-common.css') }}">
+</head>
+<body>
+    <div class="tpo-layout">
+        {% include 'tpo/components/sidebar.html' %}
+
+        <main class="tpo-main">
+            {% include 'tpo/components/topbar.html' %}
+
+            <div class="tpo-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+                    <div>
+                        <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Eligible Students Explorer</h1>
+                        <p style="font-size: 13.5px; color: var(--text-muted);">Run real-time eligibility evaluation on any placement drive against all student profiles.</p>
+                    </div>
+                    <a href="/tpo/students" class="btn btn-secondary">
+                        <i class="fa-solid fa-users"></i> All Students Directory
+                    </a>
+                </div>
+
+                <!-- Drive Selector -->
+                <div class="card-panel">
+                    <div class="card-panel-body" style="padding: 16px 20px;">
+                        <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap;">
+                            <label class="form-label" style="margin-bottom: 0; white-space: nowrap;">Select Placement Drive:</label>
+                            <select id="selDrive" class="form-select" style="flex: 1; min-width: 280px;" onchange="evaluateDrive()">
+                                <option value="">-- Choose a Placement Drive --</option>
+                                {% for d in drives %}
+                                    <option value="{{ d.drive_id }}">{{ d.drive_name }} ({{ d.job_role }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Evaluation Metrics -->
+                <div class="kpi-grid" id="evalKpis" style="display: none;">
+                    <div class="kpi-card">
+                        <div class="kpi-icon blue"><i class="fa-solid fa-users-viewfinder"></i></div>
+                        <div>
+                            <div class="kpi-val" id="evalTotal">0</div>
+                            <div class="kpi-label">Evaluated Students</div>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon green"><i class="fa-solid fa-user-check"></i></div>
+                        <div>
+                            <div class="kpi-val" id="evalEligible">0</div>
+                            <div class="kpi-label">Meets Criteria</div>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon cyan"><i class="fa-solid fa-file-circle-check"></i></div>
+                        <div>
+                            <div class="kpi-val" id="evalApplied">0</div>
+                            <div class="kpi-label">Already Applied</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="card-panel">
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Branch</th>
+                                    <th>CGPA &amp; Backlogs</th>
+                                    <th>Eligibility Status</th>
+                                    <th>Evaluation Details</th>
+                                    <th>Application Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="evalTableBody">
+                                <tr>
+                                    <td colspan="6" style="text-align: center; padding: 40px; color: var(--text-dim);">
+                                        Please select a drive above to run real-time student evaluation.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tpo/tpo-common.js') }}"></script>
+    <script>
+        async function evaluateDrive() {
+            const driveId = document.getElementById("selDrive").value;
+            const tbody = document.getElementById("evalTableBody");
+            const kpiBox = document.getElementById("evalKpis");
+
+            if (!driveId) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 40px; color: var(--text-dim);">Please select a drive above.</td></tr>`;
+                kpiBox.style.display = "none";
+                return;
+            }
+
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 40px; color: var(--text-dim);"><i class="fa-solid fa-spinner fa-spin"></i> Running eligibility engine...</td></tr>`;
+
+            try {
+                const res = await fetch(`/api/tpo/drives/${driveId}/eligible-students`);
+                const data = await res.json();
+                if (!data.success) {
+                    showToast(data.message || "Evaluation failed", "danger");
+                    return;
+                }
+
+                kpiBox.style.display = "grid";
+                document.getElementById("evalTotal").innerText = data.total_evaluated || 0;
+                document.getElementById("evalEligible").innerText = data.eligible_count || 0;
+                document.getElementById("evalApplied").innerText = data.applied_count || 0;
+
+                const students = data.students || [];
+                if (!students.length) {
+                    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 40px; color: var(--text-dim);">No active students found in database.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = students.map(s => {
+                    const isEligible = s.is_eligible;
+                    const reasonHtml = isEligible 
+                        ? `<span style="color: var(--success); font-size: 12px;"><i class="fa-solid fa-check"></i> Meets all criteria</span>`
+                        : (s.reasons || []).map(r => `<div style="font-size: 11.5px; color: var(--danger);"><i class="fa-solid fa-xmark"></i> ${escapeHtml(r)}</div>`).join("");
+
+                    return `
+                        <tr>
+                            <td>
+                                <div style="font-weight: 700; color: var(--text-main);">${escapeHtml(s.student_name)}</div>
+                                <div style="font-size: 11.5px; color: var(--text-muted);">${s.enrollment_no}</div>
+                            </td>
+                            <td><span class="badge badge-secondary">${s.branch_code}</span></td>
+                            <td>
+                                <strong>${s.cgpa.toFixed(2)} CGPA</strong> &bull;
+                                <span style="font-size: 12px; color: ${s.backlogs > 0 ? 'var(--danger)' : 'var(--text-muted)'};">${s.backlogs} backlogs</span>
+                            </td>
+                            <td>
+                                <span class="badge ${isEligible ? 'badge-success' : 'badge-danger'}">
+                                    ${isEligible ? 'ELIGIBLE' : 'NOT ELIGIBLE'}
+                                </span>
+                            </td>
+                            <td>${reasonHtml}</td>
+                            <td>
+                                <span class="badge ${s.has_applied ? 'badge-primary' : 'badge-secondary'}">
+                                    ${s.application_status}
+                                </span>
+                            </td>
+                        </tr>
+                    `;
+                }).join("");
+
+            } catch (err) {
+                console.error("Error evaluating students:", err);
+            }
+        }
+    </script>
+</body>
+</html>

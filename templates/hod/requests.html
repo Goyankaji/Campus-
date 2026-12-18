@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Department Student Requests | HOD Portal - Poornima</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/hod/hod-common.css') }}">
+    <style>
+        .filter-tabs {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+        .filter-tab {
+            padding: 10px 18px;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s ease;
+        }
+        .filter-tab:hover {
+            color: var(--text-main);
+        }
+        .filter-tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+    <div class="hod-sidebar">
+        {% include 'hod/components/sidebar.html' %}
+    </div>
+
+    <div class="hod-main">
+        {% set page_title = "Department NOC & Student Requests" %}
+        {% include 'hod/components/topbar.html' %}
+
+        <main class="hod-content">
+            <div style="margin-bottom: 24px;">
+                <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Student Requests &amp; NOC Approvals</h1>
+                <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 2px;">Review student applications, manage Stage 1 NOC approvals, and monitor academic attendance records.</p>
+            </div>
+
+            <!-- Workflow Notice Banner -->
+            <div style="background: rgba(13, 148, 136, 0.08); border-left: 4px solid var(--primary); padding: 14px 18px; border-radius: var(--radius-md); font-size: 13px; margin-bottom: 24px; display: flex; align-items: flex-start; gap: 12px;">
+                <i class="fa-solid fa-circle-check" style="color: var(--primary); font-size: 18px; margin-top: 2px;"></i>
+                <div style="line-height: 1.5;">
+                    <strong style="color: var(--text-main);">Institutional 3-Level NOC Workflow:</strong>
+                    <span style="color: var(--text-muted);"> Under official university guidelines, all student NOC requests must pass <strong>Stage 1: Department HOD Approval</strong> before progressing to Higher Authority and final TPO clearance. Rejection at any stage immediately halts further processing and closes the request.</span>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="filter-tabs">
+                <div class="filter-tab active" data-type="ALL" onclick="setTab('ALL')">All Requests</div>
+                <div class="filter-tab" data-type="NOC" onclick="setTab('NOC')">NOC Certificates (3-Level)</div>
+                <div class="filter-tab" data-type="OFF_CAMPUS" onclick="setTab('OFF_CAMPUS')">Off-Campus</div>
+                <div class="filter-tab" data-type="PRE_PLACEMENT" onclick="setTab('PRE_PLACEMENT')">Pre-Placement Offers</div>
+                <div class="filter-tab" data-type="STARTUP" onclick="setTab('STARTUP')">Startup Approvals</div>
+            </div>
+
+            <!-- Search and Controls -->
+            <div class="card-panel">
+                <div class="card-panel-body" style="padding: 18px 24px;">
+                    <div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+                        <div style="display: flex; gap: 14px; flex: 1; min-width: 280px; flex-wrap: wrap;">
+                            <input type="text" id="searchInput" class="form-control" placeholder="Search student name, enrollment, company..." style="max-width: 320px;" oninput="debounceSearch()">
+                            
+                            <select id="statusFilter" class="form-control" style="width: auto; min-width: 190px;" onchange="loadRequests()">
+                                <option value="ALL">All Statuses</option>
+                                <option value="HOD_PENDING">Pending My Approval (Stage 1)</option>
+                                <option value="PENDING">All Pending In Workflow</option>
+                                <option value="APPROVED">Final Approved</option>
+                                <option value="REJECTED">Rejected</option>
+                            </select>
+
+                            <select id="branchFilter" class="form-control" style="width: auto; min-width: 200px;" onchange="loadRequests()">
+                                <option value="ALL">All Department Branches</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="loadRequests()">
+                                <i class="fa-solid fa-rotate"></i> Refresh
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Branch</th>
+                                <th>Type</th>
+                                <th>Entity / Purpose</th>
+                                <th>Submitted Date</th>
+                                <th>HOD Status (1)</th>
+                                <th>Authority (2)</th>
+                                <th>TPO Status (3)</th>
+                                <th>Final Status</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="requestsTableBody">
+                            <tr><td colspan="10" style="text-align: center; padding: 24px; color: var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Loading department requests...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/hod/hod-common.js') }}"></script>
+    <script>
+        let currentType = "ALL";
+        let searchTimeout = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const typeParam = urlParams.get("type");
+            const statusParam = urlParams.get("status");
+
+            if (typeParam) {
+                currentType = typeParam.toUpperCase();
+                document.querySelectorAll(".filter-tab").forEach(tab => {
+                    tab.classList.toggle("active", tab.dataset.type === currentType);
+                });
+            }
+            if (statusParam) {
+                document.getElementById("statusFilter").value = statusParam.toUpperCase();
+            }
+
+            loadBranches();
+            loadRequests();
+        });
+
+        async function loadBranches() {
+            try {
+                const res = await fetch("/api/hod/branches");
+                const data = await res.json();
+                if (!data.success) return;
+
+                const sel = document.getElementById("branchFilter");
+                data.branches.forEach(b => {
+                    const opt = document.createElement("option");
+                    opt.value = b.branch_id;
+                    opt.textContent = `${b.branch_name} (${b.branch_code})`;
+                    sel.appendChild(opt);
+                });
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function setTab(type) {
+            currentType = type;
+            document.querySelectorAll(".filter-tab").forEach(tab => {
+                tab.classList.toggle("active", tab.dataset.type === type);
+            });
+            loadRequests();
+        }
+
+        function debounceSearch() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(loadRequests, 300);
+        }
+
+        async function loadRequests() {
+            const search = document.getElementById("searchInput").value.trim();
+            const status = document.getElementById("statusFilter").value;
+            const branch = document.getElementById("branchFilter").value;
+
+            const url = new URL("/api/hod/requests", window.location.origin);
+            if (currentType !== "ALL") url.searchParams.set("type", currentType);
+            if (status !== "ALL") url.searchParams.set("status", status);
+            if (branch !== "ALL") url.searchParams.set("branch_id", branch);
+            if (search) url.searchParams.set("search", search);
+
+            try {
+                const res = await fetch(url.toString());
+                const data = await res.json();
+                const tbody = document.getElementById("requestsTableBody");
+
+                if (!data.success || !data.data || !data.data.length) {
+                    tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 32px; color: var(--text-muted);"><i class="fa-solid fa-inbox" style="font-size: 24px; margin-bottom: 8px; display: block;"></i> No department requests found matching your filter criteria.</td></tr>`;
+                    return;
+                }
+
+                const getPill = (st) => {
+                    if (st === 'APPROVED') return `<span class="badge badge-approved"><i class="fa-solid fa-check"></i> APPROVED</span>`;
+                    if (st === 'REJECTED') return `<span class="badge badge-rejected"><i class="fa-solid fa-xmark"></i> REJECTED</span>`;
+                    return `<span class="badge badge-pending"><i class="fa-solid fa-clock"></i> PENDING</span>`;
+                };
+
+                tbody.innerHTML = data.data.map(r => `
+                    <tr>
+                        <td>
+                            <div style="font-weight: 700;">${escapeHtml(r.student_name)}</div>
+                            <div style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(r.enrollment_no)}</div>
+                        </td>
+                        <td><span class="badge badge-secondary">${escapeHtml(r.branch_code || 'B.Tech')}</span></td>
+                        <td><strong>${escapeHtml(r.request_type ? r.request_type.replace(/_/g, ' ') : '')}</strong></td>
+                        <td>
+                            <div>${escapeHtml(r.company_name || r.title || '-')}</div>
+                            <div style="font-size: 11px; color: var(--text-muted);">${r.package_lpa ? r.package_lpa + ' LPA' : ''}</div>
+                        </td>
+                        <td><span style="font-size: 12px; color: var(--text-muted);">${r.submitted_at_formatted || '-'}</span></td>
+                        <td>${getPill(r.hod_status)}</td>
+                        <td>${getPill(r.authority_status)}</td>
+                        <td>${getPill(r.tpo_status)}</td>
+                        <td>${getPill(r.final_status)}</td>
+                        <td style="text-align: right;">
+                            <a href="/hod/requests/${r.request_id}" class="btn ${r.can_hod_act ? 'btn-primary' : 'btn-secondary'} btn-sm">
+                                ${r.can_hod_act ? '<i class="fa-solid fa-clipboard-check"></i> Review &amp; Approve' : '<i class="fa-solid fa-eye"></i> View Dossier'}
+                            </a>
+                        </td>
+                    </tr>
+                `).join("");
+            } catch (err) {
+                console.error(err);
+                showToast("Failed to load requests", "danger");
+            }
+        }
+    </script>
+</body>
+</html>

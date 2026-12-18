@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tutor Settings | Tutor Portal - Poornima</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tutor/tutor-common.css') }}">
+</head>
+<body>
+    <div class="tutor-sidebar">
+        {% include 'tutor/components/sidebar.html' %}
+    </div>
+
+    <div class="tutor-main">
+        {% set page_title = "Tutor Portal Settings" %}
+        {% include 'tutor/components/topbar.html' %}
+
+        <main class="tutor-content">
+            <div style="margin-bottom: 24px;">
+                <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Tutor Portal Settings</h1>
+                <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 2px;">Manage portal interface appearance, mentee alert notifications, and security.</p>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 24px; max-width: 800px;">
+                <!-- Appearance Settings -->
+                <div class="card-panel">
+                    <div class="card-panel-header">
+                        <div class="card-panel-title">
+                            <i class="fa-solid fa-palette" style="color: var(--primary);"></i> Appearance &amp; Color Theme
+                        </div>
+                    </div>
+                    <div class="card-panel-body">
+                        <p style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 16px;">
+                            Choose your preferred visual mode. The setting is synchronized across the portal sessions on this device.
+                        </p>
+                        <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                            <label style="display: flex; align-items: center; gap: 10px; background: var(--bg-surface-elevated); border: 1px solid var(--border-color); padding: 12px 20px; border-radius: var(--radius-sm); cursor: pointer;">
+                                <input type="radio" name="portal_theme" value="dark" id="themeDarkRadio" onchange="setThemeMode('dark')">
+                                <span><i class="fa-solid fa-moon"></i> Dark Mode (Default)</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 10px; background: var(--bg-surface-elevated); border: 1px solid var(--border-color); padding: 12px 20px; border-radius: var(--radius-sm); cursor: pointer;">
+                                <input type="radio" name="portal_theme" value="light" id="themeLightRadio" onchange="setThemeMode('light')">
+                                <span><i class="fa-solid fa-sun"></i> Light Mode</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Academic Notification Preferences -->
+                <div class="card-panel">
+                    <div class="card-panel-header">
+                        <div class="card-panel-title">
+                            <i class="fa-solid fa-bell" style="color: var(--secondary);"></i> Mentee Alert Notifications
+                        </div>
+                    </div>
+                    <div class="card-panel-body" style="display: flex; flex-direction: column; gap: 14px;">
+                        <label style="display: flex; align-items: center; gap: 12px; font-size: 13.5px; cursor: pointer;">
+                            <input type="checkbox" id="prefRequests" checked>
+                            <span>Notify when assigned mentees submit Off-Campus, NOC, or Startup requests</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 12px; font-size: 13.5px; cursor: pointer;">
+                            <input type="checkbox" id="prefPlacements" checked>
+                            <span>Notify when assigned mentees receive job offers or placement selections</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 12px; font-size: 13.5px; cursor: pointer;">
+                            <input type="checkbox" id="prefDrives" checked>
+                            <span>Receive notifications for scheduled placement drives relevant to your batch</span>
+                        </label>
+
+                        <button type="button" class="btn btn-primary btn-sm" style="align-self: flex-start; margin-top: 10px;" onclick="savePreferences()">
+                            <i class="fa-solid fa-floppy-disk"></i> Save Preferences
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Security & Password -->
+                <div class="card-panel">
+                    <div class="card-panel-header">
+                        <div class="card-panel-title">
+                            <i class="fa-solid fa-shield-halved" style="color: var(--warning);"></i> Account Security
+                        </div>
+                    </div>
+                    <div class="card-panel-body" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+                        <div>
+                            <h4 style="font-size: 14px; font-weight: 700; color: var(--text-main);">Update Login Password</h4>
+                            <p style="font-size: 12.5px; color: var(--text-muted); margin-top: 2px;">Keep your faculty account safe with a strong unique password.</p>
+                        </div>
+                        <a href="/change-password" class="btn btn-secondary">
+                            <i class="fa-solid fa-key"></i> Update Password
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tutor/tutor-common.js') }}"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const currentTheme = localStorage.getItem("campus-admin-theme") || "dark";
+            if (currentTheme === "light") {
+                const r = document.getElementById("themeLightRadio");
+                if (r) r.checked = true;
+            } else {
+                const r = document.getElementById("themeDarkRadio");
+                if (r) r.checked = true;
+            }
+        });
+
+        function setThemeMode(mode) {
+            document.documentElement.setAttribute("data-theme", mode);
+            localStorage.setItem("campus-admin-theme", mode);
+            showToast(`Theme switched to ${mode} mode`, "info");
+        }
+
+        function savePreferences() {
+            showToast("Preferences saved successfully", "success");
+        }
+    </script>
+</body>
+</html>

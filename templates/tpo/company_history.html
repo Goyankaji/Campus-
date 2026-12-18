@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Recruitment History | TPO Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tpo/tpo-common.css') }}">
+</head>
+<body>
+    <div class="tpo-layout">
+        {% include 'tpo/components/sidebar.html' %}
+
+        <main class="tpo-main">
+            {% include 'tpo/components/topbar.html' %}
+
+            <div class="tpo-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+                    <div>
+                        <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Company Recruitment History</h1>
+                        <p style="font-size: 13.5px; color: var(--text-muted);">Historical placement engagements, package trends, and hires per partner company.</p>
+                    </div>
+                    <a href="/tpo/companies" class="btn btn-secondary">
+                        <i class="fa-solid fa-building"></i> Companies Directory
+                    </a>
+                </div>
+
+                <!-- Companies History Table -->
+                <div class="card-panel">
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Recruiter</th>
+                                    <th>Industry</th>
+                                    <th>Headquarters</th>
+                                    <th>Drives Conducted</th>
+                                    <th>Students Hired</th>
+                                    <th>Max Package Offered</th>
+                                    <th style="text-align: right;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="compHistoryBody">
+                                <tr>
+                                    <td colspan="7" style="text-align: center; padding: 40px; color: var(--text-dim);">
+                                        <i class="fa-solid fa-spinner fa-spin"></i> Loading company history...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tpo/tpo-common.js') }}"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            loadHistory();
+        });
+
+        async function loadHistory() {
+            try {
+                const res = await fetch("/api/tpo/companies");
+                const data = await res.json();
+                if (!data.success) return;
+
+                const list = data.companies || [];
+                const tbody = document.getElementById("compHistoryBody");
+                if (!list.length) {
+                    tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 40px; color: var(--text-dim);">No company records found.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = list.map(c => `
+                    <tr>
+                        <td>
+                            <a href="/tpo/company-progress/${encodeURIComponent(c.company_id)}" style="font-weight: 700; color: var(--primary); font-size: 14px;">
+                                ${escapeHtml(c.company_name)}
+                            </a>
+                        </td>
+                        <td><span class="badge badge-secondary">${escapeHtml(c.industry || 'IT / Engineering')}</span></td>
+                        <td>${escapeHtml(c.location || 'Pan-India')}</td>
+                        <td><strong>${c.total_drives || 0} drives</strong></td>
+                        <td><strong style="color: var(--success); font-size: 14px;">${c.total_placed || 0} students</strong></td>
+                        <td><strong>${c.max_package ? c.max_package + ' LPA' : 'N/A'}</strong></td>
+                        <td style="text-align: right;">
+                            <a href="/tpo/company-progress/${encodeURIComponent(c.company_id)}" class="btn btn-secondary btn-sm">
+                                <i class="fa-solid fa-clock-rotate-left"></i> View History
+                            </a>
+                        </td>
+                    </tr>
+                `).join("");
+
+            } catch (e) {
+                console.error("Error loading company history:", e);
+            }
+        }
+    </script>
+</body>
+</html>

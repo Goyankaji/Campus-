@@ -1,0 +1,20 @@
+PCE PLACEMENT MASTER WORKBOOK TEMPLATE UPDATE
+
+Reference workbook: PCE Placement.xlsx
+
+Changes in this patch:
+1. Added seven source-matched blank Excel templates under static/import_templates/.
+2. Templates preserve the original sheet names, exact column headers, order and (for Placement Tracker 2027) the title/header rows, merged institutional groups and all 63 columns.
+3. Updated the template download API to serve these source-derived templates.
+4. Added the Placement Tracker template to the template download links.
+5. Added support for the source sheet name typo "Stduent Detail" and the displayed alias "Student Detail" in workbook detection and the student importer lookup.
+6. Updated the preview API to understand the Placement Tracker's title row and multi-level/grouped headers. It now counts non-empty data rows, rather than counting formatted/blank rows as records.
+7. Student importer now recognizes the source header names "Registration Number" and "Full Name".
+
+Important limitations before importing the whole workbook:
+- The Student Detail source sheet has only 7 columns and does not contain email, mobile number, an explicit college field, or a separate course/branch/section schema. The current student-master importer requires some of these values. A verified mapping/provisioning decision is still required; do not import this module yet.
+- NOC Issued is a historical issued-NOC sheet. Its importer workflow must be corrected/verified so it does not create fresh HOD-pending requests for already-issued NOCs.
+- Off Campus, Placed Students, Placement Tracker, Startup and Pre-Placed import behavior still require module-by-module test against a database copy.
+- No database import was run as part of this patch. The templates and preview changes are code/file changes only.
+
+Recommended next step: install this patch in a separate local project folder, restart Flask, download all seven templates and compare headers/structure. Do not use Import All until importer tests and status mapping are complete.

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placement Records | Tutor Portal - Poornima</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tutor/tutor-common.css') }}">
+</head>
+<body>
+    <div class="tutor-sidebar">
+        {% include 'tutor/components/sidebar.html' %}
+    </div>
+
+    <div class="tutor-main">
+        {% set page_title = "Mentee Confirmed Placement Records" %}
+        {% include 'tutor/components/topbar.html' %}
+
+        <main class="tutor-content">
+            <div style="margin-bottom: 24px;">
+                <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Mentee Confirmed Placement Records</h1>
+                <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 2px;">Official record of all verified recruitment selections, corporate offers, and compensation packages achieved by your assigned batch.</p>
+            </div>
+
+            <!-- Monitoring Notice Banner -->
+            <div style="background: rgba(99, 102, 241, 0.08); border-left: 4px solid var(--primary); padding: 14px 18px; border-radius: var(--radius-md); font-size: 13px; margin-bottom: 24px; display: flex; align-items: flex-start; gap: 12px;">
+                <i class="fa-solid fa-award" style="color: var(--primary); font-size: 18px; margin-top: 2px;"></i>
+                <div style="line-height: 1.5;">
+                    <strong style="color: var(--text-main);">Verified Placements:</strong>
+                    <span style="color: var(--text-muted);"> Records reflect on-campus selections, sanctioned off-campus offers, and approved PPO conversions for your class mentorship cohort.</span>
+                </div>
+            </div>
+
+            <!-- Summary KPI Cards -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Total Offers Secured</div>
+                        <div class="kpi-value" id="kpiTotalOffers">-</div>
+                        <div class="kpi-sub">Total placement letters</div>
+                    </div>
+                    <div class="kpi-icon" style="background: rgba(99, 102, 241, 0.15); color: var(--primary);">
+                        <i class="fa-solid fa-file-signature"></i>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Unique Placed Students</div>
+                        <div class="kpi-value" id="kpiUniquePlaced">-</div>
+                        <div class="kpi-sub">Distinct mentees with offers</div>
+                    </div>
+                    <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.15); color: var(--success);">
+                        <i class="fa-solid fa-user-check"></i>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Average Package</div>
+                        <div class="kpi-value" id="kpiAvgPkg">-</div>
+                        <div class="kpi-sub">Mean cohort CTC</div>
+                    </div>
+                    <div class="kpi-icon" style="background: rgba(14, 165, 233, 0.15); color: var(--secondary);">
+                        <i class="fa-solid fa-indian-rupee-sign"></i>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Highest Package</div>
+                        <div class="kpi-value" id="kpiMaxPkg">-</div>
+                        <div class="kpi-sub">Peak offer in batch</div>
+                    </div>
+                    <div class="kpi-icon" style="background: rgba(245, 158, 11, 0.15); color: var(--warning);">
+                        <i class="fa-solid fa-trophy"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter and Records Table -->
+            <div class="card-panel">
+                <div class="card-panel-body" style="padding: 18px 24px;">
+                    <div style="display: flex; gap: 14px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+                        <div style="display: flex; gap: 12px; flex: 1; min-width: 280px; flex-wrap: wrap;">
+                            <input type="text" id="pkgSearch" class="form-control" placeholder="Search by student, company, role..." style="max-width: 320px;" oninput="debouncePkgSearch()">
+                            
+                            <select id="pkgBranchFilter" class="form-control" style="width: auto; min-width: 200px;" onchange="loadRecords()">
+                                <option value="ALL">All Mentee Batches</option>
+                            </select>
+
+                            <select id="pkgTypeFilter" class="form-control" style="width: auto; min-width: 170px;" onchange="loadRecords()">
+                                <option value="ALL">All Placement Types</option>
+                                <option value="CAMPUS">On-Campus</option>
+                                <option value="OFF_CAMPUS">Off-Campus</option>
+                                <option value="PRE_PLACED">Pre-Placement (PPO)</option>
+                            </select>
+                        </div>
+                        <div id="pkgCountBadge" style="font-size: 13px; font-weight: 700; color: var(--text-muted);">
+                            Showing - offers
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Branch</th>
+                                <th>Corporate Partner</th>
+                                <th>Designation</th>
+                                <th>Package (LPA)</th>
+                                <th>Type</th>
+                                <th>Selection / Joining Date</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recordsTbody">
+                            <tr><td colspan="8" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading placement records...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tutor/tutor-common.js') }}"></script>
+    <script>
+        let pkgTimer = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadBranches();
+            loadRecords();
+        });
+
+        async function loadBranches() {
+            try {
+                const res = await fetch("/api/tutor/branches");
+                const data = await res.json();
+                if (!data.success) return;
+
+                const sel = document.getElementById("pkgBranchFilter");
+                data.branches.forEach(b => {
+                    const opt = document.createElement("option");
+                    opt.value = b.branch_id;
+                    opt.textContent = `${b.branch_name} (${b.branch_code})`;
+                    sel.appendChild(opt);
+                });
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function debouncePkgSearch() {
+            clearTimeout(pkgTimer);
+            pkgTimer = setTimeout(loadRecords, 300);
+        }
+
+        async function loadRecords() {
+            const search = document.getElementById("pkgSearch").value.trim();
+            const branch = document.getElementById("pkgBranchFilter").value;
+            const type = document.getElementById("pkgTypeFilter").value;
+            const tbody = document.getElementById("recordsTbody");
+
+            tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 24px; color: var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Loading records...</td></tr>`;
+
+            try {
+                const res = await fetch(`/api/tutor/placement-records?search=${encodeURIComponent(search)}&branch_id=${encodeURIComponent(branch)}&placement_type=${encodeURIComponent(type)}`);
+                const data = await res.json();
+
+                if (!data.success) throw new Error(data.message || "Failed to load records");
+
+                const sum = data.summary || {};
+                document.getElementById("kpiTotalOffers").textContent = sum.total_placements || 0;
+                document.getElementById("kpiUniquePlaced").textContent = sum.placed_students_count || 0;
+                document.getElementById("kpiAvgPkg").textContent = (sum.avg_package ? Number(sum.avg_package).toFixed(2) : "0.0") + " LPA";
+                document.getElementById("kpiMaxPkg").textContent = (sum.max_package ? Number(sum.max_package).toFixed(2) : "0.0") + " LPA";
+
+                const list = data.placements || [];
+                document.getElementById("pkgCountBadge").textContent = `Showing ${list.length} offers`;
+
+                if (!list.length) {
+                    tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 32px; color: var(--text-muted);">No verified placement records found matching your filters.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = list.map(p => `
+                    <tr>
+                        <td>
+                            <div style="font-weight: 700; color: var(--text-main);">${escapeHtml(p.student_name)}</div>
+                            <div style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(p.enrollment_no)}</div>
+                        </td>
+                        <td><span class="badge badge-secondary">${escapeHtml(p.branch_code || 'B.Tech')}</span></td>
+                        <td><a href="/tutor/company-progress/${encodeURIComponent(p.company_id || '')}"><strong>${escapeHtml(p.company_name)}</strong></a></td>
+                        <td>${escapeHtml(p.designation)}</td>
+                        <td><span class="badge badge-approved" style="font-size: 13px;">${p.package_lpa ? p.package_lpa + ' LPA' : '-'}</span></td>
+                        <td><span class="badge badge-secondary">${escapeHtml(p.placement_type ? p.placement_type.replace(/_/g, ' ') : 'ON CAMPUS')}</span></td>
+                        <td><span style="font-size: 12.5px; color: var(--text-muted);">${escapeHtml(p.placed_date_formatted)}</span></td>
+                        <td>
+                            <a href="/tutor/students/${p.student_id}" class="btn btn-secondary btn-sm" title="View Student Profile">
+                                <i class="fa-solid fa-id-card"></i> Profile
+                            </a>
+                        </td>
+                    </tr>
+                `).join("");
+
+            } catch (err) {
+                console.error(err);
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 24px; color: var(--danger);">Failed to load placement records. Please retry.</td></tr>`;
+                showToast("Failed to load placement records", "danger");
+            }
+        }
+    </script>
+</body>
+</html>

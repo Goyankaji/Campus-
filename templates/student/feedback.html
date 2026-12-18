@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feedback & Support | Student Portal - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/student-common.css') }}">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <div class="student-layout">
+        {% include "student/components/sidebar.html" %}
+        <div class="student-main-content">
+            {% include "student/components/topbar.html" %}
+            <main class="student-page-body">
+
+<div style="margin-bottom: 24px;">
+    <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Placement Support &amp; Feedback</h1>
+    <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 4px;">We value your thoughts and suggestions. Help us improve training, workshops, and placement drives.</p>
+</div>
+
+<div class="dashboard-main-grid">
+    <!-- Feedback Form -->
+    <div>
+        <div class="student-card">
+            <div class="student-card-header">
+                <div class="student-card-title">
+                    <i class="fa-solid fa-comments" style="color: var(--primary);"></i>
+                    <span>Submit Feedback &amp; Suggestions</span>
+                </div>
+            </div>
+
+            <form id="studentFeedbackForm">
+                <div class="form-group">
+                    <label class="form-label">Overall Experience Rating</label>
+                    <input type="hidden" id="ratingValueInput" value="5">
+                    <div style="display: flex; gap: 8px; font-size: 24px; cursor: pointer; margin-top: 6px;">
+                        <span class="star-rating-btn active" style="color: #f59e0b;"><i class="fa-solid fa-star"></i></span>
+                        <span class="star-rating-btn active" style="color: #f59e0b;"><i class="fa-solid fa-star"></i></span>
+                        <span class="star-rating-btn active" style="color: #f59e0b;"><i class="fa-solid fa-star"></i></span>
+                        <span class="star-rating-btn active" style="color: #f59e0b;"><i class="fa-solid fa-star"></i></span>
+                        <span class="star-rating-btn active" style="color: #f59e0b;"><i class="fa-solid fa-star"></i></span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="feedbackSubject">Subject / Area</label>
+                    <input type="text" class="form-control" id="feedbackSubject" placeholder="e.g. Technical mock interview feedback" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="feedbackMessage">Detailed Feedback / Suggestions</label>
+                    <textarea class="form-control" id="feedbackMessage" rows="5" placeholder="Share your experience and constructive suggestions..." required></textarea>
+                </div>
+
+                <button type="submit" class="btn-student btn-student-primary" style="width: 100%; padding: 12px;">
+                    <i class="fa-solid fa-paper-plane"></i> Submit Feedback
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Right Column: Need Help / Grievances Notice -->
+    <div>
+        <div class="student-card">
+            <div class="student-card-header">
+                <div class="student-card-title">
+                    <i class="fa-solid fa-triangle-exclamation" style="color: var(--warning);"></i>
+                    <span>Facing an Issue?</span>
+                </div>
+            </div>
+            <p style="font-size: 13.5px; color: var(--text-muted); line-height: 1.6;">
+                If you are facing a specific dispute, drive scheduling conflict, eligibility discrepancy, or grievance that requires formal administrative resolution, please register an official ticket.
+            </p>
+            <div style="margin-top: 18px;">
+                <a href="/student/complaints" class="btn-student btn-student-outline" style="width: 100%;">
+                    <i class="fa-solid fa-arrow-right"></i> Go to Grievances &amp; Complaints
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+            </main>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/student/student-common.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/student/feedback.js') }}"></script>
+</body>
+</html>

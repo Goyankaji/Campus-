@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Directory | Placement Portal</title>
+    <link rel="icon" href="data:,">
+
+    <!-- =====================================================
+         COMMON ADMIN CSS
+    ====================================================== -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/sidebar.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/topbar.css') }}">
+
+    <!-- =====================================================
+         PAGE CSS
+    ====================================================== -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/companies.css') }}">
+
+    <!-- =====================================================
+         FONT AWESOME
+    ====================================================== -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+
+<body>
+
+    <!-- =====================================================
+         SIDEBAR
+    ====================================================== -->
+    {% include "admin/components/sidebar.html" %}
+
+    <!-- =====================================================
+         MAIN CONTENT
+    ====================================================== -->
+    <main class="admin-main">
+
+        <!-- =================================================
+             TOPBAR
+        ================================================== -->
+        {% include "admin/components/topbar.html" %}
+
+        <!-- =================================================
+             COMPANIES SECTION
+        ================================================== -->
+        <section class="companies-page">
+
+            <!-- PAGE HEADER -->
+            <div class="companies-page-header">
+                <div class="companies-page-title">
+                    <span class="page-eyebrow">
+                        <i class="fa-solid fa-file-excel"></i> PLACEMENT TRACKER BATCH 2027
+                    </span>
+                    <h1>Company Directory</h1>
+                    <p>Verified parent organizations, placement drives, campus selection breakdowns, and student records.</p>
+                </div>
+
+                <div class="companies-header-actions" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <div class="excel-source-badge" title="Data sourced directly from Placement Tracker Batch 2027.xlsx & Placed Students Details">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>Excel Verified Source</span>
+                    </div>
+                    <button type="button" class="excel-sync-btn" id="openExcelSyncBtn" title="Upload an updated Excel workbook to refresh directory">
+                        <i class="fa-solid fa-file-arrow-up"></i>
+                        <span>Update via Excel</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- SUMMARY STATS (4 CARDS) -->
+            <div class="companies-stats-grid">
+                <!-- CARD 1: Held-Drive Companies -->
+                <div class="company-stat-card">
+                    <div class="company-stat-icon purple">
+                        <i class="fa-solid fa-building"></i>
+                    </div>
+                    <div class="company-stat-content">
+                        <span class="stat-label">Held-Drive Companies</span>
+                        <strong class="stat-value" id="heldCompanies">—</strong>
+                        <span class="stat-meta">Active recruitment partners</span>
+                    </div>
+                </div>
+
+                <!-- CARD 2: Listed Companies -->
+                <div class="company-stat-card">
+                    <div class="company-stat-icon blue">
+                        <i class="fa-solid fa-list-check"></i>
+                    </div>
+                    <div class="company-stat-content">
+                        <span class="stat-label">Listed Companies</span>
+                        <strong class="stat-value" id="listedCompanies">—</strong>
+                        <span class="stat-meta">Total parent organizations</span>
+                    </div>
+                </div>
+
+                <!-- CARD 3: Held Placement Drives -->
+                <div class="company-stat-card">
+                    <div class="company-stat-icon amber">
+                        <i class="fa-solid fa-briefcase"></i>
+                    </div>
+                    <div class="company-stat-content">
+                        <span class="stat-label">Held Placement Drives</span>
+                        <strong class="stat-value" id="heldDrives">—</strong>
+                        <span class="stat-meta">Conducted drives (numbered S.No.)</span>
+                    </div>
+                </div>
+
+                <!-- CARD 4: Total PCE Selections -->
+                <div class="company-stat-card">
+                    <div class="company-stat-icon green">
+                        <i class="fa-solid fa-award"></i>
+                    </div>
+                    <div class="company-stat-content">
+                        <span class="stat-label">PCE Selections</span>
+                        <strong class="stat-value" id="totalPceSelections">—</strong>
+                        <span class="stat-meta">Verified Col Q (index 16)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEARCH AND FILTER CONTROLS -->
+            <div class="companies-filter-card">
+                <div class="companies-filter-inner">
+                    <div class="company-search-box">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input
+                            type="text"
+                            id="companySearch"
+                            placeholder="Search by company name or drive phase..."
+                            autocomplete="off"
+                            spellcheck="false"
+                        >
+                        <button
+                            type="button"
+                            id="clearSearchBtn"
+                            class="search-clear-btn"
+                            title="Clear search"
+                            style="display: none;"
+                        >
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <div class="filter-controls-group">
+                        <div class="rows-select-wrapper">
+                            <label for="rowsPerPageSelect" class="filter-label">Rows:</label>
+                            <select id="rowsPerPageSelect" class="filter-select">
+                                <option value="10">10</option>
+                                <option value="25" selected>25</option>
+                                <option value="50">50</option>
+                                <option value="142">All (142)</option>
+                            </select>
+                        </div>
+
+                        <button
+                            type="button"
+                            class="companies-clear-btn"
+                            id="clearFiltersBtn"
+                            title="Reset search and filters"
+                        >
+                            <i class="fa-solid fa-rotate-left"></i> Reset
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- COMPANY DIRECTORY TABLE CARD -->
+            <div class="companies-card">
+                <div class="companies-card-header">
+                    <div class="companies-card-header-left">
+                        <span class="card-eyebrow">ORGANIZATIONS DIRECTORY</span>
+                        <h2>Parent Companies</h2>
+                        <p>Grouped parent organizations with associated placement drives and verified PCE selections.</p>
+                    </div>
+                    <div class="companies-card-header-right">
+                        <span class="table-count-pill" id="tableCountPill">Loading companies...</span>
+                    </div>
+                </div>
+
+                <div class="companies-table-wrapper">
+                    <table class="companies-table" id="companiesTable">
+                        <thead>
+                            <tr>
+                                <th class="col-sno">S.No.</th>
+                                <th class="col-name">Company Name</th>
+                                <th class="col-drives">Number of Drives</th>
+                                <th class="col-selections">PCE Selections</th>
+                                <th class="col-action">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="companiesTableBody">
+                            <tr>
+                                <td colspan="5" class="companies-table-loading">
+                                    <i class="fa-solid fa-circle-notch fa-spin"></i>
+                                    <span>Loading company records from Excel tracker...</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- EMPTY STATE -->
+                <div class="companies-empty-state" id="companiesEmptyState" style="display: none;">
+                    <div class="companies-empty-icon">
+                        <i class="fa-solid fa-building-circle-exclamation"></i>
+                    </div>
+                    <h3>No Matching Companies Found</h3>
+                    <p>No company names match your current search query. Try clearing the search or using different keywords.</p>
+                    <button type="button" class="companies-reset-search-btn" id="emptyResetBtn">
+                        <i class="fa-solid fa-rotate-left"></i> Clear Search
+                    </button>
+                </div>
+
+                <!-- TABLE FOOTER / PAGINATION -->
+                <div class="companies-table-footer">
+                    <div class="footer-info">
+                        <span id="companyCount">Showing 0 companies</span>
+                    </div>
+                    <div class="companies-pagination" id="pagination"></div>
+                </div>
+            </div>
+
+            <!-- =================================================
+                 COMPANY DETAIL MODAL
+            ================================================== -->
+            <div class="company-modal" id="companyDetailModal" role="dialog" aria-modal="true" aria-labelledby="detailCompanyName">
+                <div class="company-modal-overlay" data-close-detail></div>
+
+                <div class="company-modal-box">
+                    <!-- MODAL HEADER -->
+                    <div class="company-modal-header">
+                        <div class="modal-header-main">
+                            <span class="modal-eyebrow">
+                                <i class="fa-solid fa-building"></i> PARENT COMPANY DETAILS
+                            </span>
+                            <h2 id="detailCompanyName">Company Name</h2>
+                            <div class="modal-badges-row">
+                                <span class="modal-badge badge-drives">
+                                    <i class="fa-solid fa-briefcase"></i>
+                                    <span id="detailDriveCountBadge">0</span> Placement Drives
+                                </span>
+                                <span class="modal-badge badge-pce">
+                                    <i class="fa-solid fa-award"></i>
+                                    <span id="detailPceSelectionsBadge">0</span> PCE Selections
+                                </span>
+                                <span class="modal-badge badge-students">
+                                    <i class="fa-solid fa-user-graduate"></i>
+                                    <span id="detailPceStudentsBadge">0</span> Placed PCE Students
+                                </span>
+                            </div>
+                        </div>
+
+                        <button type="button" class="company-modal-close" data-close-detail title="Close dialog (Esc)" aria-label="Close">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <!-- MODAL TABS -->
+                    <div class="modal-tabs-bar">
+                        <button type="button" class="modal-tab-btn active" data-tab="tabDrives" id="btnTabDrives">
+                            <i class="fa-solid fa-layer-group"></i> Placement Drives &amp; Campus Stats (<span id="tabDrivesCount">0</span>)
+                        </button>
+                        <button type="button" class="modal-tab-btn" data-tab="tabStudents" id="btnTabStudents">
+                            <i class="fa-solid fa-user-graduate"></i> Matched PCE Students (<span id="tabStudentsCount">0</span>)
+                        </button>
+                    </div>
+
+                    <!-- MODAL BODY -->
+                    <div class="company-modal-body">
+
+                        <!-- TAB PANEL 1: DRIVES & CAMPUS STATS -->
+                        <div class="modal-tab-panel active" id="tabDrives">
+                            <div class="tab-panel-intro">
+                                <div>
+                                    <h3>Placement Drives &amp; Campus-Wise Placement Breakdown</h3>
+                                    <p>Individual placement phases with original Excel row details, packages, job profiles, and verified campus selections.</p>
+                                </div>
+                            </div>
+
+                            <div class="drives-list-container" id="modalDrivesContainer">
+                                <div class="modal-loading-indicator">
+                                    <i class="fa-solid fa-circle-notch fa-spin"></i>
+                                    <span>Loading placement drives...</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB PANEL 2: MATCHED PCE STUDENTS -->
+                        <div class="modal-tab-panel" id="tabStudents">
+                            <div class="tab-panel-intro">
+                                <div>
+                                    <h3>Matched PCE Placed Students</h3>
+                                    <p>Verified student records from PCE Placed Students Details matching this company or its placement phases.</p>
+                                </div>
+                                <div class="student-metrics-banner" id="studentMetricsBanner">
+                                    <div class="metric-item">
+                                        <span class="m-label">Unique Students</span>
+                                        <strong class="m-value" id="modalUniqueStudentsCount">0</strong>
+                                    </div>
+                                    <div class="metric-divider"></div>
+                                    <div class="metric-item">
+                                        <span class="m-label">Total Selection Records</span>
+                                        <strong class="m-value" id="modalTotalSelectionRecords">0</strong>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="students-table-wrapper">
+                                <table class="modal-students-table">
+                                    <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th>Student Name</th>
+                                            <th>Registration No.</th>
+                                            <th>Course &amp; Branch</th>
+                                            <th>Section</th>
+                                            <th>Selection Type / Phase Details</th>
+                                            <th>Matching Source</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="modalStudentsTableBody">
+                                        <tr>
+                                            <td colspan="7" class="empty-table-cell">
+                                                No matched students found for this company.
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- MODAL FOOTER -->
+                    <div class="company-modal-footer">
+                        <div class="modal-footer-source">
+                            <i class="fa-solid fa-shield-halved"></i>
+                            <span>Excel Read-Only Source · PCE Placed from Excel Column Q (Index 16) · Non-destructive</span>
+                        </div>
+                        <button type="button" class="modal-footer-btn" data-close-detail>
+                            Close
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- =====================================================
+         COMMON JS
+    ====================================================== -->
+    <script src="{{ url_for('static', filename='js/admin/sidebar.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/admin/topbar.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/admin/excel_sync_modal.js') }}"></script>
+
+    <!-- =====================================================
+         PAGE JS
+    ====================================================== -->
+    <script src="{{ url_for('static', filename='js/admin/companies.js') }}"></script>
+
+</body>
+
+</html>

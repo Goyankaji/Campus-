@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Student Management | CAMPUS</title>
+
+
+    <!-- =====================================================
+         SHARED ADMIN CSS
+    ====================================================== -->
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/admin/sidebar.css') }}"
+    >
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/admin/topbar.css') }}"
+    >
+
+
+    <!-- =====================================================
+         STUDENT MANAGEMENT CSS
+    ====================================================== -->
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/admin/students.css') }}"
+    >
+
+</head>
+
+
+<body>
+
+
+    <!-- =====================================================
+         SHARED SIDEBAR
+         DO NOT CHANGE
+    ====================================================== -->
+
+    {% include 'admin/components/sidebar.html' %}
+
+
+    <!-- =====================================================
+         MAIN ADMIN AREA
+    ====================================================== -->
+
+    <main class="admin-main">
+
+
+        <!-- =================================================
+             SHARED TOPBAR
+        ================================================== -->
+
+        {% include 'admin/components/topbar.html' %}
+
+
+        <!-- =================================================
+             STUDENT MANAGEMENT PAGE
+        ================================================== -->
+
+        <section class="students-content">
+
+
+            <!-- =================================================
+                 PAGE HEADER
+            ================================================== -->
+
+            <div class="students-header">
+
+                <div class="students-heading">
+
+                    <div class="students-eyebrow">
+                        STUDENTS
+                    </div>
+
+                    <h1>
+                        Student Management
+                    </h1>
+
+                    <p>
+                        Manage student records, sections, academic
+                        details and placement status across all campuses.
+                    </p>
+
+                </div>
+
+
+                <div class="students-header-actions">
+
+
+                    <!-- REFRESH -->
+
+                    <button
+                        type="button"
+                        class="student-secondary-btn"
+                        id="refreshStudentsBtn"
+                    >
+
+                        <span class="btn-icon">
+                            ↻
+                        </span>
+
+                        Refresh
+
+                    </button>
+
+
+                    <!-- EXPORT -->
+
+                    <a
+                        href="/api/admin/students/export"
+                        class="student-secondary-btn"
+                        id="exportStudentBtn"
+                    >
+
+                        <span class="btn-icon">
+                            ↧
+                        </span>
+
+                        Export
+
+                    </a>
+
+
+                    <!-- ADD STUDENT -->
+
+                    <button
+                        type="button"
+                        class="student-primary-btn"
+                        id="addStudentBtn"
+                    >
+
+                        <span class="btn-plus">
+                            +
+                        </span>
+
+                        Add Student
+
+                    </button>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- =================================================
+                 KPI CARDS
+            ================================================== -->
+
+            <div class="student-kpi-grid">
+
+
+                <!-- TOTAL STUDENTS -->
+
+                <article class="student-kpi-card">
+
+                    <div class="student-kpi-icon blue">
+                        <span>♟</span>
+                    </div>
+
+                    <div class="student-kpi-info">
+
+                        <span>
+                            Total Students
+                        </span>
+
+                        <strong id="totalStudents">
+                            0
+                        </strong>
+
+                        <small>
+                            Registered students
+                        </small>
+
+                    </div>
+
+                </article>
+
+
+                
+
+
+                
+
+
+                
+
+
+                
+
+
+                
+
+            </div>
+
+
+
+            <!-- =================================================
+                 FILTER PANEL
+            ================================================== -->
+
+            <section class="students-filter-card">
+
+
+                <!-- FIRST FILTER ROW -->
+
+                <div class="students-filter-row">
+
+
+                    <!-- CAMPUS -->
+
+                    <div class="student-filter">
+
+                        <label>
+                            Campus
+                        </label>
+
+                        <div class="student-select">
+
+                            <select id="studentCampus">
+
+                                <option value="">
+                                    All Campuses
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- COURSE -->
+
+                    <div class="student-filter">
+
+                        <label>
+                            Course
+                        </label>
+
+                        <div class="student-select">
+
+                            <select id="studentCourse">
+
+                                <option value="">
+                                    All Courses
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- BRANCH -->
+
+                    <div class="student-filter">
+
+                        <label>
+                            Branch
+                        </label>
+
+                        <div class="student-select">
+
+                            <select id="studentBranch">
+
+                                <option value="">
+                                    All Branches
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- SECTION -->
+
+                    <div class="student-filter">
+
+                        <label>
+                            Section
+                        </label>
+
+                        <div class="student-select">
+
+                            <select id="studentSection">
+
+                                <option value="">
+                                    All Sections
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- ACADEMIC SESSION -->
+
+                    <div class="student-filter">
+
+                        <label>
+                            Academic Session
+                        </label>
+
+                        <div class="student-select">
+
+                            <select id="studentSession">
+
+                                <option value="">
+                                    All Sessions
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- SECOND FILTER ROW -->
+
+                <div class="students-filter-row second-row">
+
+
+                    <!-- STUDENT STATUS -->
+
+                    <div class="student-filter">
+
+                        <label>
+                            Student Status
+                        </label>
+
+                        <div class="student-select">
+
+                            <select id="studentStatus">
+
+                                <option value="">
+                                    All Status
+                                </option>
+
+                                <option value="ACTIVE">
+                                    Active
+                                </option>
+
+                                <option value="INACTIVE">
+                                    Inactive
+                                </option>
+
+                                <option value="BLOCKED">
+                                    Blocked
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- PLACEMENT STATUS -->
+
+                    <div class="student-filter">
+
+                        <label>
+                            Placement Status
+                        </label>
+
+                        <div class="student-select">
+
+                            <select id="studentPlacementStatus">
+
+                                <option value="">
+                                    All
+                                </option>
+
+                                <option value="PLACED">
+                                    Placed
+                                </option>
+
+                                <option value="NOT_PLACED">
+                                    Not Placed
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- SEARCH -->
+
+                    <div class="student-search-field">
+
+                        <label>
+                            Search
+                        </label>
+
+                        <div class="student-search-box">
+
+                            <span>
+                                ⌕
+                            </span>
+
+                            <input
+                                type="search"
+                                id="studentSearch"
+                                placeholder="Search by name, roll no, email..."
+                                autocomplete="off"
+                            >
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- APPLY -->
+
+                    <button
+                        type="button"
+                        class="student-primary-btn filter-apply-btn"
+                        id="applyStudentFilters"
+                    >
+
+                        <span>
+                            ⌕
+                        </span>
+
+                        Apply Filters
+
+                    </button>
+
+
+                    <!-- RESET -->
+
+                    <button
+                        type="button"
+                        class="student-secondary-btn filter-reset-btn"
+                        id="resetStudentFilters"
+                    >
+
+                        <span>
+                            ↻
+                        </span>
+
+                        Reset
+
+                    </button>
+
+                </div>
+
+            </section>
+
+
+
+            <!-- =================================================
+                 TABLE TOOLBAR
+            ================================================== -->
+
+            <div class="students-table-toolbar">
+
+
+                <div class="students-toolbar-left">
+
+
+                    <!-- ADD -->
+
+                    <button
+                        type="button"
+                        class="student-toolbar-btn primary"
+                        id="toolbarAddStudent"
+                    >
+
+                        <span>
+                            ＋
+                        </span>
+
+                        Add Student
+
+                    </button>
+
+
+                    <!-- IMPORT -->
+
+                    <button
+                        type="button"
+                        class="student-toolbar-btn"
+                        id="toolbarImportStudent"
+                    >
+
+                        <span>
+                            ↥
+                        </span>
+
+                        Import Students
+
+                    </button>
+
+
+                    <!-- EXPORT -->
+
+                    <a
+                        href="/api/admin/students/export"
+                        class="student-toolbar-btn"
+                        id="toolbarExportStudent"
+                    >
+
+                        <span>
+                            ↧
+                        </span>
+
+                        Export
+
+                    </a>
+
+
+                    <!-- SECTION MANAGEMENT -->
+
+                    <button
+                        type="button"
+                        class="student-toolbar-btn"
+                        id="manageSectionsBtn"
+                    >
+
+                        <span>
+                            ⚙
+                        </span>
+
+                        Manage Sections
+
+                    </button>
+
+                </div>
+
+
+                <div class="students-record-info">
+
+                    Showing
+
+                    <strong id="studentShowingFrom">
+                        0
+                    </strong>
+
+                    -
+
+                    <strong id="studentShowingTo">
+                        0
+                    </strong>
+
+                    of
+
+                    <strong id="studentTotalRecords">
+                        0
+                    </strong>
+
+                    students
+
+                </div>
+
+            </div>
+
+
+
+            <!-- =================================================
+                 TABLE WORKSPACE
+            ================================================== -->
+
+            <div class="students-workspace">
+
+
+                <!-- =================================================
+                     STUDENT TABLE
+                ================================================== -->
+
+                <section class="students-table-card">
+
+
+                    <div class="students-table-scroll">
+
+                        <table class="students-table">
+
+                            <thead>
+
+                                <tr>
+
+                                    <th class="checkbox-col">
+
+                                        <input
+                                            type="checkbox"
+                                            id="selectAllStudents"
+                                        >
+
+                                    </th>
+
+                                    <th>
+                                        #
+                                    </th>
+
+                                    <th>
+                                        STUDENT
+                                    </th>
+
+                                    <th>
+                                        ROLL NO
+                                    </th>
+
+                                    <th>
+                                        CAMPUS
+                                    </th>
+
+                                    <th>
+                                        BRANCH
+                                    </th>
+
+                                    <th>
+                                        SECTION
+                                    </th>
+
+                                    <th>
+                                        SESSION
+                                    </th>
+
+                                    <th>
+                                        PLACEMENT STATUS
+                                    </th>
+
+                                    <th>
+                                        STATUS
+                                    </th>
+
+                                    <th>
+                                        ACTIONS
+                                    </th>
+
+                                </tr>
+
+                            </thead>
+
+
+                            <tbody id="studentsTableBody">
+
+                                <!-- JavaScript inserts students here -->
+
+                            </tbody>
+
+                        </table>
+
+
+
+                        <!-- EMPTY STATE -->
+
+                        <div
+                            class="students-empty"
+                            id="studentsEmpty"
+                            hidden
+                        >
+
+                            <div class="empty-icon">
+                                ♙
+                            </div>
+
+                            <h3>
+                                No students found
+                            </h3>
+
+                            <p>
+                                Try changing your filters or search term.
+                            </p>
+
+                        </div>
+
+
+
+                        <!-- LOADING -->
+
+                        <div
+                            class="students-loading"
+                            id="studentsLoading"
+                            hidden
+                        >
+
+                            <div class="loading-spinner"></div>
+
+                            <span>
+                                Loading students...
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- =================================================
+                         PAGINATION
+                    ================================================== -->
+
+                    <div class="students-pagination">
+
+
+                        <button
+                            type="button"
+                            class="pagination-arrow"
+                            id="prevStudentPage"
+                        >
+                            ‹
+                        </button>
+
+
+                        <div
+                            class="pagination-pages"
+                            id="studentPagination"
+                        >
+                        </div>
+
+
+                        <button
+                            type="button"
+                            class="pagination-arrow"
+                            id="nextStudentPage"
+                        >
+                            ›
+                        </button>
+
+                    </div>
+
+                </section>
+
+
+
+                <!-- =================================================
+                     STUDENT DETAILS DRAWER
+                ================================================== -->
+
+                <aside
+                    class="student-details-panel"
+                    id="studentDetailsPanel"
+                >
+
+                    <div class="details-empty">
+
+                        <div class="details-empty-icon">
+                            ♙
+                        </div>
+
+                        <h3>
+                            Student Details
+                        </h3>
+
+                        <p>
+                            Select a student from the table to view details.
+                        </p>
+
+                    </div>
+
+                </aside>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+
+    <!-- =====================================================
+         ADD / EDIT STUDENT MODAL
+    ====================================================== -->
+
+    <div
+        class="student-modal"
+        id="studentFormModal"
+        hidden
+    >
+
+        <div class="student-modal-overlay"></div>
+
+        <div class="student-modal-box">
+
+
+            <!-- MODAL HEADER -->
+
+            <div class="student-modal-header">
+
+                <div>
+
+                    <span class="modal-eyebrow">
+                        STUDENT
+                    </span>
+
+                    <h2 id="studentFormTitle">
+                        Add Student
+                    </h2>
+
+                    <p>
+                        Enter the student's academic and personal details.
+                    </p>
+
+                </div>
+
+
+                <button
+                    type="button"
+                    class="modal-close"
+                    id="closeStudentForm"
+                >
+                    ×
+                </button>
+
+            </div>
+
+
+
+            <!-- STUDENT FORM -->
+
+            <form id="studentForm">
+
+
+                <input
+                    type="hidden"
+                    id="studentId"
+                    name="student_id"
+                >
+
+
+
+                <!-- =================================================
+                     BASIC INFORMATION
+                ================================================== -->
+
+                <div class="student-form-section">
+
+                    <div class="form-section-title">
+                        Basic Information
+                    </div>
+
+
+                    <div class="student-form-grid">
+
+
+                        <!-- FIRST NAME -->
+
+                        <div class="form-field">
+
+                            <label>
+                                First Name *
+                            </label>
+
+                            <input
+                                type="text"
+                                id="firstName"
+                                name="first_name"
+                                required
+                            >
+
+                        </div>
+
+
+                        <!-- MIDDLE NAME -->
+
+                        <div class="form-field">
+
+                            <label>
+                                Middle Name
+                            </label>
+
+                            <input
+                                type="text"
+                                id="middleName"
+                                name="middle_name"
+                            >
+
+                        </div>
+
+
+                        <!-- LAST NAME -->
+
+                        <div class="form-field">
+
+                            <label>
+                                Last Name
+                            </label>
+
+                            <input
+                                type="text"
+                                id="lastName"
+                                name="last_name"
+                            >
+
+                        </div>
+
+
+                        <!-- STUDENT NAME -->
+
+                        <div class="form-field">
+
+                            <label>
+                                Student Name *
+                            </label>
+
+                            <input
+                                type="text"
+                                id="studentName"
+                                name="student_name"
+                                required
+                            >
+
+                        </div>
+
+
+                        <!-- REGISTRATION -->
+
+                        <div class="form-field">
+
+                            <label>
+                                Registration No *
+                            </label>
+
+                            <input
+                                type="text"
+                                id="registrationNo"
+                                name="registration_no"
+                                required
+                            >
+
+                        </div>
+
+
+                        <!-- ENROLLMENT -->
+
+                        <div class="form-field">
+
+                            <label>
+                                Enrollment No *
+                            </label>
+
+                            <input
+                                type="text"
+                                id="enrollmentNo"
+                                name="enrollment_no"
+                                required
+                            >
+
+                        </div>
+
+
+                        <!-- ROLL -->
+
+                        <div class="form-field">
+
+                            <label>
+                                Roll No
+                            </label>
+
+                            <input
+                                type="text"
+                                id="rollNo"
+                                name="roll_no"
+                            >
+
+                        </div>
+
+
+                        <!-- GENDER -->
+
+                        <div class="form-field">
+
+                            <label>
+                                Gender
+                            </label>
+
+                            <select
+                                id="gender"
+                                name="gender"
+                            >
+
+                                <option value="">
+                                    Select Gender
+                                </option>
+
+                                <option value="MALE">
+                                    Male
+                                </option>
+
+                                <option value="FEMALE">
+                                    Female
+                                </option>
+
+                                <option value="OTHER">
+                                    Other
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- =================================================
+                     ACADEMIC INFORMATION
+                ================================================== -->
+
+                <div class="student-form-section">
+
+                    <div class="form-section-title">
+                        Academic Information
+                    </div>
+
+
+                    <div class="student-form-grid">
+
+
+                        <!-- CAMPUS -->
+
+                        <div class="form-field">
+
+                            <label>
+                                Campus *
+                            </label>
+
+                            <select
+                                id="formCampus"
+                                name="campus_id"
+                                required
+                            >
+
+                                <option value="">
+                                    Select Campus
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- COURSE -->
+
+                        <div class="form-field">
+
+                            <label>
+                                Course *
+                            </label>
+
+                            <select
+                                id="formCourse"
+                                name="course_id"
+                                required
+                            >
+
+                                <option value="">
+                                    Select Course
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- BRANCH -->
+
+                        <div class="form-field">
+
+                            <label>
+                                Branch
+                            </label>
+
+                            <select
+                                id="formBranch"
+                                name="branch_id"
+                            >
+
+                                <option value="">
+                                    Select Branch
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- SECTION -->
+
+                        <div class="form-field">
+
+                            <label>
+                                Section
+                            </label>
+
+                            <select
+                                id="formSection"
+                                name="section_id"
+                            >
+
+                                <option value="">
+                                    Select Section
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- SESSION -->
+
+                        <div class="form-field">
+
+                            <label>
+                                Academic Session *
+                            </label>
+
+                            <select
+                                id="formSession"
+                                name="session_id"
+                                required
+                            >
+
+                                <option value="">
+                                    Select Session
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- CGPA -->
+
+                        <div class="form-field">
+
+                            <label>
+                                CGPA
+                            </label>
+
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                max="10"
+                                id="cgpa"
+                                name="cgpa"
+                            >
+
+                        </div>
+
+
+                        <!-- BACKLOGS -->
+
+                        <div class="form-field">
+
+                            <label>
+                                Backlogs
+                            </label>
+
+                            <input
+                                type="number"
+                                min="0"
+                                id="backlogs"
+                                name="backlogs"
+                                value="0"
+                            >
+
+                        </div>
+
+
+                        <!-- STUDENT STATUS -->
+
+                        <div class="form-field">
+
+                            <label>
+                                Student Status
+                            </label>
+
+                            <select
+                                id="formStudentStatus"
+                                name="student_status"
+                            >
+
+                                <option value="ACTIVE">
+                                    Active
+                                </option>
+
+                                <option value="DETAINED">
+                                    Detained
+                                </option>
+
+                                <option value="DROPPED">
+                                    Dropped
+                                </option>
+
+                                <option value="GRADUATED">
+                                    Graduated
+                                </option>
+
+                                <option value="TRANSFERRED">
+                                    Transferred
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- =================================================
+                     CONTACT INFORMATION
+                ================================================== -->
+
+                <div class="student-form-section">
+
+                    <div class="form-section-title">
+                        Contact Information
+                    </div>
+
+
+                    <div class="student-form-grid">
+
+
+                        <!-- EMAIL -->
+
+                        <div class="form-field">
+
+                            <label>
+                                Email
+                            </label>
+
+                            <input
+                                type="email"
+                                id="email"
+                                name="email"
+                            >
+
+                        </div>
+
+
+                        <!-- PHONE -->
+
+                        <div class="form-field">
+
+                            <label>
+                                Phone
+                            </label>
+
+                            <input
+                                type="text"
+                                id="phone"
+                                name="phone"
+                            >
+
+                        </div>
+
+
+                        <!-- ADDRESS -->
+
+                        <div class="form-field full">
+
+                            <label>
+                                Address
+                            </label>
+
+                            <textarea
+                                id="address"
+                                name="address"
+                                rows="3"
+                            ></textarea>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- =================================================
+                     FORM ACTIONS
+                ================================================== -->
+
+                <div class="student-modal-footer">
+
+                    <button
+                        type="button"
+                        class="student-secondary-btn"
+                        id="cancelStudentForm"
+                    >
+                        Cancel
+                    </button>
+
+                    <button
+                        type="submit"
+                        class="student-primary-btn"
+                    >
+                        Save Student
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- =====================================================
+         IMPORT STUDENTS MODAL
+         ONLY ONE IMPORT MODAL
+    ====================================================== -->
+
+    <div
+        class="student-modal"
+        id="importStudentModal"
+        hidden
+    >
+
+        <div class="student-modal-overlay"></div>
+
+        <div class="student-modal-box import-modal-box">
+
+
+            <!-- HEADER -->
+
+            <div class="student-modal-header">
+
+                <div>
+
+                    <span class="modal-eyebrow">
+                        STUDENT MANAGEMENT
+                    </span>
+
+                    <h2>
+                        Import Students
+                    </h2>
+
+                    <p>
+                        Upload student records using Excel.
+                    </p>
+
+                </div>
+
+
+                <button
+                    type="button"
+                    class="modal-close"
+                    id="closeImportModal"
+                >
+                    ×
+                </button>
+
+            </div>
+
+
+
+            <!-- IMPORT CONTENT -->
+
+            <div class="import-content">
+
+
+                <!-- TEMPLATE -->
+
+                <div class="import-template-card">
+
+                    <div class="import-template-icon">
+
+                        <i class="fas fa-file-excel"></i>
+
+                    </div>
+
+
+                    <div class="import-template-info">
+
+                        <h3>
+                            Excel Import Template
+                        </h3>
+
+                        <p>
+                            Download the official Campus student
+                            import template before uploading data.
+                        </p>
+
+
+                        <button
+                            type="button"
+                            class="student-primary-btn"
+                            id="downloadStudentTemplate"
+                        >
+
+                            <i class="fas fa-download"></i>
+
+                            Download Excel Template
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- UPLOAD -->
+
+                <div class="import-upload-card">
+
+                    <div class="import-upload-icon">
+
+                        <i class="fas fa-cloud-upload-alt"></i>
+
+                    </div>
+
+
+                    <h3>
+                        Upload Completed Excel
+                    </h3>
+
+
+                    <p>
+                        Supported format: .xlsx
+                    </p>
+
+
+                    <label
+                        class="import-file-label"
+                        for="studentImportFile"
+                    >
+
+                        <i class="fas fa-folder-open"></i>
+
+
+                        <span id="studentImportFileName">
+                            Choose Excel File
+                        </span>
+
+                    </label>
+
+
+                    <input
+                        type="file"
+                        id="studentImportFile"
+                        accept=".xlsx"
+                        hidden
+                    >
+
+                </div>
+
+
+
+                <!-- IMPORT STATUS -->
+
+                <div
+                    class="import-status"
+                    id="studentImportStatus"
+                    style="display:none;"
+                ></div>
+
+            </div>
+
+
+
+            <!-- FOOTER -->
+
+            <div class="student-modal-footer">
+
+                <button
+                    type="button"
+                    class="student-secondary-btn"
+                    id="cancelImport"
+                >
+                    Cancel
+                </button>
+
+
+                <button
+                    type="button"
+                    class="student-primary-btn"
+                    id="startStudentImport"
+                >
+
+                    <i class="fas fa-upload"></i>
+
+                    Import Students
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- =====================================================
+         SECTION MANAGEMENT MODAL
+    ====================================================== -->
+
+    <div
+        class="student-modal"
+        id="sectionManagementModal"
+        hidden
+    >
+
+        <div class="student-modal-overlay"></div>
+
+        <div class="student-modal-box section-modal-box">
+
+
+            <!-- HEADER -->
+
+            <div class="student-modal-header">
+
+                <div>
+
+                    <span class="modal-eyebrow">
+                        STRUCTURE
+                    </span>
+
+                    <h2>
+                        Manage Sections
+                    </h2>
+
+                    <p>
+                        Add and manage sections for branches
+                        and academic sessions.
+                    </p>
+
+                </div>
+
+
+                <button
+                    type="button"
+                    class="modal-close"
+                    id="closeSectionModal"
+                >
+                    ×
+                </button>
+
+            </div>
+
+
+
+            <!-- SECTION MANAGEMENT -->
+
+            <div class="section-management-layout">
+
+
+                <!-- CREATE SECTION -->
+
+                <div class="section-create-card">
+
+                    <h3>
+                        Add Section
+                    </h3>
+
+
+                    <form id="sectionForm">
+
+
+                        <!-- CAMPUS -->
+
+                        <div class="form-field">
+
+                            <label>
+                                Campus
+                            </label>
+
+                            <select id="sectionCampus">
+
+                                <option value="">
+                                    Select Campus
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- COURSE -->
+
+                        <div class="form-field">
+
+                            <label>
+                                Course
+                            </label>
+
+                            <select id="sectionCourse">
+
+                                <option value="">
+                                    Select Course
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- BRANCH -->
+
+                        <div class="form-field">
+
+                            <label>
+                                Branch
+                            </label>
+
+                            <select id="sectionBranch">
+
+                                <option value="">
+                                    Select Branch
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- SESSION -->
+
+                        <div class="form-field">
+
+                            <label>
+                                Academic Session
+                            </label>
+
+                            <select id="sectionSession">
+
+                                <option value="">
+                                    Select Session
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- SECTION NAME -->
+
+                        <div class="form-field">
+
+                            <label>
+                                Section Name
+                            </label>
+
+                            <input
+                                type="text"
+                                id="sectionName"
+                                placeholder="e.g. D, E, Alpha"
+                                maxlength="50"
+                                required
+                            >
+
+                        </div>
+
+
+                        <!-- CREATE -->
+
+                        <button
+                            type="submit"
+                            class="student-primary-btn"
+                        >
+
+                            + Add Section
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+
+
+                <!-- EXISTING SECTIONS -->
+
+                <div class="section-list-card">
+
+
+                    <div class="section-list-header">
+
+                        <div>
+
+                            <h3>
+                                Existing Sections
+                            </h3>
+
+                            <span id="sectionCount">
+                                0 sections
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <div
+                        class="section-list"
+                        id="sectionList"
+                    >
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- =====================================================
+         SHARED JS
+    ====================================================== -->
+
+    <script
+        src="{{ url_for('static', filename='js/admin/sidebar.js') }}"
+    ></script>
+
+    <script
+        src="{{ url_for('static', filename='js/admin/topbar.js') }}"
+    ></script>
+
+
+    <!-- =====================================================
+         STUDENT MANAGEMENT JS
+    ====================================================== -->
+
+    <script
+        src="{{ url_for('static', filename='js/admin/students.js') }}"
+    ></script>
+
+
+</body>
+
+</html>

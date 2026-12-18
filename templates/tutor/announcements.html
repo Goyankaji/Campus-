@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Announcements | Tutor Portal - Poornima</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tutor/tutor-common.css') }}">
+    <style>
+        .announcement-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+            gap: 20px;
+        }
+        .announcement-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .announcement-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+    </style>
+</head>
+<body>
+    <div class="tutor-sidebar">
+        {% include 'tutor/components/sidebar.html' %}
+    </div>
+
+    <div class="tutor-main">
+        {% set page_title = "Campus & Placement Announcements" %}
+        {% include 'tutor/components/topbar.html' %}
+
+        <main class="tutor-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;">
+                <div>
+                    <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Institutional Notice Board</h1>
+                    <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 2px;">Official placement circulars, executive directives, and mentorship advisories for Faculty Class Tutors.</p>
+                </div>
+                <div>
+                    <input type="text" id="annSearch" class="form-control" placeholder="Search notices..." style="width: 240px;" oninput="filterAnnouncements()">
+                </div>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loadingBox" style="text-align: center; padding: 60px; color: var(--text-muted);">
+                <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+                <div style="margin-top: 12px; font-weight: 600;">Loading circulars and announcements...</div>
+            </div>
+
+            <div id="announcementGrid" class="announcement-grid" style="display: none;"></div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tutor/tutor-common.js') }}"></script>
+    <script>
+        let allAnnouncements = [];
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadAnnouncements();
+        });
+
+        async function loadAnnouncements() {
+            try {
+                const res = await fetch("/api/tutor/announcements");
+                const data = await res.json();
+
+                if (!data.success) throw new Error(data.message || "Failed to load announcements");
+
+                document.getElementById("loadingBox").style.display = "none";
+                document.getElementById("announcementGrid").style.display = "grid";
+
+                allAnnouncements = data.announcements || [];
+                renderAnnouncements(allAnnouncements);
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById("loadingBox").innerHTML = `
+                    <div style="color: var(--danger);">
+                        <i class="fa-solid fa-circle-exclamation fa-2x"></i>
+                        <div style="margin-top: 12px; font-weight: 700;">${escapeHtml(err.message)}</div>
+                    </div>
+                `;
+            }
+        }
+
+        function filterAnnouncements() {
+            const query = document.getElementById("annSearch").value.toLowerCase().trim();
+            const filtered = allAnnouncements.filter(a => {
+                return !query || a.title.toLowerCase().includes(query) || a.description.toLowerCase().includes(query);
+            });
+            renderAnnouncements(filtered);
+        }
+
+        function renderAnnouncements(list) {
+            const container = document.getElementById("announcementGrid");
+            if (!list.length) {
+                container.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 40px; color: var(--text-muted);">No active announcements available.</div>`;
+                return;
+            }
+
+            container.innerHTML = list.map(a => `
+                <div class="announcement-card">
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px;">
+                            <span class="badge badge-primary" style="font-size: 11px;">
+                                <i class="fa-solid fa-bullhorn"></i> Official Notice
+                            </span>
+                            <span style="font-size: 12px; color: var(--text-muted); font-weight: 600;">
+                                ${escapeHtml(a.published_at || '')}
+                            </span>
+                        </div>
+                        <h3 style="font-size: 16px; font-weight: 800; color: var(--text-main); margin-bottom: 10px; line-height: 1.4;">
+                            ${escapeHtml(a.title)}
+                        </h3>
+                        <p style="font-size: 13px; color: var(--text-muted); line-height: 1.6; white-space: pre-wrap;">
+                            ${escapeHtml(a.description)}
+                        </p>
+                    </div>
+                    <div style="margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--text-dim);">
+                        <span><i class="fa-solid fa-building-columns"></i> ${escapeHtml(a.author_name || 'Placement Cell')}</span>
+                        <span style="color: var(--success); font-weight: 600;"><i class="fa-solid fa-circle-check"></i> Published</span>
+                    </div>
+                </div>
+            `).join("");
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drive Dossier &amp; Candidate Rosters | Higher Authority - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/authority/authority-common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        .roster-tabs {
+            display: flex;
+            gap: 8px;
+            border-bottom: 2px solid var(--border-color);
+            margin-bottom: 16px;
+        }
+        .roster-tab-btn {
+            background: none;
+            border: none;
+            padding: 8px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s ease;
+        }
+        .roster-tab-btn.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+    {% include "authority/components/sidebar.html" %}
+
+    <div class="authority-main">
+        {% set page_title = "Placement Drive Pipeline Dossier" %}
+        {% include "authority/components/topbar.html" %}
+
+        <main class="authority-content">
+            <div style="margin-bottom: 20px;">
+                <a href="/authority/placement-drives" class="btn btn-secondary btn-sm">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Placement Drives
+                </a>
+            </div>
+
+            <div id="loadingBox" style="text-align: center; padding: 60px; color: var(--text-muted);">
+                <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+                <div style="margin-top: 12px; font-weight: 600;">Loading drive dossier and rosters...</div>
+            </div>
+
+            <div id="driveContent" style="display: none;">
+                <!-- Drive Profile Header Card -->
+                <div class="card">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+                        <div>
+                            <span class="badge badge-info" id="driveCompanyBadge">-</span>
+                            <h2 style="font-size: 22px; font-weight: 800; color: var(--text-main); margin-top: 8px;" id="driveTitle">-</h2>
+                            <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
+                                Role: <strong style="color: var(--text-main);" id="driveRole">-</strong> &bull; Location: <span id="driveLocation">-</span>
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <span class="badge badge-info" id="driveStatusBadge">OPEN</span>
+                        </div>
+                    </div>
+
+                    <!-- Key Parameters Grid -->
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-top: 20px;">
+                        <div style="padding: 12px; background: var(--bg-base); border-radius: 8px;">
+                            <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Package Offered</span>
+                            <h4 style="font-size: 18px; font-weight: 800; color: var(--primary); margin-top: 2px;" id="drivePkg">0.0 LPA</h4>
+                        </div>
+                        <div style="padding: 12px; background: var(--bg-base); border-radius: 8px;">
+                            <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Total Applicants</span>
+                            <h4 style="font-size: 18px; font-weight: 800; color: var(--text-main); margin-top: 2px;" id="driveApplicants">0</h4>
+                        </div>
+                        <div style="padding: 12px; background: var(--bg-base); border-radius: 8px;">
+                            <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Shortlisted</span>
+                            <h4 style="font-size: 18px; font-weight: 800; color: #8b5cf6; margin-top: 2px;" id="driveShortlisted">0</h4>
+                        </div>
+                        <div style="padding: 12px; background: var(--bg-base); border-radius: 8px;">
+                            <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Final Selections</span>
+                            <h4 style="font-size: 18px; font-weight: 800; color: var(--success); margin-top: 2px;" id="drivePlaced">0</h4>
+                        </div>
+                    </div>
+
+                    <!-- Eligibility Criteria Strip -->
+                    <div style="margin-top: 16px; padding: 12px 16px; background: var(--bg-base); border-radius: 8px; font-size: 12.5px; display: flex; gap: 20px; flex-wrap: wrap;">
+                        <div>Min CGPA: <strong id="critCgpa">-</strong></div>
+                        <div>Max Backlogs: <strong id="critBacklogs">-</strong></div>
+                        <div>10th %: <strong id="critTenth">-</strong></div>
+                        <div>12th %: <strong id="critTwelfth">-</strong></div>
+                        <div>Graduation: <strong id="critGradYear">-</strong></div>
+                        <div>Drive Date: <strong id="critDriveDate">-</strong></div>
+                    </div>
+                </div>
+
+                <!-- Selection Rounds Breakdown -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-list-ol" style="color: var(--primary);"></i>
+                            Drive Evaluation Rounds Progression
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Round #</th>
+                                    <th>Round Name / Stage</th>
+                                    <th>Evaluated</th>
+                                    <th>Passed</th>
+                                    <th>Failed</th>
+                                    <th>On Hold</th>
+                                    <th style="text-align: right;">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="roundsTableBody">
+                                <tr><td colspan="7" style="text-align: center; padding: 16px; color: var(--text-muted);">No round specifications created yet.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Candidate Pipeline Roster -->
+                <div class="card">
+                    <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
+                        <div class="card-title">
+                            <i class="fa-solid fa-users" style="color: var(--primary);"></i>
+                            Candidate Stage Rosters
+                        </div>
+                        <input type="text" id="rosterSearchInput" placeholder="Filter candidates by name, roll no, branch..." oninput="filterRoster()" style="padding: 6px 12px; font-size: 12px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-base); color: var(--text-main); min-width: 260px;">
+                    </div>
+
+                    <div class="roster-tabs">
+                        <button type="button" class="roster-tab-btn active" onclick="switchRosterTab('ALL', this)" id="tabBtnAll">All Applicants (0)</button>
+                        <button type="button" class="roster-tab-btn" onclick="switchRosterTab('SHORTLISTED', this)" id="tabBtnShortlisted">Shortlisted (0)</button>
+                        <button type="button" class="roster-tab-btn" onclick="switchRosterTab('PLACED', this)" id="tabBtnPlaced">Final Offers (0)</button>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Branch</th>
+                                    <th>CGPA</th>
+                                    <th>Current Round / Stage</th>
+                                    <th>Latest Result</th>
+                                    <th>Score</th>
+                                    <th style="text-align: right;">Application Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="candidatesTableBody">
+                                <tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading candidate roster...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/authority/authority-common.js') }}"></script>
+    <script>
+        const driveId = "{{ drive_id }}";
+        let allCandidates = [];
+        let shortlistedCandidates = [];
+        let placedCandidates = [];
+        let currentTab = "ALL";
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadDriveDetails();
+        });
+
+        async function loadDriveDetails() {
+            try {
+                const res = await fetch(`/api/authority/placement-drives/${driveId}`);
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || "Failed to load drive dossier");
+
+                const d = data.drive;
+                document.getElementById("driveTitle").textContent = d.drive_name;
+                document.getElementById("driveCompanyBadge").textContent = d.company_name;
+                document.getElementById("driveRole").textContent = d.job_role;
+                document.getElementById("driveLocation").textContent = d.work_location || "Pan-India";
+                document.getElementById("driveStatusBadge").textContent = d.drive_status;
+
+                document.getElementById("drivePkg").textContent = (d.package_lpa ? d.package_lpa.toFixed(2) : "0.0") + " LPA";
+                document.getElementById("driveApplicants").textContent = data.stats.total_applicants;
+                document.getElementById("driveShortlisted").textContent = data.stats.shortlisted_count;
+                document.getElementById("drivePlaced").textContent = data.stats.placed_count;
+
+                document.getElementById("critCgpa").textContent = d.minimum_cgpa ? `${d.minimum_cgpa.toFixed(1)} & above` : 'No cutoff';
+                document.getElementById("critBacklogs").textContent = d.minimum_backlogs !== null ? `${d.minimum_backlogs} max` : '0 allowed';
+                document.getElementById("critTenth").textContent = d.minimum_tenth_percentage ? `${d.minimum_tenth_percentage}%` : 'N/A';
+                document.getElementById("critTwelfth").textContent = d.minimum_twelfth_percentage ? `${d.minimum_twelfth_percentage}%` : 'N/A';
+                document.getElementById("critGradYear").textContent = d.graduation_year || '2026 Batch';
+                document.getElementById("critDriveDate").textContent = d.drive_date_formatted;
+
+                // Rounds
+                const rounds = data.rounds || [];
+                const roundsTbody = document.getElementById("roundsTableBody");
+                if (!rounds.length) {
+                    roundsTbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 20px; color: var(--text-muted);">No evaluation rounds scheduled for this drive.</td></tr>`;
+                } else {
+                    roundsTbody.innerHTML = rounds.map(r => `
+                        <tr>
+                            <td><strong>Round ${r.round_number}</strong></td>
+                            <td>
+                                <div style="font-weight: 700; color: var(--text-main);">${escapeHtml(r.round_name)}</div>
+                                <div style="font-size: 11.5px; color: var(--text-muted);">${r.scheduled_at_formatted}</div>
+                            </td>
+                            <td><strong>${r.total_evaluated}</strong></td>
+                            <td><span style="font-weight: 700; color: var(--success);">${r.passed_count}</span></td>
+                            <td><span style="font-weight: 600; color: var(--danger);">${r.failed_count}</span></td>
+                            <td><span style="color: var(--warning);">${r.hold_count}</span></td>
+                            <td style="text-align: right;"><span class="badge badge-secondary">${r.status}</span></td>
+                        </tr>
+                    `).join("");
+                }
+
+                // Roster Data
+                allCandidates = data.candidates || [];
+                shortlistedCandidates = data.shortlisted_candidates || [];
+                placedCandidates = data.placed_candidates || [];
+
+                document.getElementById("tabBtnAll").textContent = `All Applicants (${allCandidates.length})`;
+                document.getElementById("tabBtnShortlisted").textContent = `Shortlisted (${shortlistedCandidates.length})`;
+                document.getElementById("tabBtnPlaced").textContent = `Final Offers (${placedCandidates.length})`;
+
+                renderRosterTable();
+
+                document.getElementById("loadingBox").style.display = "none";
+                document.getElementById("driveContent").style.display = "block";
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById("loadingBox").innerHTML = `
+                    <div style="color: var(--danger); font-weight: 700;">
+                        <i class="fa-solid fa-triangle-exclamation fa-2x"></i>
+                        <div style="margin-top: 8px;">${escapeHtml(err.message || 'Error loading drive dossier')}</div>
+                    </div>
+                `;
+            }
+        }
+
+        function switchRosterTab(tab, btn) {
+            currentTab = tab;
+            document.querySelectorAll(".roster-tab-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            renderRosterTable();
+        }
+
+        function filterRoster() {
+            renderRosterTable();
+        }
+
+        function renderRosterTable() {
+            const tbody = document.getElementById("candidatesTableBody");
+            const filterQuery = (document.getElementById("rosterSearchInput")?.value || "").toLowerCase().trim();
+
+            let targetList = allCandidates;
+            if (currentTab === "SHORTLISTED") targetList = shortlistedCandidates;
+            else if (currentTab === "PLACED") {
+                // Render placed table structure
+                if (!placedCandidates.length) {
+                    tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--text-muted);">No candidates marked as placed yet for this drive.</td></tr>`;
+                    return;
+                }
+                const filtered = placedCandidates.filter(p =>
+                    p.student_name.toLowerCase().includes(filterQuery) ||
+                    p.enrollment_no.toLowerCase().includes(filterQuery) ||
+                    p.branch_code.toLowerCase().includes(filterQuery)
+                );
+                if (!filtered.length) {
+                    tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--text-muted);">No candidates matching filter.</td></tr>`;
+                    return;
+                }
+                tbody.innerHTML = filtered.map(p => `
+                    <tr>
+                        <td>
+                            <div style="font-weight: 700;">${escapeHtml(p.student_name)}</div>
+                            <div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(p.enrollment_no)}</div>
+                        </td>
+                        <td><span class="badge badge-secondary">${escapeHtml(p.branch_code)}</span></td>
+                        <td>-</td>
+                        <td><strong>Offer Extended</strong></td>
+                        <td><span class="badge badge-approved">CONFIRMED</span></td>
+                        <td><span style="font-weight: 700; color: var(--success);">${p.package_lpa ? p.package_lpa.toFixed(2) + ' LPA' : '-'}</span></td>
+                        <td style="text-align: right;"><span class="badge badge-approved">PLACED</span></td>
+                    </tr>
+                `).join("");
+                return;
+            }
+
+            const filtered = targetList.filter(c =>
+                c.student_name.toLowerCase().includes(filterQuery) ||
+                c.enrollment_no.toLowerCase().includes(filterQuery) ||
+                c.branch_code.toLowerCase().includes(filterQuery)
+            );
+
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--text-muted);">No candidates in this roster view matching filter.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(c => {
+                let resPill = `<span class="badge badge-secondary">${c.latest_round_status}</span>`;
+                if (c.latest_round_status === 'PASSED') resPill = `<span class="badge badge-approved">PASSED</span>`;
+                else if (c.latest_round_status === 'FAILED') resPill = `<span class="badge badge-rejected">FAILED</span>`;
+                else if (c.latest_round_status === 'ON_HOLD') resPill = `<span class="badge badge-pending">ON HOLD</span>`;
+
+                let appPill = `<span class="badge badge-info">${c.application_status}</span>`;
+                if (c.application_status === 'SHORTLISTED') appPill = `<span class="badge badge-approved">SHORTLISTED</span>`;
+                else if (c.application_status === 'REJECTED') appPill = `<span class="badge badge-rejected">REJECTED</span>`;
+
+                return `
+                    <tr>
+                        <td>
+                            <div style="font-weight: 700;">${escapeHtml(c.student_name)}</div>
+                            <div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(c.enrollment_no)}</div>
+                        </td>
+                        <td><span class="badge badge-secondary">${escapeHtml(c.branch_code)}</span></td>
+                        <td>${c.cgpa ? c.cgpa.toFixed(2) : '-'}</td>
+                        <td>${escapeHtml(c.latest_round_name)}</td>
+                        <td>${resPill}</td>
+                        <td>${c.latest_score !== null ? c.latest_score : '-'}</td>
+                        <td style="text-align: right;">${appPill}</td>
+                    </tr>
+                `;
+            }).join("");
+        }
+    </script>
+</body>
+</html>

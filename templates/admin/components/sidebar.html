@@ -1,0 +1,1040 @@
+<!-- =========================================================
+     CAMPUS ADMIN PORTAL
+     SIDEBAR
+     POORNIMA COLLEGE OF ENGINEERING
+========================================================= -->
+
+<aside
+    class="admin-sidebar"
+    id="adminSidebar"
+>
+
+
+    <!-- =====================================================
+         BRAND
+    ====================================================== -->
+
+    <div class="sidebar-brand">
+
+        <a
+            href="/admin/dashboard"
+            class="sidebar-brand-link"
+        >
+
+            <div class="sidebar-logo">
+
+                <img
+                    src="{{ url_for('static', filename='images/college-logo.jpeg') }}"
+                    alt="Poornima College of Engineering"
+                >
+
+            </div>
+
+            <div class="sidebar-brand-text">
+
+                <strong>
+                    CAMPUS
+                </strong>
+
+                <span>
+                    ADMIN PORTAL
+                </span>
+
+            </div>
+
+        </a>
+
+
+        <!-- Mobile Close -->
+
+        <button
+            type="button"
+            class="sidebar-close"
+            id="sidebarClose"
+            aria-label="Close sidebar"
+        >
+            ×
+        </button>
+
+    </div>
+
+
+    <!-- =====================================================
+         ADMIN PROFILE
+    ====================================================== -->
+
+    <div class="sidebar-profile">
+
+        <div class="profile-avatar">
+            A
+        </div>
+
+        <div class="profile-info">
+
+            <strong>
+                {{ session.get('username', 'Admin') }}
+            </strong>
+
+            <span>
+                Administrator
+            </span>
+
+        </div>
+
+        <span class="online-dot"></span>
+
+    </div>
+
+
+    <!-- =====================================================
+         NAVIGATION
+    ====================================================== -->
+
+    <nav
+        class="sidebar-navigation"
+        aria-label="Admin Navigation"
+    >
+
+
+        <!-- =================================================
+             OVERVIEW
+        ================================================== -->
+
+        <div class="nav-section">
+
+            <span class="nav-section-title">
+                OVERVIEW
+            </span>
+
+
+            <a
+                href="/admin/dashboard"
+                class="sidebar-link"
+                data-path="/admin/dashboard"
+            >
+
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <rect
+                            x="3"
+                            y="3"
+                            width="7"
+                            height="7"
+                            rx="1"
+                        />
+
+                        <rect
+                            x="14"
+                            y="3"
+                            width="7"
+                            height="7"
+                            rx="1"
+                        />
+
+                        <rect
+                            x="3"
+                            y="14"
+                            width="7"
+                            height="7"
+                            rx="1"
+                        />
+
+                        <rect
+                            x="14"
+                            y="14"
+                            width="7"
+                            height="7"
+                            rx="1"
+                        />
+                    </svg>
+                </span>
+
+                <span class="sidebar-link-text">
+                    Dashboard
+                </span>
+
+            </a>
+
+
+            <a
+                href="/admin/placement-overview"
+                class="sidebar-link"
+                data-path="/admin/placement-overview"
+            >
+
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <path d="M4 19V5" />
+                        <path d="M4 19h17" />
+
+                        <path d="M7 15l4-4 3 2 6-7" />
+                    </svg>
+                </span>
+
+                <span class="sidebar-link-text">
+                    Placement Overview
+                </span>
+
+            </a>
+
+        </div>
+
+
+        <!-- =================================================
+             PLACEMENTS
+        ================================================== -->
+
+        <div class="nav-section">
+
+            <span class="nav-section-title">
+                PLACEMENTS
+            </span>
+
+
+            <a
+                href="/admin/companies"
+                class="sidebar-link"
+                data-path="/admin/companies"
+            >
+
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <rect
+                            x="3"
+                            y="7"
+                            width="18"
+                            height="13"
+                            rx="2"
+                        />
+
+                        <path
+                            d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+                        />
+
+                        <path d="M3 12h18" />
+
+                        <path d="M10 12v2h4v-2" />
+                    </svg>
+                </span>
+
+                <span class="sidebar-link-text">
+                    Companies
+                </span>
+
+                <span class="sidebar-badge" data-badge-key="companies">
+                    —
+                </span>
+
+            </a>
+
+
+            <a
+                href="/admin/placement-drives"
+                class="sidebar-link"
+                data-path="/admin/placement-drives"
+            >
+
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <rect
+                            x="3"
+                            y="5"
+                            width="18"
+                            height="16"
+                            rx="2"
+                        />
+
+                        <path d="M8 3v4" />
+                        <path d="M16 3v4" />
+                        <path d="M3 10h18" />
+
+                        <path d="M8 14h3" />
+                        <path d="M13 14h3" />
+                        <path d="M8 17h3" />
+                    </svg>
+                </span>
+
+                <span class="sidebar-link-text">
+                    Placement Drives
+                </span>
+
+                <span class="sidebar-badge" data-badge-key="placement_drives">
+                    —
+                </span>
+
+            </a>
+
+
+            <a
+                href="/admin/placed_students"
+                class="sidebar-link"
+                data-path="/admin/placed_students"
+            >
+
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <circle
+                            cx="12"
+                            cy="12"
+                            r="9"
+                        />
+
+                        <path
+                            d="m8 12 2.5 2.5L16 9"
+                        />
+                    </svg>
+                </span>
+
+                <span class="sidebar-link-text">
+                    Placed Students
+                </span>
+
+            </a>
+
+        </div>
+
+
+        <!-- =================================================
+             ANALYTICS
+        ================================================== -->
+
+        <div class="nav-section">
+
+            <span class="nav-section-title">
+                ANALYTICS
+            </span>
+
+
+            <a
+                href="/admin/analytics/placement"
+                class="sidebar-link"
+                data-path="/admin/analytics/placement"
+            >
+
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <path d="M4 19V5" />
+                        <path d="M4 19h17" />
+
+                        <path d="m7 15 4-5 3 3 5-7" />
+                    </svg>
+                </span>
+
+                <span class="sidebar-link-text">
+                    Placement Analytics
+                </span>
+
+            </a>
+
+
+            <a
+                href="/admin/analytics/company"
+                class="sidebar-link"
+                data-path="/admin/analytics/company"
+            >
+
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <rect
+                            x="4"
+                            y="4"
+                            width="16"
+                            height="16"
+                            rx="2"
+                        />
+
+                        <path d="M8 16v-5" />
+                        <path d="M12 16V8" />
+                        <path d="M16 16v-3" />
+                    </svg>
+                </span>
+
+                <span class="sidebar-link-text">
+                    Company Analytics
+                </span>
+
+            </a>
+
+
+            <a
+                href="/admin/analytics/college"
+                class="sidebar-link"
+                data-path="/admin/analytics/college"
+            >
+
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <path
+                            d="M3 10 12 4l9 6"
+                        />
+
+                        <path
+                            d="M5 10v9h14v-9"
+                        />
+
+                        <path d="M9 19v-5h6v5" />
+
+                        <path d="M3 21h18" />
+                    </svg>
+                </span>
+
+                <span class="sidebar-link-text">
+                    College Analytics
+                </span>
+
+            </a>
+
+        </div>
+
+
+        <!-- =================================================
+             STUDENTS
+        ================================================== -->
+
+        <div class="nav-section">
+
+            <span class="nav-section-title">
+                STUDENTS
+            </span>
+
+
+            <a
+                href="/admin/students"
+                class="sidebar-link"
+                data-path="/admin/students"
+            >
+
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <path
+                            d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"
+                        />
+
+                        <circle
+                            cx="9"
+                            cy="7"
+                            r="4"
+                        />
+
+                        <path
+                            d="M22 21v-2a4 4 0 0 0-3-3.87"
+                        />
+
+                        <path
+                            d="M16 3.13a4 4 0 0 1 0 7.75"
+                        />
+                    </svg>
+                </span>
+
+                <span class="sidebar-link-text">
+                    Student Management
+                </span>
+
+            </a>
+
+
+            <a
+                href="/admin/off-campus"
+                class="sidebar-link"
+                data-path="/admin/off-campus"
+            >
+
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <circle
+                            cx="12"
+                            cy="12"
+                            r="9"
+                        />
+
+                        <path
+                            d="M3 12h18"
+                        />
+
+                        <path
+                            d="M12 3a14 14 0 0 1 0 18"
+                        />
+
+                        <path
+                            d="M12 3a14 14 0 0 0 0 18"
+                        />
+                    </svg>
+                </span>
+
+                <span class="sidebar-link-text">
+                    Off-Campus
+                </span>
+
+            </a>
+
+
+            <a
+                href="/admin/noc"
+                class="sidebar-link"
+                data-path="/admin/noc"
+            >
+
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <path
+                            d="M6 2h9l4 4v16H6z"
+                        />
+
+                        <path
+                            d="M14 2v5h5"
+                        />
+
+                        <path d="M9 12h6" />
+                        <path d="M9 16h6" />
+                    </svg>
+                </span>
+
+                <span class="sidebar-link-text">
+                    NOC Management
+                </span>
+
+                <span class="sidebar-badge warning" data-badge-key="noc_issued">
+                    —
+                </span>
+
+            </a>
+
+
+            <a
+                href="/admin/pre-placed"
+                class="sidebar-link"
+                data-path="/admin/pre-placed"
+            >
+
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <circle
+                            cx="12"
+                            cy="12"
+                            r="9"
+                        />
+
+                        <path
+                            d="m8 12 2.5 2.5L16 9"
+                        />
+                    </svg>
+                </span>
+
+                <span class="sidebar-link-text">
+                    Pre-Placed Students
+                </span>
+
+            </a>
+
+
+            <a
+                href="/admin/startup-students"
+                class="sidebar-link"
+                data-path="/admin/startup-students"
+            >
+
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <path
+                            d="M4.5 16.5 3 21l4.5-1.5L18 9l-3-3z"
+                        />
+
+                        <path
+                            d="m13.5 4.5 3 3"
+                        />
+
+                        <path
+                            d="M14 21h7"
+                        />
+                    </svg>
+                </span>
+
+                <span class="sidebar-link-text">
+                    Startup Students
+                </span>
+
+            </a>
+
+        </div>
+
+
+        <!-- =================================================
+             ACCESS MANAGEMENT
+        ================================================== -->
+
+        <div class="nav-section">
+
+            <span class="nav-section-title">
+                ACCESS MANAGEMENT
+            </span>
+
+
+            <a
+                href="/admin/users"
+                class="sidebar-link"
+                data-path="/admin/users"
+            >
+
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <path
+                            d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"
+                        />
+
+                        <circle
+                            cx="9"
+                            cy="7"
+                            r="4"
+                        />
+
+                        <path
+                            d="M19 8v6"
+                        />
+
+                        <path
+                            d="M22 11h-6"
+                        />
+                    </svg>
+                </span>
+
+                <span class="sidebar-link-text">
+                    User Management
+                </span>
+
+            </a>
+
+
+            <a
+                href="/admin/roles"
+                class="sidebar-link"
+                data-path="/admin/roles"
+            >
+
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <rect
+                            x="4"
+                            y="4"
+                            width="16"
+                            height="16"
+                            rx="3"
+                        />
+
+                        <path
+                            d="M8 12h8"
+                        />
+
+                        <path
+                            d="M12 8v8"
+                        />
+                    </svg>
+                </span>
+
+                <span class="sidebar-link-text">
+                    Role Management
+                </span>
+
+            </a>
+             <a
+                href="/admin/excel-import"
+                class="sidebar-link"
+                data-path="/admin/excel_import"
+            >
+
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <rect
+                            x="4"
+                            y="4"
+                            width="16"
+                            height="16"
+                            rx="3"
+                        />
+
+                        <path
+                            d="M8 12h8"
+                        />
+
+                        <path
+                            d="M12 8v8"
+                        />
+                    </svg>
+                </span>
+
+                <span class="sidebar-link-text">
+                    Master excel Import
+                </span>
+
+            </a>
+        </div>
+
+
+        <!-- =================================================
+             COMMUNICATION
+        ================================================== -->
+
+        <div class="nav-section">
+
+            <span class="nav-section-title">
+                COMMUNICATION
+            </span>
+
+
+            <a
+                href="/admin/notifications"
+                class="sidebar-link"
+                data-path="/admin/notifications"
+            >
+
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <path
+                            d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"
+                        />
+
+                        <path
+                            d="M10 21h4"
+                        />
+                    </svg>
+                </span>
+
+                <span class="sidebar-link-text">
+                    Notifications
+                </span>
+
+                <span class="sidebar-badge" data-badge-key="unread_notifications">
+                    —
+                </span>
+
+            </a>
+
+
+            <a
+                href="/admin/community_moderation"
+                class="sidebar-link"
+                data-path="/admin/community_moderation"
+            >
+
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <path
+                            d="M21 11.5a8.4 8.4 0 0 1-9 8.5 9.7 9.7 0 0 1-4-.9L3 21l1.5-4A8.5 8.5 0 1 1 21 11.5Z"
+                        />
+
+                        <path
+                            d="M8 12h.01"
+                        />
+
+                        <path
+                            d="M12 12h.01"
+                        />
+
+                        <path
+                            d="M16 12h.01"
+                        />
+                    </svg>
+                </span>
+
+                <span class="sidebar-link-text">
+                    Community
+                </span>
+
+            </a>
+
+
+            <a
+                href="/admin/requests"
+                class="sidebar-link"
+                data-path="/admin/requests"
+            >
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+                        <rect x="9" y="3" width="6" height="4" rx="2" />
+                        <path d="M9 14l2 2 4-4" />
+                    </svg>
+                </span>
+                <span class="sidebar-link-text">
+                    Student Requests
+                </span>
+            </a>
+
+
+            <a
+                href="/admin/feedback"
+                class="sidebar-link"
+                data-path="/admin/feedback"
+            >
+
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <path
+                            d="M20 15a3 3 0 0 1-3 3H8l-5 3V7a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3z"
+                        />
+
+                        <path
+                            d="M8 9h8"
+                        />
+
+                        <path
+                            d="M8 13h5"
+                        />
+                    </svg>
+                </span>
+
+                <span class="sidebar-link-text">
+                    Feedback
+                </span>
+
+            </a>
+
+
+            <a
+                href="/admin/announcements"
+                class="sidebar-link"
+                data-path="/admin/announcements"
+            >
+
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <path
+                            d="M3 11v2"
+                        />
+
+                        <path
+                            d="M6 9v6"
+                        />
+
+                        <path
+                            d="M6 10l12-5v14L6 14"
+                        />
+
+                        <path
+                            d="M18 10a3 3 0 0 1 0 4"
+                        />
+
+                        <path
+                            d="M9 15l1.5 5h2L11 15"
+                        />
+                    </svg>
+                </span>
+
+                <span class="sidebar-link-text">
+                    Announcements
+                </span>
+
+            </a>
+
+        </div>
+
+
+        <!-- =================================================
+             SYSTEM
+        ================================================== -->
+
+        <div class="nav-section">
+
+            <span class="nav-section-title">
+                SYSTEM
+            </span>
+
+
+            <a
+                href="/admin/settings"
+                class="sidebar-link"
+                data-path="/admin/settings"
+            >
+
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <circle
+                            cx="12"
+                            cy="12"
+                            r="3"
+                        />
+
+                        <path
+                            d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.8 1.8-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.55V22h-2.54v-.09a1.7 1.7 0 0 0-1.03-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06-1.8-1.8.06-.06A1.7 1.7 0 0 0 8.2 17a1.7 1.7 0 0 0-1.55-1.03H6.5v-2.54h.15A1.7 1.7 0 0 0 8.2 12.4a1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.8-1.8.06.06a1.7 1.7 0 0 0 1.88.34A1.7 1.7 0 0 0 12.57 7.5V7h2.54v.5a1.7 1.7 0 0 0 1.03 1.55 1.7 1.7 0 0 0 1.88-.34l.06-.06 1.8 1.8-.06.06a1.7 1.7 0 0 0-.34 1.88 1.7 1.7 0 0 0 1.55 1.03h.47v2.54h-.47A1.7 1.7 0 0 0 19.4 15Z"
+                        />
+                    </svg>
+                </span>
+
+                <span class="sidebar-link-text">
+                    Settings
+                </span>
+
+            </a>
+
+
+            <a
+                href="/logout"
+                class="sidebar-link logout-link"
+            >
+
+                <span class="sidebar-link-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    >
+                        <path
+                            d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"
+                        />
+
+                        <path
+                            d="M16 17l5-5-5-5"
+                        />
+
+                        <path
+                            d="M21 12H9"
+                        />
+                    </svg>
+                </span>
+
+                <span class="sidebar-link-text">
+                    Logout
+                </span>
+
+            </a>
+
+        </div>
+
+
+    </nav>
+
+
+    <!-- =====================================================
+         SIDEBAR FOOTER
+    ====================================================== -->
+
+    <div class="sidebar-footer">
+
+        <div class="sidebar-version">
+            <span>Campus</span>
+            <small>Admin Portal</small>
+        </div>
+
+    </div>
+
+</aside>
+
+
+<!-- =========================================================
+     MOBILE SIDEBAR OVERLAY
+========================================================= -->
+
+<div
+    class="sidebar-overlay"
+    id="sidebarOverlay"
+></div>

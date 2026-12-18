@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Request Dossier &amp; Approval | HOD Portal - Poornima</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/hod/hod-common.css') }}">
+    <style>
+        .dossier-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 1024px) {
+            .dossier-grid { grid-template-columns: 1fr; }
+        }
+        .info-group { margin-bottom: 16px; }
+        .info-label {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+        .info-val {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+    </style>
+</head>
+<body>
+    <div class="hod-sidebar">
+        {% include 'hod/components/sidebar.html' %}
+    </div>
+
+    <div class="hod-main">
+        {% set page_title = "Candidate Request Dossier" %}
+        {% include 'hod/components/topbar.html' %}
+
+        <main class="hod-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+                <a href="/hod/requests" class="btn btn-secondary btn-sm">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Requests Directory
+                </a>
+
+                <div id="hodActionButtonsTop" style="display: none; gap: 10px;">
+                    <button type="button" class="btn btn-primary" onclick="openApproveModal()">
+                        <i class="fa-solid fa-check"></i> Approve NOC Request
+                    </button>
+                    <button type="button" class="btn btn-danger" onclick="openRejectModal()">
+                        <i class="fa-solid fa-xmark"></i> Reject Request
+                    </button>
+                </div>
+            </div>
+
+            <!-- Loading Indicator -->
+            <div id="loadingBox" style="text-align: center; padding: 60px; color: var(--text-muted);">
+                <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+                <div style="margin-top: 12px; font-weight: 600;">Loading candidate request dossier...</div>
+            </div>
+
+            <!-- Dossier Content -->
+            <div id="dossierContent" style="display: none;">
+                <!-- Stage 1 Action Banner when action is needed -->
+                <div id="hodActionBanner" style="display: none; background: rgba(13, 148, 136, 0.12); border-left: 4px solid var(--primary); padding: 16px 20px; border-radius: var(--radius-md); font-size: 13.5px; margin-bottom: 24px; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <i class="fa-solid fa-circle-question" style="color: var(--primary); font-size: 22px;"></i>
+                        <div>
+                            <strong style="color: var(--text-main);">First-Stage HOD Review Required:</strong>
+                            <div style="color: var(--text-muted); margin-top: 2px;">This NOC request is awaiting your departmental review and endorsement before it can proceed to Higher Authority.</div>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="openApproveModal()">
+                            <i class="fa-solid fa-check"></i> Approve NOC
+                        </button>
+                        <button type="button" class="btn btn-danger btn-sm" onclick="openRejectModal()">
+                            <i class="fa-solid fa-xmark"></i> Reject
+                        </button>
+                    </div>
+                </div>
+
+                <div class="dossier-grid">
+                    <!-- Left Column: Request Details & Visual Stepper -->
+                    <div>
+                        <!-- Header Card -->
+                        <div class="card-panel">
+                            <div class="card-panel-body">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+                                    <div>
+                                        <span class="badge badge-primary" id="reqTypeBadge">-</span>
+                                        <h2 style="font-size: 20px; font-weight: 800; color: var(--text-main); margin-top: 8px;" id="reqTitle">-</h2>
+                                        <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;" id="reqSubtitle">-</div>
+                                    </div>
+                                    <div id="finalStatusPill"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3-Level Visual Approval Stepper Card -->
+                        <div class="card-panel">
+                            <div class="card-panel-header">
+                                <div class="card-panel-title">
+                                    <i class="fa-solid fa-diagram-project" style="color: var(--primary);"></i> Approval Progress (3-Stage Workflow)
+                                </div>
+                            </div>
+                            <div class="card-panel-body">
+                                <div class="stepper-container" id="stepperContainer">
+                                    <div style="color: var(--text-muted); font-size: 13px;">Loading approval pipeline...</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Request Information -->
+                        <div class="card-panel">
+                            <div class="card-panel-header">
+                                <div class="card-panel-title">
+                                    <i class="fa-solid fa-file-invoice" style="color: var(--primary);"></i> Request Information
+                                </div>
+                            </div>
+                            <div class="card-panel-body">
+                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+                                    <div class="info-group">
+                                        <div class="info-label">Company / Entity</div>
+                                        <div class="info-val" id="dossierCompany">-</div>
+                                    </div>
+                                    <div class="info-group">
+                                        <div class="info-label">Designation / Role</div>
+                                        <div class="info-val" id="dossierRole">-</div>
+                                    </div>
+                                    <div class="info-group">
+                                        <div class="info-label">Offered Package</div>
+                                        <div class="info-val" id="dossierPackage">-</div>
+                                    </div>
+                                    <div class="info-group">
+                                        <div class="info-label">Stipend / Location</div>
+                                        <div class="info-val" id="dossierLocation">-</div>
+                                    </div>
+                                    <div class="info-group">
+                                        <div class="info-label">Start Date</div>
+                                        <div class="info-val" id="dossierStartDate">-</div>
+                                    </div>
+                                    <div class="info-group">
+                                        <div class="info-label">End Date</div>
+                                        <div class="info-val" id="dossierEndDate">-</div>
+                                    </div>
+                                </div>
+                                <div class="info-group" style="margin-top: 8px;">
+                                    <div class="info-label">Description / Remarks by Student</div>
+                                    <div class="info-val" id="dossierDescription" style="font-weight: 400; line-height: 1.6; white-space: pre-wrap; background: var(--bg-base); padding: 12px; border-radius: 8px;">-</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Supporting Document -->
+                        <div class="card-panel">
+                            <div class="card-panel-header">
+                                <div class="card-panel-title">
+                                    <i class="fa-solid fa-paperclip" style="color: var(--secondary);"></i> Submitted Verification Proof / Offer Letter
+                                </div>
+                            </div>
+                            <div class="card-panel-body" id="docViewerBox">
+                                <div style="font-size: 13px; color: var(--text-muted);">No documents attached.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Approval Decision Records & Student Profile -->
+                    <div>
+                        <!-- Stage Decisional Cards -->
+                        <div class="card-panel">
+                            <div class="card-panel-header">
+                                <div class="card-panel-title">
+                                    <i class="fa-solid fa-stamp" style="color: var(--primary);"></i> Multi-Stage Approval Decisions
+                                </div>
+                            </div>
+                            <div class="card-panel-body" style="display: flex; flex-direction: column; gap: 16px;">
+                                <!-- Stage 1: Department HOD Decision -->
+                                <div style="background: var(--bg-base); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color);" id="hodDecisionBox">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                        <div style="font-weight: 700; font-size: 13px; color: var(--text-main);">
+                                            1. Department HOD (Stage 1)
+                                        </div>
+                                        <div id="hodStatusPill"></div>
+                                    </div>
+                                    <div style="font-size: 11.5px; color: var(--text-muted);" id="hodDecisionMeta">Pending review</div>
+                                    <div style="font-size: 12.5px; margin-top: 8px; color: var(--text-main); font-style: italic;" id="hodRemarksBox"></div>
+                                </div>
+
+                                <!-- Stage 2: Higher Authority Decision -->
+                                <div style="background: var(--bg-base); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                        <div style="font-weight: 700; font-size: 13px; color: var(--text-main);">
+                                            2. Higher Authority (Stage 2)
+                                        </div>
+                                        <div id="authorityStatusPill"></div>
+                                    </div>
+                                    <div style="font-size: 11.5px; color: var(--text-muted);" id="authorityDecisionMeta">Awaiting HOD approval</div>
+                                    <div style="font-size: 12.5px; margin-top: 8px; color: var(--text-main); font-style: italic;" id="authorityRemarksBox"></div>
+                                </div>
+
+                                <!-- Stage 3: TPO Decision -->
+                                <div style="background: var(--bg-base); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                        <div style="font-weight: 700; font-size: 13px; color: var(--text-main);">
+                                            3. TPO Final Review (Stage 3)
+                                        </div>
+                                        <div id="tpoStatusPill"></div>
+                                    </div>
+                                    <div style="font-size: 11.5px; color: var(--text-muted);" id="tpoDecisionMeta">Awaiting previous stages</div>
+                                    <div style="font-size: 12.5px; margin-top: 8px; color: var(--text-main); font-style: italic;" id="tpoRemarksBox"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Controls Box when HOD can act -->
+                        <div class="card-panel" id="actionPanelBox" style="display: none;">
+                            <div class="card-panel-header">
+                                <div class="card-panel-title">
+                                    <i class="fa-solid fa-gavel" style="color: var(--warning);"></i> HOD Action Panel
+                                </div>
+                            </div>
+                            <div class="card-panel-body" style="display: flex; flex-direction: column; gap: 12px;">
+                                <p style="font-size: 13px; color: var(--text-muted); line-height: 1.4;">
+                                    As Head of Department, verify attendance compliance and student eligibility before approving or rejecting this request.
+                                </p>
+                                <button type="button" class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="openApproveModal()">
+                                    <i class="fa-solid fa-check"></i> Approve NOC Request
+                                </button>
+                                <button type="button" class="btn btn-danger" style="width: 100%; justify-content: center;" onclick="openRejectModal()">
+                                    <i class="fa-solid fa-xmark"></i> Reject Request
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Candidate Academic Profile -->
+                        <div class="card-panel">
+                            <div class="card-panel-header">
+                                <div class="card-panel-title">
+                                    <i class="fa-solid fa-user-graduate" style="color: var(--secondary);"></i> Candidate Profile
+                                </div>
+                            </div>
+                            <div class="card-panel-body">
+                                <div class="info-group">
+                                    <div class="info-label">Candidate Name</div>
+                                    <div class="info-val" id="dossierStuName">-</div>
+                                </div>
+                                <div class="info-group">
+                                    <div class="info-label">Enrollment Number</div>
+                                    <div class="info-val" id="dossierStuEnrollment">-</div>
+                                </div>
+                                <div class="info-group">
+                                    <div class="info-label">Department / Branch</div>
+                                    <div class="info-val" id="dossierStuBranch">-</div>
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                    <div class="info-group">
+                                        <div class="info-label">Current CGPA</div>
+                                        <div class="info-val" id="dossierStuCGPA">-</div>
+                                    </div>
+                                    <div class="info-group">
+                                        <div class="info-label">Active Backlogs</div>
+                                        <div class="info-val" id="dossierStuBacklogs">-</div>
+                                    </div>
+                                </div>
+                                <div class="info-group">
+                                    <div class="info-label">Contact Number</div>
+                                    <div class="info-val" id="dossierStuPhone">-</div>
+                                </div>
+                                <div class="info-group">
+                                    <div class="info-label">Email</div>
+                                    <div class="info-val" id="dossierStuEmail" style="word-break: break-all;">-</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Approve Confirmation Modal -->
+    <div class="modal-overlay" id="approveModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <i class="fa-solid fa-circle-check" style="color: var(--success);"></i> Approve NOC Request
+                </div>
+                <button type="button" class="modal-close-btn" onclick="closeModal('approveModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="margin-bottom: 14px;">
+                    Are you sure you want to <strong>APPROVE</strong> this student NOC request?
+                </p>
+                <div style="background: rgba(13, 148, 136, 0.08); padding: 12px; border-radius: var(--radius-sm); border-left: 3px solid var(--primary); font-size: 13px; margin-bottom: 16px;">
+                    Upon your endorsement, this request will automatically advance to <strong>Higher Authority (Director / Principal)</strong> for institutional clearance.
+                </div>
+                <div class="form-group">
+                    <label style="font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; display: block;">Department HOD Remarks (Optional):</label>
+                    <textarea id="approveRemarksInput" class="form-control" rows="3" placeholder="Enter academic recommendation, attendance notes, or clearance remarks..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('approveModal')">Cancel</button>
+                <button type="button" class="btn btn-primary" id="confirmApproveBtn" onclick="submitHODAction('APPROVE')">
+                    <i class="fa-solid fa-check"></i> Confirm Approval
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reject Confirmation Modal -->
+    <div class="modal-overlay" id="rejectModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title" style="color: var(--danger);">
+                    <i class="fa-solid fa-circle-xmark" style="color: var(--danger);"></i> Reject NOC Request
+                </div>
+                <button type="button" class="modal-close-btn" onclick="closeModal('rejectModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="margin-bottom: 14px;">
+                    Are you sure you want to <strong>REJECT</strong> this NOC request?
+                </p>
+                <div style="background: rgba(239, 68, 68, 0.08); padding: 12px; border-radius: var(--radius-sm); border-left: 3px solid var(--danger); font-size: 13px; margin-bottom: 16px; color: var(--text-main);">
+                    <strong>Warning:</strong> Rejecting this request is final. The workflow will immediately terminate, subsequent approval stages will be cancelled, and the student will be notified.
+                </div>
+                <div class="form-group">
+                    <label style="font-size: 13px; font-weight: 700; color: var(--danger); margin-bottom: 6px; display: block;">
+                        Rejection Reason / Remarks <span style="color: var(--danger);">*</span>:
+                    </label>
+                    <textarea id="rejectRemarksInput" class="form-control" rows="3" placeholder="Specify mandatory justification (e.g. low attendance, pending lab practicals, invalid company)..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('rejectModal')">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmRejectBtn" onclick="submitHODAction('REJECT')">
+                    <i class="fa-solid fa-xmark"></i> Confirm Rejection
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/hod/hod-common.js') }}"></script>
+    <script>
+        const requestId = "{{ request_id }}";
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadRequestDossier();
+        });
+
+        async function loadRequestDossier() {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+            try {
+                const res = await fetch(`/api/hod/requests/${encodeURIComponent(requestId)}`, {
+                    method: "GET",
+                    headers: { "Accept": "application/json" },
+                    cache: "no-store",
+                    signal: controller.signal
+                });
+
+                const contentType = res.headers.get("content-type") || "";
+                if (!res.ok) {
+                    let message = `Request dossier failed (${res.status})`;
+                    if (contentType.includes("application/json")) {
+                        const errorBody = await res.json().catch(() => null);
+                        if (errorBody?.message) message = errorBody.message;
+                    }
+                    throw new Error(message);
+                }
+
+                if (!contentType.includes("application/json")) {
+                    throw new Error("The dossier endpoint returned an unexpected response.");
+                }
+
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || "Failed to load request");
+
+                const r = data.request || {};
+                const stu = data.student || {};
+                const stepper = data.stepper || [];
+                const canAct = !!data.can_hod_act;
+
+                document.getElementById("loadingBox").style.display = "none";
+                document.getElementById("dossierContent").style.display = "block";
+
+                // Action buttons / banner
+                if (canAct) {
+                    document.getElementById("hodActionButtonsTop").style.display = "flex";
+                    document.getElementById("hodActionBanner").style.display = "flex";
+                    document.getElementById("actionPanelBox").style.display = "block";
+                } else {
+                    document.getElementById("hodActionButtonsTop").style.display = "none";
+                    document.getElementById("hodActionBanner").style.display = "none";
+                    document.getElementById("actionPanelBox").style.display = "none";
+                }
+
+                // Headers
+                document.getElementById("reqTypeBadge").textContent = (r.request_type || '').replace(/_/g, ' ');
+                document.getElementById("reqTitle").textContent = r.title || 'Untitled Request';
+                document.getElementById("reqSubtitle").textContent = `Submitted on ${r.submitted_at_formatted || 'N/A'}`;
+
+                // Final Status Pill
+                const finalEl = document.getElementById("finalStatusPill");
+                if (r.final_status === 'APPROVED') {
+                    finalEl.innerHTML = `<span class="badge badge-approved" style="font-size: 13px; padding: 6px 14px;"><i class="fa-solid fa-circle-check"></i> FINAL APPROVED</span>`;
+                } else if (r.final_status === 'REJECTED') {
+                    finalEl.innerHTML = `<span class="badge badge-rejected" style="font-size: 13px; padding: 6px 14px;"><i class="fa-solid fa-circle-xmark"></i> REJECTED</span>`;
+                } else if (r.final_status === 'HOD_PENDING') {
+                    finalEl.innerHTML = `<span class="badge badge-warning" style="font-size: 13px; padding: 6px 14px;"><i class="fa-solid fa-clock"></i> STAGE 1: HOD PENDING</span>`;
+                } else if (r.final_status === 'AUTHORITY_PENDING') {
+                    finalEl.innerHTML = `<span class="badge badge-pending" style="font-size: 13px; padding: 6px 14px;"><i class="fa-solid fa-clock"></i> STAGE 2: AUTHORITY PENDING</span>`;
+                } else if (r.final_status === 'TPO_PENDING') {
+                    finalEl.innerHTML = `<span class="badge badge-pending" style="font-size: 13px; padding: 6px 14px;"><i class="fa-solid fa-clock"></i> STAGE 3: TPO PENDING</span>`;
+                } else {
+                    finalEl.innerHTML = `<span class="badge badge-pending" style="font-size: 13px; padding: 6px 14px;"><i class="fa-solid fa-clock"></i> PENDING</span>`;
+                }
+
+                // Request details
+                document.getElementById("dossierCompany").textContent = r.company_name || '-';
+                document.getElementById("dossierRole").textContent = r.job_role || '-';
+                document.getElementById("dossierPackage").textContent = r.package_lpa ? `${r.package_lpa} LPA` : '-';
+                document.getElementById("dossierLocation").textContent = r.location || (r.stipend_amount ? `Stipend: ${r.stipend_amount}` : '-');
+                document.getElementById("dossierStartDate").textContent = r.start_date || '-';
+                document.getElementById("dossierEndDate").textContent = r.end_date || '-';
+                document.getElementById("dossierDescription").textContent = r.description || 'No description provided.';
+
+                // Student Details
+                document.getElementById("dossierStuName").textContent = stu.student_name || '-';
+                document.getElementById("dossierStuEnrollment").textContent = stu.enrollment_no || '-';
+                document.getElementById("dossierStuBranch").textContent = `${stu.branch_name || ''} (${stu.branch_code || ''})`;
+                document.getElementById("dossierStuCGPA").textContent = stu.cgpa != null ? Number(stu.cgpa).toFixed(2) : '-';
+                document.getElementById("dossierStuBacklogs").textContent = stu.backlogs != null ? stu.backlogs : '0';
+                document.getElementById("dossierStuPhone").textContent = stu.phone || '-';
+                document.getElementById("dossierStuEmail").textContent = stu.email || '-';
+
+                // Supporting Document
+                const docBox = document.getElementById("docViewerBox");
+                if (r.document_path) {
+                    docBox.innerHTML = `
+                        <div style="display: flex; align-items: center; justify-content: space-between; background: var(--bg-base); padding: 14px 18px; border-radius: var(--radius-md); border: 1px solid var(--border-color); flex-wrap: wrap; gap: 10px;">
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <i class="fa-solid fa-file-pdf" style="font-size: 24px; color: var(--danger);"></i>
+                                <div>
+                                    <div style="font-weight: 700; font-size: 13.5px;">Attached Proof Document</div>
+                                    <div style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(r.document_path.split('/').pop().split('\\\\').pop())}</div>
+                                </div>
+                            </div>
+                            <a href="/api/requests/document/${encodeURIComponent(requestId)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Document
+                            </a>
+                        </div>
+                    `;
+                } else {
+                    docBox.innerHTML = `<div style="font-size: 13px; color: var(--text-muted);">No documents attached to this request.</div>`;
+                }
+
+                // Stage Decisions in Right Panel
+                const getStatusPill = (st) => {
+                    if (st === 'APPROVED') return `<span class="badge badge-approved"><i class="fa-solid fa-check"></i> APPROVED</span>`;
+                    if (st === 'REJECTED') return `<span class="badge badge-rejected"><i class="fa-solid fa-xmark"></i> REJECTED</span>`;
+                    return `<span class="badge badge-pending"><i class="fa-solid fa-clock"></i> PENDING</span>`;
+                };
+
+                // HOD Stage
+                document.getElementById("hodStatusPill").innerHTML = getStatusPill(r.hod_status);
+                document.getElementById("hodDecisionMeta").textContent = r.hod_action_at_formatted ? `Reviewed on ${r.hod_action_at_formatted}` : (canAct ? 'Action needed by you' : 'Pending review');
+                document.getElementById("hodRemarksBox").textContent = r.hod_remarks ? `Remarks: "${r.hod_remarks}"` : (r.hod_status === 'APPROVED' ? 'No additional remarks provided.' : '');
+
+                // Authority Stage
+                document.getElementById("authorityStatusPill").innerHTML = getStatusPill(r.authority_status);
+                document.getElementById("authorityDecisionMeta").textContent = r.authority_action_at_formatted ? `Reviewed on ${r.authority_action_at_formatted}` : (r.hod_status === 'APPROVED' ? 'Pending Authority action' : 'Awaiting HOD approval');
+                document.getElementById("authorityRemarksBox").textContent = r.authority_remarks ? `Remarks: "${r.authority_remarks}"` : '';
+
+                // TPO Stage
+                document.getElementById("tpoStatusPill").innerHTML = getStatusPill(r.tpo_status);
+                document.getElementById("tpoDecisionMeta").textContent = r.tpo_action_at_formatted ? `Reviewed on ${r.tpo_action_at_formatted}` : (r.authority_status === 'APPROVED' ? 'Pending TPO action' : 'Awaiting previous stages');
+                document.getElementById("tpoRemarksBox").textContent = r.tpo_remarks ? `Remarks: "${r.tpo_remarks}"` : '';
+
+                // Render Visual Stepper
+                renderStepper(stepper);
+                clearTimeout(timeoutId);
+
+            } catch (err) {
+                console.error("HOD dossier load failed:", err);
+                clearTimeout(timeoutId);
+                const message = err.name === "AbortError"
+                    ? "The request took too long to respond. Please try again."
+                    : (err.message || "Failed to load request dossier.");
+                document.getElementById("loadingBox").innerHTML = `
+                    <div style="color: var(--danger); padding: 40px;">
+                        <i class="fa-solid fa-circle-exclamation fa-2x"></i>
+                        <div style="margin-top: 12px; font-weight: 700;">Error Loading Request Dossier</div>
+                        <div style="font-size: 13px; margin-top: 4px;">${escapeHtml(err.message)}</div>
+                        <a href="/hod/requests" class="btn btn-secondary btn-sm" style="margin-top: 16px;">
+                            <i class="fa-solid fa-arrow-left"></i> Return to Directory
+                        </a>
+                    </div>
+                `;
+            }
+        }
+
+        function renderStepper(stepper) {
+            const container = document.getElementById("stepperContainer");
+            if (!stepper || !stepper.length) {
+                container.innerHTML = `<div style="font-size: 13px; color: var(--text-muted);">No workflow tracking available.</div>`;
+                return;
+            }
+
+            container.innerHTML = stepper.map(step => {
+                let statusClass = "waiting";
+                let icon = '<i class="fa-solid fa-clock"></i>';
+
+                if (step.status === 'COMPLETED' || step.status === 'APPROVED') {
+                    statusClass = "completed";
+                    icon = '<i class="fa-solid fa-check"></i>';
+                } else if (step.status === 'REJECTED') {
+                    statusClass = "rejected";
+                    icon = '<i class="fa-solid fa-xmark"></i>';
+                } else if (step.status === 'PENDING' || String(step.status || '').includes('PENDING')) {
+                    statusClass = "active";
+                    icon = '<i class="fa-solid fa-hourglass-half"></i>';
+                }
+
+                return `
+                    <div class="stepper-step ${statusClass === 'completed' ? 'completed' : (statusClass === 'rejected' ? 'rejected-step' : '')}">
+                        <div class="stepper-icon ${statusClass}">
+                            ${icon}
+                        </div>
+                        <div class="stepper-content">
+                            <div class="stepper-header">
+                                <span class="stepper-title">${escapeHtml(step.title)} &mdash; <span style="font-size: 12px; font-weight: 500; color: var(--text-muted);">${escapeHtml(step.label)}</span></span>
+                                <span class="stepper-date">${step.date || ''}</span>
+                            </div>
+                            <div class="stepper-desc">Actor: <strong>${escapeHtml(step.actor || 'System')}</strong> | Status: <strong>${escapeHtml(step.status)}</strong></div>
+                            ${step.remarks ? `<div class="stepper-remarks ${step.status === 'REJECTED' ? 'rejection' : ''}"><strong>Remarks:</strong> ${escapeHtml(step.remarks)}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function openApproveModal() {
+            document.getElementById("approveRemarksInput").value = "";
+            document.getElementById("approveModal").style.display = "flex";
+        }
+
+        function openRejectModal() {
+            document.getElementById("rejectRemarksInput").value = "";
+            document.getElementById("rejectModal").style.display = "flex";
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).style.display = "none";
+        }
+
+        async function submitHODAction(action) {
+            let remarks = "";
+            let btn = null;
+
+            if (action === "APPROVE") {
+                remarks = document.getElementById("approveRemarksInput").value.trim();
+                btn = document.getElementById("confirmApproveBtn");
+            } else {
+                remarks = document.getElementById("rejectRemarksInput").value.trim();
+                if (!remarks) {
+                    showToast("Rejection remarks are mandatory.", "warning");
+                    document.getElementById("rejectRemarksInput").focus();
+                    return;
+                }
+                btn = document.getElementById("confirmRejectBtn");
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Processing...`;
+
+            try {
+                const res = await fetch(`/api/hod/requests/${requestId}/action`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: action, remarks: remarks })
+                });
+
+                const data = await res.json();
+                if (!data.success) {
+                    throw new Error(data.message || "Failed to process HOD action");
+                }
+
+                showToast(data.message || "Action executed successfully", "success");
+                closeModal(action === "APPROVE" ? "approveModal" : "rejectModal");
+
+                // Reload dossier immediately
+                setTimeout(() => {
+                    loadRequestDossier();
+                }, 300);
+
+            } catch (err) {
+                console.error(err);
+                showToast(err.message || "Operation failed", "danger");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = action === "APPROVE" ? '<i class="fa-solid fa-check"></i> Confirm Approval' : '<i class="fa-solid fa-xmark"></i> Confirm Rejection';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Placement Analytics | Campus</title>
+
+    <!-- Existing shared styles -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/sidebar.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/topbar.css') }}">
+
+    <!-- Page style -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/placement_analytics.css') }}">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <!-- =====================================================
+         EXISTING SHARED SIDEBAR
+    ====================================================== -->
+    {% include "admin/components/sidebar.html" %}
+
+
+    <main class="admin-main">
+
+        <!-- =================================================
+             EXISTING SHARED TOPBAR
+        ================================================== -->
+        {% include "admin/components/topbar.html" %}
+
+
+        <!-- =================================================
+             PLACEMENT ANALYTICS
+        ================================================== -->
+        <section class="analytics-page">
+
+            <!-- PAGE HEADER -->
+            <div class="analytics-header">
+
+                <div>
+                    <span class="analytics-eyebrow">
+                        ANALYTICS
+                    </span>
+
+                    <h1>
+                        Placement Analytics
+                    </h1>
+
+                    <p>
+                        Detailed insights and analytics for campus
+                        placement activities and outcomes.
+                    </p>
+                </div>
+
+                <div class="analytics-header-right">
+
+                    <button class="academic-year-btn" id="academicYearBtn">
+                        <span class="header-icon">▣</span>
+                        <span id="academicYearLabel">
+                            Batch 2027
+                        </span>
+                        <span>⌄</span>
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 FILTER BAR
+            ================================================== -->
+            <div class="analytics-filters">
+
+                <!-- SESSION -->
+                <div class="filter-box">
+
+                    <div class="filter-icon">
+                        ▣
+                    </div>
+
+                    <div class="filter-content">
+                        <label>Academic Session</label>
+
+                        <select id="sessionFilter">
+                            <option value="">All Sessions</option>
+                        </select>
+                    </div>
+
+                    <span class="filter-arrow">⌄</span>
+
+                </div>
+
+
+                <!-- BRANCH -->
+                <div class="filter-box">
+
+                    <div class="filter-icon">
+                        ♙
+                    </div>
+
+                    <div class="filter-content">
+                        <label>Branch</label>
+
+                        <select id="branchFilter">
+                            <option value="">All Branches</option>
+                        </select>
+                    </div>
+
+                    <span class="filter-arrow">⌄</span>
+
+                </div>
+
+
+                <!-- COMPANY -->
+                <div class="filter-box">
+
+                    <div class="filter-icon">
+                        ▣
+                    </div>
+
+                    <div class="filter-content">
+                        <label>Company</label>
+
+                        <select id="companyFilter">
+                            <option value="">All Companies</option>
+                        </select>
+                    </div>
+
+                    <span class="filter-arrow">⌄</span>
+
+                </div>
+
+
+                <!-- YEAR -->
+                <div class="filter-box">
+
+                    <div class="filter-icon">
+                        ▣
+                    </div>
+
+                    <div class="filter-content">
+                        <label>Year</label>
+
+                        <select id="yearFilter">
+                            <option value="">All Years</option>
+                        </select>
+                    </div>
+
+                    <span class="filter-arrow">⌄</span>
+
+                </div>
+
+
+                <button class="apply-filter-btn" id="applyFiltersBtn">
+                    <span>⚱</span>
+                    Apply Filters
+                </button>
+
+                <button class="reset-filter-btn" id="resetFiltersBtn">
+                    ↻
+                    Reset
+                </button>
+
+            </div>
+
+
+            <!-- =================================================
+                 KPI CARDS
+            ================================================== -->
+            <div class="analytics-kpi-grid">
+
+                <!-- DRIVES -->
+                <div class="kpi-card">
+
+                    <div class="kpi-icon purple">
+                        ▣
+                    </div>
+
+                    <div class="kpi-info">
+                        <span>Total Drives</span>
+                        <strong id="totalDrives">0</strong>
+
+                        <small id="drivesChange">
+                            Placement drives
+                        </small>
+                    </div>
+
+                </div>
+
+
+                <!-- ELIGIBLE STUDENTS -->
+                <div class="kpi-card">
+
+                    <div class="kpi-icon green">
+                        ♟
+                    </div>
+
+                    <div class="kpi-info">
+                        <span>Eligible PCE Students</span>
+                        <strong id="totalApplications">—</strong>
+
+                        <small id="eligibleChange">
+                            Batch 2027 PCE Roster
+                        </small>
+                    </div>
+
+                </div>
+
+
+                <!-- SELECTED -->
+                <div class="kpi-card">
+
+                    <div class="kpi-icon blue">
+                        ♙
+                    </div>
+
+                    <div class="kpi-info">
+                        <span>Unique On-Campus Placed</span>
+                        <strong id="totalSelected">—</strong>
+
+                        <small id="selectedChange">
+                            194 offers · 6 off-campus
+                        </small>
+                    </div>
+
+                </div>
+
+
+                <!-- PLACEMENT RATE -->
+                <div class="kpi-card">
+
+                    <div class="kpi-icon pink">
+                        ▥
+                    </div>
+
+                    <div class="kpi-info">
+                        <span>Overall Placement Rate</span>
+                        <strong id="selectionRate">—</strong>
+
+                        <small id="rateChange">
+                            Unique Placed / Eligible
+                        </small>
+                    </div>
+
+                </div>
+
+
+                <!-- AVG PACKAGE -->
+                <div class="kpi-card">
+
+                    <div class="kpi-icon orange">
+                        ₹
+                    </div>
+
+                    <div class="kpi-info">
+                        <span>Average Package</span>
+                        <strong id="averagePackage">0 LPA</strong>
+
+                        <small>
+                            Campus placements
+                        </small>
+                    </div>
+
+                </div>
+
+
+                <!-- HIGHEST PACKAGE -->
+                <div class="kpi-card">
+
+                    <div class="kpi-icon cyan">
+                        ♛
+                    </div>
+
+                    <div class="kpi-info">
+                        <span>Highest Package</span>
+                        <strong id="highestPackage">0 LPA</strong>
+
+                        <small>
+                            Highest campus offer
+                        </small>
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 ROW 1
+            ================================================== -->
+            <div class="analytics-grid row-one">
+
+                <!-- YEAR TREND -->
+                <div class="analytics-card trend-card">
+
+                    <div class="card-header">
+
+                        <div>
+                            <h2>Placement Trend</h2>
+                            <span>Year-wise placement performance</span>
+                        </div>
+
+                        <select id="trendYearRange">
+                            <option value="6">Last 6 Years</option>
+                            <option value="5">Last 5 Years</option>
+                            <option value="10">Last 10 Years</option>
+                        </select>
+
+                    </div>
+
+                    <div class="chart-container trend-chart">
+                        <canvas id="placementTrendChart"></canvas>
+                    </div>
+
+                </div>
+
+
+                <!-- BRANCH -->
+                <div class="analytics-card">
+
+                    <div class="card-header">
+
+                        <div>
+                            <h2>Branch-wise Placements</h2>
+                            <span>Students placed by branch</span>
+                        </div>
+
+                    </div>
+
+                    <div id="branchAnalytics"
+                         class="horizontal-list">
+                    </div>
+
+                </div>
+
+
+                <!-- COMPANY -->
+                <div class="analytics-card">
+
+                    <div class="card-header">
+
+                        <div>
+                            <h2>Company-wise Selections</h2>
+                            <span>Top recruiting companies</span>
+                        </div>
+
+                        <select id="companyLimit">
+                            <option value="8">Top 8</option>
+                            <option value="10">Top 10</option>
+                            <option value="15">Top 15</option>
+                        </select>
+
+                    </div>
+
+                    <div id="companyAnalytics"
+                         class="horizontal-list">
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 ROW 2
+            ================================================== -->
+            <div class="analytics-grid row-two">
+
+                <!-- PACKAGE DISTRIBUTION -->
+                <div class="analytics-card package-card">
+
+                    <div class="card-header">
+                        <div>
+                            <h2>Package Distribution</h2>
+                            <span>Placement package ranges</span>
+                        </div>
+                    </div>
+
+                    <div class="donut-wrapper">
+
+                        <div class="donut-chart-container">
+                            <canvas id="packageChart"></canvas>
+
+                            <div class="donut-center">
+                                <strong id="packageStudents">
+                                    0
+                                </strong>
+
+                                <span>Students</span>
+                            </div>
+                        </div>
+
+                        <div id="packageLegend"
+                             class="package-legend">
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- STUDENT PLACEMENT STATUS -->
+                <div class="analytics-card">
+
+                    <div class="card-header">
+                        <div>
+                            <h2>Student Placement Status</h2>
+                            <span>Batch 2027 PCE cohort</span>
+                        </div>
+                    </div>
+
+                    <div class="donut-wrapper">
+
+                        <div class="donut-chart-container">
+                            <canvas id="selectionChart"></canvas>
+
+                            <div class="donut-center">
+                                <strong id="selectionApplications">
+                                    0
+                                </strong>
+
+                                <span>PCE Cohort</span>
+                            </div>
+                        </div>
+
+                        <div id="selectionLegend"
+                             class="package-legend">
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- ROUND FUNNEL -->
+                <div class="analytics-card funnel-card">
+
+                    <div class="card-header">
+
+                        <div>
+                            <h2>Round-wise Conversion Funnel</h2>
+                            <span>Recruitment round performance</span>
+                        </div>
+
+                        <select id="funnelDrive">
+                            <option value="">All Drives</option>
+                        </select>
+
+                    </div>
+
+                    <div id="roundFunnel"
+                         class="round-funnel">
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 DRIVE PERFORMANCE
+            ================================================== -->
+            <div class="analytics-card drive-performance-card">
+
+                <div class="card-header">
+
+                    <div>
+                        <h2>Drive-wise Performance</h2>
+                        <span>
+                            Placement performance by recruitment drive
+                        </span>
+                    </div>
+
+                    <a href="{{ url_for('admin_placement_drives') }}"
+                       class="view-all-btn">
+                        View All Drives
+                    </a>
+
+                </div>
+
+
+                <div class="table-wrapper">
+
+                    <table class="analytics-table">
+
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>DRIVE NAME</th>
+                                <th>COMPANY</th>
+                                <th>DATE</th>
+                                <th>PG + JIET</th>
+                                <th>PCE PLACED</th>
+                                <th>PIET / PU / JIET</th>
+                                <th>PACKAGE</th>
+                                <th>STATUS</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="drivePerformanceBody">
+
+                            <tr>
+                                <td colspan="9"
+                                    class="loading-row">
+                                    Loading analytics...
+                                </td>
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <script src="{{ url_for('static', filename='js/admin/topbar.js') }}"></script>
+
+    <script src="{{ url_for('static', filename='js/admin/placement_analytics.js') }}"></script>
+
+</body>
+</html>

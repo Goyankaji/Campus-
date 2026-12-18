@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tutor Assignments | PCE Placement</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/hod/hod-common.css') }}">
+    <style>
+        .assignment-filters{display:grid;grid-template-columns:minmax(200px,2fr) repeat(4,minmax(155px,1fr));gap:10px;margin:16px 0}
+        .assignment-table-wrap{overflow:auto}.assignment-table{width:100%;min-width:1050px;border-collapse:collapse}
+        .assignment-table th,.assignment-table td{padding:10px;border-bottom:1px solid var(--border-color);text-align:left;vertical-align:middle}
+        .assignment-actions{display:flex;gap:6px;flex-wrap:wrap}.assignment-actions button{white-space:nowrap}
+        .assignment-pager{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+        @media(max-width:900px){.assignment-filters{grid-template-columns:1fr 1fr}.assignment-filters input{grid-column:1/-1}}
+    </style>
+</head>
+<body>
+    <div class="hod-sidebar">{% include 'hod/components/sidebar.html' %}</div>
+    <div class="hod-main">
+        {% set page_title = "Tutor Assignments" %}
+        {% include 'hod/components/topbar.html' %}
+        <main class="hod-content">
+            <section class="card-panel">
+                <div class="card-panel-header">
+                    <div>
+                        <div class="card-panel-title"><i class="fa-solid fa-people-arrows"></i> PCE Tutor Assignments</div>
+                        <p style="margin:6px 0 0;color:var(--text-muted)">Assign each PCE student to one active Tutor authorized for that course and branch.</p>
+                    </div>
+                    <strong id="assignmentCount">Loading…</strong>
+                </div>
+                <div class="assignment-filters">
+                    <input id="searchFilter" class="form-control" type="search" placeholder="Search name, registration or enrollment number">
+                    <select id="courseFilter" class="form-control"><option value="">All authorized courses</option></select>
+                    <select id="branchFilter" class="form-control"><option value="">All authorized branches</option></select>
+                    <select id="tutorFilter" class="form-control"><option value="">All Tutors</option></select>
+                    <select id="statusFilter" class="form-control">
+                        <option value="ALL">All students</option><option value="ASSIGNED">Assigned</option><option value="UNASSIGNED">Unassigned</option>
+                    </select>
+                </div>
+                <div class="assignment-table-wrap">
+                    <table class="assignment-table">
+                        <thead><tr><th>Student</th><th>Registration / Enrollment</th><th>Course</th><th>Branch</th><th>Current Tutor</th><th>Assign / Change Tutor</th><th>Actions</th></tr></thead>
+                        <tbody id="assignmentRows"><tr><td colspan="7" style="text-align:center">Loading PCE students…</td></tr></tbody>
+                    </table>
+                </div>
+                <div class="assignment-pager"><span id="pageSummary"></span><div class="assignment-actions">
+                    <button id="previousPage" class="btn btn-secondary btn-sm" type="button">Previous</button>
+                    <button id="nextPage" class="btn btn-secondary btn-sm" type="button">Next</button>
+                </div></div>
+            </section>
+        </main>
+    </div>
+    <script>
+        const assignmentApi = {{ assignment_api|tojson }};
+        let page = 1;
+        let tutorOptions = [];
+        let debounceTimer;
+        document.addEventListener("DOMContentLoaded", () => {
+            ["searchFilter", "courseFilter", "branchFilter", "tutorFilter", "statusFilter"].forEach(id => {
+                document.getElementById(id).addEventListener(id === "searchFilter" ? "input" : "change", () => {
+                    clearTimeout(debounceTimer);
+                    debounceTimer = setTimeout(() => { page = 1; loadAssignments(); }, id === "searchFilter" ? 250 : 0);
+                });
+            });
+            document.getElementById("previousPage").onclick = () => { if(page > 1){page--; loadAssignments();} };
+            document.getElementById("nextPage").onclick = () => { page++; loadAssignments(); };
+            loadAssignments();
+        });
+        const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch]));
+        function setOptions(id, rows, valueKey, labelFn, firstLabel) {
+            const select = document.getElementById(id), previous = select.value;
+            select.innerHTML = `<option value="">${esc(firstLabel)}</option>` + rows.map(row => `<option value="${esc(row[valueKey])}">${esc(labelFn(row))}</option>`).join("");
+            if ([...select.options].some(option => option.value === previous)) select.value = previous;
+        }
+        async function loadAssignments() {
+            const params = new URLSearchParams({
+                search: document.getElementById("searchFilter").value.trim(),
+                course_id: document.getElementById("courseFilter").value,
+                branch_id: document.getElementById("branchFilter").value,
+                tutor_id: document.getElementById("tutorFilter").value,
+                status: document.getElementById("statusFilter").value,
+                page: String(page)
+            });
+            const body = document.getElementById("assignmentRows");
+            body.innerHTML = `<tr><td colspan="7" style="text-align:center">Loading…</td></tr>`;
+            try {
+                const response = await fetch(`${assignmentApi}?${params}`), data = await response.json();
+                if (!response.ok || !data.success) throw new Error(data.message || "Unable to load assignments");
+                tutorOptions = data.tutors || [];
+                setOptions("courseFilter", data.courses || [], "course_id", row => row.course_name, "All authorized courses");
+                setOptions("branchFilter", data.branches || [], "branch_id", row => `${row.branch_name} (${row.branch_code})`, "All authorized branches");
+                setOptions("tutorFilter", [...new Map(tutorOptions.map(t => [t.faculty_id, t])).values()], "faculty_id", row => row.username, "All Tutors");
+                document.getElementById("assignmentCount").textContent = `${data.total} students in scope`;
+                const start = data.total ? ((data.page - 1) * data.page_size + 1) : 0;
+                const end = Math.min(data.page * data.page_size, data.total);
+                document.getElementById("pageSummary").textContent = `Showing ${start}–${end} of ${data.total}`;
+                document.getElementById("previousPage").disabled = data.page <= 1;
+                document.getElementById("nextPage").disabled = end >= data.total;
+                renderRows(data.students || []);
+            } catch (error) {
+                body.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#b91c1c">${esc(error.message)}</td></tr>`;
+            }
+        }
+        function renderRows(students) {
+            const body = document.getElementById("assignmentRows");
+            if (!students.length) { body.innerHTML = `<tr><td colspan="7" style="text-align:center">No PCE students match these filters.</td></tr>`; return; }
+            body.innerHTML = students.map(student => {
+                const sid = esc(student.student_id), fid = esc(student.tutor_faculty_id || "");
+                const matching = tutorOptions.filter(t => t.course_id === student.course_id && t.branch_id === student.branch_id);
+                const selected = student.assignment_count === 1 ? student.tutor_faculty_id : "";
+                const options = `<option value="">Select active Tutor</option>` + matching.map(t => `<option value="${esc(t.faculty_id)}" ${t.faculty_id === selected ? "selected" : ""}>${esc(t.username)}${t.designation ? ` · ${esc(t.designation)}` : ""}</option>`).join("");
+                let actions = `<span style="color:var(--text-muted)">No Tutor</span>`;
+                if (student.assignment_count <= 1 && matching.length) {
+                    actions = `<div class="assignment-actions">
+                        <button class="btn btn-primary btn-sm" type="button" onclick="saveAssignment('${sid}',${student.assignment_count === 1 ? "true" : "false"})">${student.assignment_count === 1 ? "Reassign" : "Assign"}</button>
+                        ${student.assignment_count === 1 ? `<button class="btn btn-danger btn-sm" type="button" onclick="removeAssignment('${sid}','${fid}')">Remove</button>` : ""}
+                    </div>`;
+                } else if (student.assignment_count > 1 && fid) {
+                    actions = `<button class="btn btn-danger btn-sm" type="button" onclick="removeAssignment('${sid}','${fid}')">Remove one relationship</button>`;
+                }
+                return `<tr><td>${esc(student.student_name)}</td><td>${esc(student.registration_no)}<br><small>${esc(student.enrollment_no)}</small></td><td>${esc(student.course_name)}</td><td>${esc(student.branch_name)} (${esc(student.branch_code)})</td><td>${student.assignment_count === 1 ? esc(student.tutor_name || "Assigned Tutor") : (student.assignment_count > 1 ? `Multiple (${student.assignment_count})` : "—")}</td><td><select class="form-control" id="tutor-${sid}" ${matching.length && student.assignment_count <= 1 ? "" : "disabled"}>${options}</select></td><td>${actions}</td></tr>`;
+            }).join("");
+        }
+        async function saveAssignment(studentId, reassign) {
+            const tutorFacultyId = document.getElementById(`tutor-${studentId}`).value;
+            if (!tutorFacultyId) { alert("Select an active Tutor authorized for this branch and course."); return; }
+            const response = await fetch(reassign ? `${assignmentApi}/${encodeURIComponent(studentId)}` : assignmentApi, {
+                method: reassign ? "PUT" : "POST", headers: {"Content-Type":"application/json"},
+                body: JSON.stringify({student_id: studentId, tutor_faculty_id: tutorFacultyId})
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) { alert(data.message || "Assignment was not saved."); return; }
+            loadAssignments();
+        }
+        async function removeAssignment(studentId, facultyId) {
+            if (!confirm("Remove this Tutor assignment?")) return;
+            const response = await fetch(`${assignmentApi}/${encodeURIComponent(studentId)}/${encodeURIComponent(facultyId)}`, {method:"DELETE"});
+            const data = await response.json();
+            if (!response.ok || !data.success) { alert(data.message || "Assignment was not removed."); return; }
+            loadAssignments();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!-- HIGHER AUTHORITY TOPBAR -->
+<header class="authority-topbar">
+    <div class="authority-topbar-left">
+        <button type="button" class="menu-toggle-btn" id="menuToggleBtn" title="Toggle Navigation">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+        <h1 class="authority-page-title">{{ page_title | default("Higher Authority Console") }}</h1>
+    </div>
+
+    <div class="authority-topbar-right">
+        <!-- Theme Switcher -->
+        <button type="button" class="theme-toggle-btn" id="themeToggleBtn" title="Toggle Light/Dark Theme">
+            <i class="fa-solid fa-moon" id="themeIcon"></i>
+        </button>
+
+        <!-- Notifications Bell -->
+        <a href="/authority/notifications" class="notif-icon-btn" title="Notifications">
+            <i class="fa-solid fa-bell"></i>
+            <span class="notif-badge" id="notifBadge" style="display: none;">0</span>
+        </a>
+
+        <!-- User Profile Avatar -->
+        <a href="/authority/profile" class="authority-user-badge" title="My Profile">
+            <div class="authority-avatar">
+                <i class="fa-solid fa-shield"></i>
+            </div>
+            <span style="font-size: 13px; font-weight: 600; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                {{ session.get('username', 'Authority') }}
+            </span>
+        </a>
+    </div>
+</header>

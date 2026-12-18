@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Placements Register | Higher Authority - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/authority/authority-common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+            }
+            .authority-sidebar, .authority-topbar, .controls-bar, .no-print {
+                display: none !important;
+            }
+            .authority-main {
+                margin-left: 0 !important;
+                width: 100% !important;
+                padding: 0 !important;
+            }
+            .authority-content {
+                padding: 0 !important;
+            }
+            .card {
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+            }
+            .print-header {
+                display: block !important;
+                text-align: center;
+                margin-bottom: 24px;
+                padding-bottom: 12px;
+                border-bottom: 2px solid #000000;
+            }
+            .print-footer {
+                display: block !important;
+                margin-top: 36px;
+                display: flex;
+                justify-content: space-between;
+            }
+            table.data-table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+            }
+            table.data-table th, table.data-table td {
+                border: 1px solid #cccccc !important;
+                padding: 6px 8px !important;
+                font-size: 10pt !important;
+                color: #000000 !important;
+            }
+            table.data-table th {
+                background-color: #f1f5f9 !important;
+            }
+            .badge {
+                border: 1px solid #888888 !important;
+                background: transparent !important;
+                color: #000000 !important;
+            }
+        }
+        .print-header, .print-footer {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    {% include "authority/components/sidebar.html" %}
+
+    <div class="authority-main">
+        {% set page_title = "Master Placements Register" %}
+        {% include "authority/components/topbar.html" %}
+
+        <main class="authority-content">
+            <!-- Print Header Banner (Only visible when printed/PDF) -->
+            <div class="print-header">
+                <h2 style="font-size: 18pt; margin: 0; font-weight: 800;">POORNIMA COLLEGE OF ENGINEERING</h2>
+                <h4 style="font-size: 13pt; margin: 4px 0; font-weight: 600;">Office of Higher Authority &bull; Training &amp; Placement Cell</h4>
+                <div style="font-size: 11pt; color: #444;">Official Institutional Placements Register (Academic Year 2025-2026)</div>
+            </div>
+
+            <!-- Controls bar -->
+            <div class="controls-bar no-print" style="flex-wrap: wrap; gap: 12px;">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass" style="color: var(--text-dim);"></i>
+                    <input type="text" id="searchInput" placeholder="Search by student name, roll no, company, role..." oninput="debounceSearch()">
+                </div>
+
+                <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <select class="filter-select" id="branchFilter" onchange="fetchPlacements()">
+                        <option value="ALL">All Branches</option>
+                        <option value="CS">Computer Science (CS)</option>
+                        <option value="AI&DS">AI &amp; Data Science (AI&amp;DS)</option>
+                        <option value="CS-R">Computer Science Regional (CS-R)</option>
+                        <option value="IT">Information Tech (IT)</option>
+                        <option value="CY">Cyber Security (CY)</option>
+                        <option value="AI">Artificial Intelligence (AI)</option>
+                        <option value="AI&ML">AI &amp; ML</option>
+                        <option value="ECE">ECE</option>
+                        <option value="EE">EE</option>
+                        <option value="CIV">Civil (CIV)</option>
+                        <option value="ME">Mechanical (ME)</option>
+                    </select>
+
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()">
+                        <i class="fa-solid fa-print"></i> Print Register
+                    </button>
+
+                    <a href="/api/authority/reports/placements/export" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-file-csv"></i> Download CSV
+                    </a>
+
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="fetchPlacements()">
+                        <i class="fa-solid fa-rotate"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Placements Master Card -->
+            <div class="card">
+                <div class="card-header no-print">
+                    <div class="card-title">
+                        <i class="fa-solid fa-certificate" style="color: var(--success);"></i>
+                        Institutional Confirmed Placements Roster
+                    </div>
+                    <span class="badge badge-approved" id="totalPlacementsBadge">Loading...</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Enrollment No</th>
+                                <th>Candidate Name</th>
+                                <th>Branch</th>
+                                <th>CGPA</th>
+                                <th>Corporate Recruiter</th>
+                                <th>Job Role</th>
+                                <th>Package (LPA)</th>
+                                <th>Route</th>
+                                <th>Status</th>
+                                <th style="text-align: right;">Confirmed Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="placementsTableBody">
+                            <tr><td colspan="10" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading placements register...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Print Footer (Visible in Print) -->
+            <div class="print-footer">
+                <div>
+                    <div><strong>Generated By:</strong> Higher Authority Office</div>
+                    <div><strong>Date &amp; Time:</strong> <span id="printDateSpan"></span></div>
+                </div>
+                <div style="text-align: right;">
+                    <div style="margin-top: 40px; border-top: 1px solid #000; padding-top: 4px; font-weight: 700;">
+                        Authorized Institutional Signatory
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/authority/authority-common.js') }}"></script>
+    <script>
+        let searchTimer = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            document.getElementById("printDateSpan").textContent = new Date().toLocaleString();
+            fetchPlacements();
+        });
+
+        function debounceSearch() {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => {
+                fetchPlacements();
+            }, 300);
+        }
+
+        async function fetchPlacements() {
+            const tbody = document.getElementById("placementsTableBody");
+            const search = document.getElementById("searchInput").value.trim();
+            const branch = document.getElementById("branchFilter").value;
+
+            try {
+                const query = new URLSearchParams({ search, branch });
+                const res = await fetch(`/api/authority/reports/placements?${query.toString()}`);
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || "Failed to load placements");
+
+                const list = data.placements || [];
+                document.getElementById("totalPlacementsBadge").textContent = `${list.length} Placed Candidates`;
+
+                if (!list.length) {
+                    tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 32px; color: var(--text-muted);"><i class="fa-solid fa-graduation-cap fa-2x" style="margin-bottom: 8px; display: block;"></i> No placement records found matching criteria.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = list.map(p => `
+                    <tr>
+                        <td><strong>${escapeHtml(p.enrollment_no)}</strong></td>
+                        <td>
+                            <div style="font-weight: 700; color: var(--text-main);">${escapeHtml(p.student_name)}</div>
+                        </td>
+                        <td><span class="badge badge-secondary">${escapeHtml(p.branch_code)}</span></td>
+                        <td>${p.cgpa ? p.cgpa.toFixed(2) : '-'}</td>
+                        <td><strong>${escapeHtml(p.company_name)}</strong></td>
+                        <td>${escapeHtml(p.job_role)}</td>
+                        <td><strong style="color: var(--success); font-size: 13.5px;">${p.package_lpa.toFixed(2)} LPA</strong></td>
+                        <td><span class="badge badge-info">${p.placement_type}</span></td>
+                        <td><span class="badge badge-approved">${p.placement_status}</span></td>
+                        <td style="text-align: right;"><span style="font-size: 12px; color: var(--text-muted);">${p.date_formatted}</span></td>
+                    </tr>
+                `).join("");
+
+            } catch (err) {
+                console.error(err);
+                tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 24px; color: var(--danger);">Failed to load placements register. Please refresh.</td></tr>`;
+                showToast("Failed to fetch placement records", "error");
+            }
+        }
+    </script>
+</body>
+</html>

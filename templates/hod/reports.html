@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Department Reports | HOD Portal - Poornima</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/hod/hod-common.css') }}">
+    <style>
+        @media print {
+            .hod-sidebar, .hod-topbar, .btn-no-print {
+                display: none !important;
+            }
+            .hod-main {
+                margin-left: 0 !important;
+                width: 100% !important;
+            }
+            .card-panel {
+                border: 1px solid #ccc !important;
+                box-shadow: none !important;
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="hod-sidebar">
+        {% include 'hod/components/sidebar.html' %}
+    </div>
+
+    <div class="hod-main">
+        {% set page_title = "Department Placement Performance Reports" %}
+        {% include 'hod/components/topbar.html' %}
+
+        <main class="hod-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;">
+                <div>
+                    <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Placement Performance &amp; Analytics Reports</h1>
+                    <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 2px;">Official departmental placement records, high-package achievers, and candidate intervention audits.</p>
+                </div>
+                <div class="btn-no-print" style="display: flex; gap: 10px;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()">
+                        <i class="fa-solid fa-print"></i> Print Official Report
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="loadReportData()">
+                        <i class="fa-solid fa-rotate"></i> Refresh
+                    </button>
+                </div>
+            </div>
+
+            <!-- Top Package Achievers Table -->
+            <div class="card-panel">
+                <div class="card-panel-header">
+                    <div class="card-panel-title">
+                        <i class="fa-solid fa-trophy" style="color: var(--warning);"></i> Highest Package Achievers (Department Honors)
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Student Name</th>
+                                <th>Enrollment No</th>
+                                <th>Branch</th>
+                                <th>Recruiting Company</th>
+                                <th>Job Role</th>
+                                <th>Offered Package</th>
+                                <th>Selection Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="topAchieversTableBody">
+                            <tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Loading top achievers...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Placement Intervention List: Eligible Unplaced Candidates -->
+            <div class="card-panel">
+                <div class="card-panel-header">
+                    <div class="card-panel-title">
+                        <i class="fa-solid fa-user-clock" style="color: var(--info);"></i> Candidate Placement Intervention List (Eligible &amp; Unplaced)
+                    </div>
+                </div>
+                <div class="card-panel-body" style="padding-bottom: 0;">
+                    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+                        Candidates maintaining minimum eligibility (CGPA &ge; 6.0 and zero active backlogs) who have not yet secured an offer. Recommended for remedial mock interviews and drive re-alignments.
+                    </p>
+                </div>
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Candidate Name</th>
+                                <th>Enrollment No</th>
+                                <th>Branch</th>
+                                <th>CGPA</th>
+                                <th>Email</th>
+                                <th>Phone</th>
+                            </tr>
+                        </thead>
+                        <tbody id="unplacedTableBody">
+                            <tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Loading candidates...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/hod/hod-common.js') }}"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            loadReportData();
+        });
+
+        async function loadReportData() {
+            try {
+                const res = await fetch("/api/hod/reports");
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || "Failed to load reports");
+
+                renderTopAchievers(data.top_placements || []);
+                renderUnplaced(data.unplaced_eligible || []);
+            } catch (err) {
+                console.error(err);
+                showToast("Failed to load departmental report", "danger");
+            }
+        }
+
+        function renderTopAchievers(list) {
+            const tbody = document.getElementById("topAchieversTableBody");
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--text-muted);">No placement selections recorded yet.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(item => `
+                <tr>
+                    <td><strong>${escapeHtml(item.student_name)}</strong></td>
+                    <td><span style="font-size: 12px; color: var(--text-muted);">${escapeHtml(item.enrollment_no)}</span></td>
+                    <td><span class="badge badge-secondary">${escapeHtml(item.branch_code)}</span></td>
+                    <td><strong>${escapeHtml(item.company_name)}</strong></td>
+                    <td>${escapeHtml(item.designation)}</td>
+                    <td><strong style="color: var(--success); font-size: 14px;">${item.package_lpa} LPA</strong></td>
+                    <td><span style="font-size: 12px; color: var(--text-muted);">${item.placed_date || '-'}</span></td>
+                </tr>
+            `).join("");
+        }
+
+        function renderUnplaced(list) {
+            const tbody = document.getElementById("unplacedTableBody");
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--text-muted);">All eligible students in your department are currently placed!</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(u => `
+                <tr>
+                    <td><strong>${escapeHtml(u.student_name)}</strong></td>
+                    <td><span style="font-size: 12px; color: var(--text-muted);">${escapeHtml(u.enrollment_no)}</span></td>
+                    <td><span class="badge badge-secondary">${escapeHtml(u.branch_code)}</span></td>
+                    <td><span class="badge badge-primary">${u.cgpa ? u.cgpa.toFixed(2) : '-'}</span></td>
+                    <td><span style="font-size: 12.5px; word-break: break-all;">${escapeHtml(u.email)}</span></td>
+                    <td><span style="font-size: 12.5px;">${escapeHtml(u.phone)}</span></td>
+                </tr>
+            `).join("");
+        }
+    </script>
+</body>
+</html>

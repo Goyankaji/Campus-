@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placement Drives | TPO Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tpo/tpo-common.css') }}">
+</head>
+<body>
+    <div class="tpo-layout">
+        {% include 'tpo/components/sidebar.html' %}
+
+        <main class="tpo-main">
+            {% include 'tpo/components/topbar.html' %}
+
+            <div class="tpo-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+                    <div>
+                        <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Placement Drives</h1>
+                        <p style="font-size: 13.5px; color: var(--text-muted);">Manage campus placement drives, criteria, and recruitment schedules.</p>
+                    </div>
+                    <a href="/tpo/drives/create" class="btn btn-primary">
+                        <i class="fa-solid fa-circle-plus"></i> Create Placement Drive
+                    </a>
+                </div>
+
+                <!-- Filter & Search Controls -->
+                <div class="controls-bar">
+                    <div class="search-input-group">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="driveSearch" placeholder="Search by drive name, role, company..." onkeyup="debounceDrivesSearch()">
+                    </div>
+
+                    <select id="filterStatus" class="form-select" style="min-width: 160px;" onchange="loadDrives()">
+                        <option value="ALL">All Statuses</option>
+                        <option value="OPEN">Open / Active</option>
+                        <option value="DRAFT">Draft</option>
+                        <option value="CLOSED">Closed</option>
+                        <option value="COMPLETED">Completed</option>
+                        <option value="CANCELLED">Cancelled</option>
+                    </select>
+                </div>
+
+                <!-- Drives Table Panel -->
+                <div class="card-panel">
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Drive &amp; Role</th>
+                                    <th>Company</th>
+                                    <th>Package</th>
+                                    <th>Min CGPA</th>
+                                    <th>Deadline</th>
+                                    <th>Drive Date</th>
+                                    <th>Applicants</th>
+                                    <th>Status</th>
+                                    <th style="text-align: right;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="drivesTableBody">
+                                <tr>
+                                    <td colspan="9" style="text-align: center; padding: 40px; color: var(--text-dim);">
+                                        <i class="fa-solid fa-spinner fa-spin"></i> Loading placement drives...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Status Change Modal -->
+    <div class="modal-overlay" id="statusModal">
+        <div class="modal-card" style="max-width: 440px;">
+            <div class="modal-header">
+                <div class="modal-title">Change Drive Status</div>
+                <div class="modal-close" onclick="closeStatusModal()">&times;</div>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="statusDriveId">
+                <div class="form-group">
+                    <label class="form-label">Select Status</label>
+                    <select id="modalDriveStatus" class="form-select" style="width: 100%;">
+                        <option value="OPEN">OPEN (Published to students)</option>
+                        <option value="DRAFT">DRAFT (Unpublished)</option>
+                        <option value="CLOSED">CLOSED (Deadline passed)</option>
+                        <option value="COMPLETED">COMPLETED</option>
+                        <option value="CANCELLED">CANCELLED</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeStatusModal()">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitStatusChange()">Update Status</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tpo/tpo-common.js') }}"></script>
+    <script>
+        let searchTimer = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadDrives();
+        });
+
+        function debounceDrivesSearch() {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => loadDrives(), 300);
+        }
+
+        async function loadDrives() {
+            const search = document.getElementById("driveSearch").value.trim();
+            const status = document.getElementById("filterStatus").value;
+
+            try {
+                const res = await fetch(`/api/tpo/drives?search=${encodeURIComponent(search)}&status=${encodeURIComponent(status)}`);
+                const data = await res.json();
+                if (!data.success) return;
+
+                renderDrives(data.drives || []);
+            } catch (e) {
+                console.error("Error loading drives:", e);
+            }
+        }
+
+        function renderDrives(drives) {
+            const tbody = document.getElementById("drivesTableBody");
+            if (!drives.length) {
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 40px; color: var(--text-dim);">No placement drives found matching criteria.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = drives.map(d => {
+                let badgeClass = "badge-info";
+                if (d.drive_status === 'OPEN') badgeClass = "badge-success";
+                else if (d.drive_status === 'CLOSED') badgeClass = "badge-danger";
+                else if (d.drive_status === 'DRAFT') badgeClass = "badge-warning";
+                else if (d.drive_status === 'COMPLETED') badgeClass = "badge-primary";
+
+                return `
+                    <tr>
+                        <td>
+                            <a href="/tpo/drives/${d.drive_id}" style="font-weight: 700; color: var(--primary); font-size: 14px;">
+                                ${escapeHtml(d.drive_name)}
+                            </a>
+                            <div style="font-size: 12px; color: var(--text-muted);">${escapeHtml(d.job_role)}</div>
+                        </td>
+                        <td>
+                            <div style="font-weight: 600;">${escapeHtml(d.company_name)}</div>
+                            <div style="font-size: 11.5px; color: var(--text-dim);">${escapeHtml(d.company_location || 'Pan-India')}</div>
+                        </td>
+                        <td><strong>${d.package_lpa ? d.package_lpa + ' LPA' : 'Not specified'}</strong></td>
+                        <td>${d.minimum_cgpa ? d.minimum_cgpa : 'None'}</td>
+                        <td>${d.deadline_formatted}</td>
+                        <td>${d.drive_date_formatted}</td>
+                        <td>
+                            <a href="/tpo/applications?drive_id=${d.drive_id}" style="color: var(--primary); font-weight: 700;">
+                                ${d.total_applicants} Applicants
+                            </a>
+                        </td>
+                        <td><span class="badge ${badgeClass}">${d.drive_status}</span></td>
+                        <td style="text-align: right;">
+                            <div style="display: flex; gap: 6px; justify-content: flex-end;">
+                                <a href="/tpo/drives/${d.drive_id}" class="btn btn-secondary btn-sm" title="View Details">
+                                    <i class="fa-solid fa-eye"></i>
+                                </a>
+                                <a href="/tpo/drives/${d.drive_id}/edit" class="btn btn-secondary btn-sm" title="Edit Drive">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </a>
+                                <button type="button" class="btn btn-outline btn-sm" onclick="openStatusModal('${d.drive_id}', '${d.drive_status}')" title="Change Status">
+                                    <i class="fa-solid fa-sliders"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        function openStatusModal(driveId, currentStatus) {
+            document.getElementById("statusDriveId").value = driveId;
+            document.getElementById("modalDriveStatus").value = currentStatus;
+            document.getElementById("statusModal").classList.add("show");
+        }
+
+        function closeStatusModal() {
+            document.getElementById("statusModal").classList.remove("show");
+        }
+
+        async function submitStatusChange() {
+            const driveId = document.getElementById("statusDriveId").value;
+            const status = document.getElementById("modalDriveStatus").value;
+
+            try {
+                const res = await fetch(`/api/tpo/drives/${driveId}/status`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ status: status })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message, "success");
+                    closeStatusModal();
+                    loadDrives();
+                } else {
+                    showToast(data.message || "Failed to update status", "danger");
+                }
+            } catch (e) {
+                showToast("Network error", "danger");
+            }
+        }
+    </script>
+</body>
+</html>

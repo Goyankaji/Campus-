@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings | Student Portal - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/student-common.css') }}">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <div class="student-layout">
+        {% include "student/components/sidebar.html" %}
+        <div class="student-main-content">
+            {% include "student/components/topbar.html" %}
+            <main class="student-page-body">
+
+<div style="margin-bottom: 24px;">
+    <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Account &amp; Portal Settings</h1>
+    <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 4px;">Manage system appearance, security credentials, and external portal preferences.</p>
+</div>
+
+<div style="max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px;">
+    <!-- Security Card -->
+    <div class="student-card">
+        <div class="student-card-header">
+            <div class="student-card-title">
+                <i class="fa-solid fa-shield-halved" style="color: var(--primary);"></i>
+                <span>Password &amp; Security</span>
+            </div>
+        </div>
+        <p style="font-size: 13.5px; color: var(--text-muted); line-height: 1.6;">
+            Regularly changing your password ensures your account and confidential placement applications remain secure.
+        </p>
+        <div style="margin-top: 16px;">
+            <a href="/change-password" class="btn-student btn-student-primary">
+                <i class="fa-solid fa-key"></i> Change Account Password
+            </a>
+        </div>
+    </div>
+
+    <!-- Appearance Card -->
+    <div class="student-card">
+        <div class="student-card-header">
+            <div class="student-card-title">
+                <i class="fa-solid fa-circle-half-stroke" style="color: var(--warning);"></i>
+                <span>Theme &amp; Visual Preferences</span>
+            </div>
+        </div>
+        <p style="font-size: 13.5px; color: var(--text-muted); line-height: 1.6;">
+            The portal is designed in dark mode by default for visual ergonomics. You can toggle between dark and light themes at any time.
+        </p>
+        <div style="margin-top: 16px; display: flex; gap: 12px;">
+            <button type="button" class="btn-student btn-student-outline" onclick="document.documentElement.classList.remove('light-mode'); localStorage.setItem('campus-admin-theme', 'dark'); window.showStudentToast('Dark mode activated', 'info');">
+                <i class="fa-solid fa-moon"></i> Dark Theme (Default)
+            </button>
+            <button type="button" class="btn-student btn-student-outline" onclick="document.documentElement.classList.add('light-mode'); localStorage.setItem('campus-admin-theme', 'light'); window.showStudentToast('Light mode activated', 'info');">
+                <i class="fa-solid fa-sun"></i> Light Theme
+            </button>
+        </div>
+    </div>
+
+    <!-- Moodle External LMS Integration -->
+    <div class="student-card">
+        <div class="student-card-header">
+            <div class="student-card-title">
+                <i class="fa-solid fa-graduation-cap" style="color: var(--success);"></i>
+                <span>Practice &amp; Learning Platform (Moodle)</span>
+            </div>
+        </div>
+        <p style="font-size: 13.5px; color: var(--text-muted); line-height: 1.6;">
+            Placement question banks and company mock tests are hosted externally on Moodle. Questions and quiz scores are managed through your Moodle credentials.
+        </p>
+        <div style="margin-top: 16px;">
+            <a href="/student/practice" class="btn-student btn-student-outline">
+                <i class="fa-solid fa-laptop-code"></i> Visit Practice Hub
+            </a>
+        </div>
+    </div>
+</div>
+
+            </main>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/student/student-common.js') }}"></script>
+    
+</body>
+</html>

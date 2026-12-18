@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Executive Dashboard | Higher Authority - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/authority/authority-common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    {% include "authority/components/sidebar.html" %}
+
+    <div class="authority-main">
+        {% set page_title = "Executive Dashboard" %}
+        {% include "authority/components/topbar.html" %}
+
+        <main class="authority-content">
+            <!-- Institutional KPI Cards -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-icon warning">
+                        <i class="fa-solid fa-hourglass-half"></i>
+                    </div>
+                    <div>
+                        <div class="kpi-val" id="kpiPendingAuth">-</div>
+                        <div class="kpi-label">Pending My Review</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon success">
+                        <i class="fa-solid fa-award"></i>
+                    </div>
+                    <div>
+                        <div class="kpi-val" id="kpiFinalApproved">-</div>
+                        <div class="kpi-label">Final Approved</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon primary">
+                        <i class="fa-solid fa-check-double"></i>
+                    </div>
+                    <div>
+                        <div class="kpi-val" id="kpiAuthApproved">-</div>
+                        <div class="kpi-label">My Sanctioned</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon danger">
+                        <i class="fa-solid fa-ban"></i>
+                    </div>
+                    <div>
+                        <div class="kpi-val" id="kpiRejected">-</div>
+                        <div class="kpi-label">Rejected Requests</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon info">
+                        <i class="fa-solid fa-folder-open"></i>
+                    </div>
+                    <div>
+                        <div class="kpi-val" id="kpiTotalRequests">-</div>
+                        <div class="kpi-label">Total Submissions</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Institutional Placement Snapshot Banner -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i class="fa-solid fa-building-columns" style="color: var(--primary);"></i>
+                        Campus Placement Overview &amp; Compensation Health
+                    </div>
+                    <span class="badge badge-info" id="activeDrivesCount">0 Active Drives</span>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px;">
+                    <div style="padding: 16px; background: var(--bg-base); border-radius: 10px;">
+                        <span style="font-size: 11.5px; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Total Placed Students</span>
+                        <h3 style="font-size: 22px; font-weight: 800; color: var(--text-main); margin-top: 4px;" id="statTotalPlaced">0</h3>
+                    </div>
+                    <div style="padding: 16px; background: var(--bg-base); border-radius: 10px;">
+                        <span style="font-size: 11.5px; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Average Package</span>
+                        <h3 style="font-size: 22px; font-weight: 800; color: var(--primary); margin-top: 4px;" id="statAvgPackage">0.0 LPA</h3>
+                    </div>
+                    <div style="padding: 16px; background: var(--bg-base); border-radius: 10px;">
+                        <span style="font-size: 11.5px; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Highest Package</span>
+                        <h3 style="font-size: 22px; font-weight: 800; color: var(--success); margin-top: 4px;" id="statMaxPackage">0.0 LPA</h3>
+                    </div>
+                    <div style="padding: 16px; background: var(--bg-base); border-radius: 10px;">
+                        <span style="font-size: 11.5px; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Corporate Partners</span>
+                        <h3 style="font-size: 22px; font-weight: 800; color: var(--text-main); margin-top: 4px;" id="statTotalCompanies">0</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Six Visual Analytics Charts (2x3 Grid) -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 20px; margin-bottom: 24px;">
+                <!-- Chart 1: Request Types -->
+                <div class="card" style="margin-bottom: 0;">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-chart-pie" style="color: var(--primary);"></i>
+                            Requests by Category
+                        </div>
+                    </div>
+                    <div style="position: relative; height: 240px; padding: 10px;">
+                        <canvas id="reqDistributionChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Approval Status -->
+                <div class="card" style="margin-bottom: 0;">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-circle-notch" style="color: var(--warning);"></i>
+                            Approval Status Lifecycle
+                        </div>
+                    </div>
+                    <div style="position: relative; height: 240px; padding: 10px;">
+                        <canvas id="reqStatusChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 3: Branch Selections -->
+                <div class="card" style="margin-bottom: 0;">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-chart-column" style="color: var(--info);"></i>
+                            Branch-Wise Placements
+                        </div>
+                    </div>
+                    <div style="position: relative; height: 240px; padding: 10px;">
+                        <canvas id="branchPlacementChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 4: Package Brackets -->
+                <div class="card" style="margin-bottom: 0;">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-money-bill-wave" style="color: var(--success);"></i>
+                            CTC Package Tiers
+                        </div>
+                    </div>
+                    <div style="position: relative; height: 240px; padding: 10px;">
+                        <canvas id="packageBracketChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 5: Top Hiring Partners -->
+                <div class="card" style="margin-bottom: 0;">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-briefcase" style="color: #8b5cf6;"></i>
+                            Top Hiring Corporate Partners
+                        </div>
+                    </div>
+                    <div style="position: relative; height: 240px; padding: 10px;">
+                        <canvas id="partnerHiringChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 6: Submission Trend -->
+                <div class="card" style="margin-bottom: 0;">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-chart-line" style="color: #ec4899;"></i>
+                            Submission Volume Trend
+                        </div>
+                    </div>
+                    <div style="position: relative; height: 240px; padding: 10px;">
+                        <canvas id="submissionTrendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Priority Action Required Queue -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i class="fa-solid fa-triangle-exclamation" style="color: var(--warning);"></i>
+                        Requests Awaiting Your Sanction (Prioritized)
+                    </div>
+                    <a href="/authority/requests?status=PENDING" class="btn btn-secondary btn-sm">View All Pending</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Branch</th>
+                                <th>Type</th>
+                                <th>Entity / Details</th>
+                                <th>HOD Stage 1</th>
+                                <th>Submitted At</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pendingQueueTableBody">
+                            <tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading requests...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Recent Placements & Recent Drives Grid -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px; margin-bottom: 24px;">
+                <!-- Recent Confirmed Placements -->
+                <div class="card" style="margin-bottom: 0;">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-award" style="color: var(--success);"></i>
+                            Recent Confirmed Placements
+                        </div>
+                        <a href="/authority/reports/placements" class="btn btn-secondary btn-sm">All Records</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Candidate</th>
+                                    <th>Branch</th>
+                                    <th>Company</th>
+                                    <th>Package</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentPlacementsTableBody">
+                                <tr><td colspan="5" style="text-align: center; padding: 20px; color: var(--text-muted);">Loading placements...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Recent Active Placement Drives -->
+                <div class="card" style="margin-bottom: 0;">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-bullhorn" style="color: var(--primary);"></i>
+                            Active Placement Drives
+                        </div>
+                        <a href="/authority/placement-drives" class="btn btn-secondary btn-sm">All Drives</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Drive Title</th>
+                                    <th>Company</th>
+                                    <th>CTC</th>
+                                    <th>Date</th>
+                                    <th style="text-align: right;">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentDrivesTableBody">
+                                <tr><td colspan="5" style="text-align: center; padding: 20px; color: var(--text-muted);">Loading drives...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Requests Activity -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i class="fa-solid fa-clock-rotate-left" style="color: var(--primary);"></i>
+                        Recent Request Submissions Activity
+                    </div>
+                    <a href="/authority/requests" class="btn btn-secondary btn-sm">Browse All</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Type</th>
+                                <th>Company / Venture</th>
+                                <th>HOD (1)</th>
+                                <th>Authority (2)</th>
+                                <th>TPO (3)</th>
+                                <th>Final Status</th>
+                                <th style="text-align: right;">Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentRequestsTableBody">
+                            <tr><td colspan="8" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading activity...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/authority/authority-common.js') }}"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            loadDashboardStats();
+        });
+
+        async function loadDashboardStats() {
+            try {
+                const res = await fetch("/api/authority/dashboard-stats");
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || "Failed to load");
+
+                const s = data.stats || {};
+                document.getElementById("kpiPendingAuth").textContent = s.pending_authority_reviews || 0;
+                document.getElementById("kpiFinalApproved").textContent = s.final_approved || 0;
+                document.getElementById("kpiAuthApproved").textContent = s.approved_by_authority || 0;
+                document.getElementById("kpiRejected").textContent = s.rejected_requests || 0;
+                document.getElementById("kpiTotalRequests").textContent = s.total_requests || 0;
+
+                const po = data.placement_overview || {};
+                document.getElementById("statTotalPlaced").textContent = po.placed_students || 0;
+                document.getElementById("statAvgPackage").textContent = (po.avg_package ? Number(po.avg_package).toFixed(2) : "0.0") + " LPA";
+                document.getElementById("statMaxPackage").textContent = (po.max_package ? Number(po.max_package).toFixed(2) : "0.0") + " LPA";
+                document.getElementById("statTotalCompanies").textContent = po.total_companies || 0;
+                document.getElementById("activeDrivesCount").textContent = (po.active_drives || 0) + " Held Drives";
+
+                const getStagePill = (status) => {
+                    const val = String(status || 'PENDING').toUpperCase();
+                    if (val === 'APPROVED' || val === 'FINAL_APPROVED') {
+                        return `<span class="badge badge-approved">${val === 'FINAL_APPROVED' ? 'FINAL APPROVED' : 'APPROVED'}</span>`;
+                    }
+                    if (val.includes('REJECTED')) {
+                        return `<span class="badge badge-rejected">${escapeHtml(val.replace(/_/g, ' '))}</span>`;
+                    }
+                    if (val === 'HOD_PENDING') return `<span class="badge badge-secondary">HOD STAGE</span>`;
+                    if (val === 'TPO_PENDING') return `<span class="badge badge-info">TPO STAGE</span>`;
+                    if (val === 'AUTHORITY_PENDING') return `<span class="badge badge-pending">AUTHORITY STAGE</span>`;
+                    return `<span class="badge badge-pending">${escapeHtml(val.replace(/_/g, ' '))}</span>`;
+                };
+
+                // 1. Pending Queue
+                const pendingTbody = document.getElementById("pendingQueueTableBody");
+                const pendingItems = data.pending_queue || [];
+                if (!pendingItems.length) {
+                    pendingTbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--text-muted);"><i class="fa-solid fa-check-circle" style="color: var(--success); margin-right: 6px;"></i> All Stage 2 requests reviewed! No items awaiting Higher Authority sanction.</td></tr>`;
+                } else {
+                    pendingTbody.innerHTML = pendingItems.map(r => {
+                        return `
+                            <tr>
+                                <td>
+                                    <div style="font-weight: 700;">${escapeHtml(r.student_name)}</div>
+                                    <div style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(r.enrollment_no)}</div>
+                                </td>
+                                <td><span class="badge badge-secondary">${escapeHtml(r.branch_code || 'B.Tech')}</span></td>
+                                <td><strong>${r.request_type.replace(/_/g, ' ')}</strong></td>
+                                <td>
+                                    <div>${escapeHtml(r.company_name || r.title || '-')}</div>
+                                    <div style="font-size: 11px; color: var(--text-muted);">${r.package_lpa ? r.package_lpa + ' LPA' : ''}</div>
+                                </td>
+                                <td>${getStagePill(r.hod_status)}</td>
+                                <td><span style="font-size: 12px; color: var(--text-muted);">${r.submitted_at_formatted || '-'}</span></td>
+                                <td style="text-align: right;">
+                                    <a href="/authority/requests/${r.request_id}" class="btn btn-primary btn-sm">
+                                        <i class="fa-solid fa-stamp"></i> Review
+                                    </a>
+                                </td>
+                            </tr>
+                        `;
+                    }).join("");
+                }
+
+                // 2. Recent Placements
+                const plcTbody = document.getElementById("recentPlacementsTableBody");
+                const plcs = data.recent_placements || [];
+                if (!plcs.length) {
+                    plcTbody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 20px; color: var(--text-muted);">No recent placements confirmed.</td></tr>`;
+                } else {
+                    plcTbody.innerHTML = plcs.map(p => `
+                        <tr>
+                            <td>
+                                <div style="font-weight: 700;">${escapeHtml(p.student_name)}</div>
+                                <div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(p.enrollment_no)}</div>
+                            </td>
+                            <td><span class="badge badge-secondary">${escapeHtml(p.branch_code)}</span></td>
+                            <td><strong>${escapeHtml(p.company_name)}</strong></td>
+                            <td><span style="font-weight: 700; color: var(--success);">${p.package_lpa.toFixed(2)} LPA</span></td>
+                            <td><span style="font-size: 11.5px; color: var(--text-muted);">${p.date_formatted}</span></td>
+                        </tr>
+                    `).join("");
+                }
+
+                // 3. Recent Drives
+                const drivesTbody = document.getElementById("recentDrivesTableBody");
+                const drives = data.recent_drives || [];
+                if (!drives.length) {
+                    drivesTbody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 20px; color: var(--text-muted);">No active drives currently running.</td></tr>`;
+                } else {
+                    drivesTbody.innerHTML = drives.map(d => `
+                        <tr>
+                            <td>
+                                <div style="font-weight: 700;">${escapeHtml(d.drive_name)}</div>
+                                <div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(d.job_role)}</div>
+                            </td>
+                            <td>${escapeHtml(d.company_name)}</td>
+                            <td><span style="font-weight: 700; color: var(--primary);">${escapeHtml(d.package_text || (d.package_lpa ? d.package_lpa.toFixed(2) + ' LPA' : 'TBD'))}</span></td>
+                            <td><span style="font-size: 11.5px; color: var(--text-muted);">${d.drive_date_formatted}</span></td>
+                            <td style="text-align: right;"><span class="badge badge-info">${d.status}</span></td>
+                        </tr>
+                    `).join("");
+                }
+
+                // 4. Recent Requests
+                const recentTbody = document.getElementById("recentRequestsTableBody");
+                const recentItems = data.recent_requests || [];
+                if (!recentItems.length) {
+                    recentTbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 24px; color: var(--text-muted);">No recent requests submitted.</td></tr>`;
+                } else {
+                    recentTbody.innerHTML = recentItems.map(r => {
+                        return `
+                            <tr>
+                                <td>
+                                    <div style="font-weight: 700;">${escapeHtml(r.student_name)}</div>
+                                    <div style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(r.enrollment_no)}</div>
+                                </td>
+                                <td><span class="badge badge-secondary">${r.request_type.replace(/_/g, ' ')}</span></td>
+                                <td>${escapeHtml(r.company_name || r.title || '-')}</td>
+                                <td>${getStagePill(r.hod_status)}</td>
+                                <td>${getStagePill(r.authority_status)}</td>
+                                <td>${getStagePill(r.tpo_status)}</td>
+                                <td>${getStagePill(r.final_status)}</td>
+                                <td style="text-align: right;">
+                                    <a href="/authority/requests/${r.request_id}" class="btn btn-secondary btn-sm">
+                                        View
+                                    </a>
+                                </td>
+                            </tr>
+                        `;
+                    }).join("");
+                }
+
+                // Render 6 Charts
+                if (data.charts) {
+                    renderCharts(data.charts);
+                }
+
+            } catch (err) {
+                console.error(err);
+                showToast("Failed to load dashboard metrics", "error");
+            }
+        }
+
+        let chartInstances = {};
+
+        function renderCharts(charts) {
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const textColor = isDark ? '#94a3b8' : '#64748b';
+            const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+
+            // Helper to reset canvas
+            const initCanvas = (id) => {
+                if (chartInstances[id]) chartInstances[id].destroy();
+                return document.getElementById(id);
+            };
+
+            // 1. Request Types
+            const c1 = initCanvas('reqDistributionChart');
+            if (c1 && charts.request_types) {
+                chartInstances['reqDistributionChart'] = new Chart(c1, {
+                    type: 'doughnut',
+                    data: {
+                        labels: charts.request_types.labels,
+                        datasets: [{
+                            data: charts.request_types.data,
+                            backgroundColor: ['#6366f1', '#0d9488', '#f59e0b', '#ec4899'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom', labels: { color: textColor, boxWidth: 10, font: { size: 10 } } }
+                        },
+                        cutout: '65%'
+                    }
+                });
+            }
+
+            // 2. Approval Status
+            const c2 = initCanvas('reqStatusChart');
+            if (c2 && charts.request_status) {
+                chartInstances['reqStatusChart'] = new Chart(c2, {
+                    type: 'doughnut',
+                    data: {
+                        labels: charts.request_status.labels,
+                        datasets: [{
+                            data: charts.request_status.data,
+                            backgroundColor: ['#f59e0b', '#10b981', '#ef4444'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom', labels: { color: textColor, boxWidth: 10, font: { size: 10 } } }
+                        },
+                        cutout: '65%'
+                    }
+                });
+            }
+
+            // 3. Branch Placements
+            const c3 = initCanvas('branchPlacementChart');
+            if (c3 && charts.branch_placements) {
+                chartInstances['branchPlacementChart'] = new Chart(c3, {
+                    type: 'bar',
+                    data: {
+                        labels: charts.branch_placements.labels,
+                        datasets: [{
+                            label: 'Placed Students',
+                            data: charts.branch_placements.counts,
+                            backgroundColor: '#0d9488',
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: textColor, font: { size: 10 } } },
+                            y: { grid: { color: gridColor }, ticks: { color: textColor, stepSize: 1, font: { size: 10 } }, beginAtZero: true }
+                        },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+
+            // 4. Package Brackets
+            const c4 = initCanvas('packageBracketChart');
+            if (c4 && charts.package_brackets) {
+                chartInstances['packageBracketChart'] = new Chart(c4, {
+                    type: 'bar',
+                    data: {
+                        labels: charts.package_brackets.labels,
+                        datasets: [{
+                            label: 'Students',
+                            data: charts.package_brackets.data,
+                            backgroundColor: '#6366f1',
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: textColor, font: { size: 10 } } },
+                            y: { grid: { color: gridColor }, ticks: { color: textColor, stepSize: 1, font: { size: 10 } }, beginAtZero: true }
+                        },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+
+            // 5. Partner Hiring
+            const c5 = initCanvas('partnerHiringChart');
+            if (c5 && charts.partner_hiring) {
+                chartInstances['partnerHiringChart'] = new Chart(c5, {
+                    type: 'bar',
+                    data: {
+                        labels: charts.partner_hiring.labels,
+                        datasets: [{
+                            label: 'Selections',
+                            data: charts.partner_hiring.counts,
+                            backgroundColor: '#8b5cf6',
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { grid: { color: gridColor }, ticks: { color: textColor, stepSize: 1, font: { size: 10 } }, beginAtZero: true },
+                            y: { grid: { display: false }, ticks: { color: textColor, font: { size: 10 } } }
+                        },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+
+            // 6. Submission Timeline Trend
+            const c6 = initCanvas('submissionTrendChart');
+            if (c6 && charts.submission_trend) {
+                chartInstances['submissionTrendChart'] = new Chart(c6, {
+                    type: 'line',
+                    data: {
+                        labels: charts.submission_trend.labels,
+                        datasets: [{
+                            label: 'Requests Submitted',
+                            data: charts.submission_trend.counts,
+                            borderColor: '#ec4899',
+                            backgroundColor: 'rgba(236, 72, 153, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: textColor, font: { size: 10 } } },
+                            y: { grid: { color: gridColor }, ticks: { color: textColor, stepSize: 5, font: { size: 10 } }, beginAtZero: true }
+                        },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>

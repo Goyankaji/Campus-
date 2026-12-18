@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Profile | Student Portal - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/student-common.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/profile.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <div class="student-layout">
+        {% include "student/components/sidebar.html" %}
+        <div class="student-main-content">
+            {% include "student/components/topbar.html" %}
+            <main class="student-page-body">
+
+<div style="margin-bottom: 20px;">
+    <a href="/student/profile" style="font-size: 13.5px; color: var(--primary); font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+        <i class="fa-solid fa-arrow-left"></i> Back to Profile
+    </a>
+</div>
+
+<div class="student-card" style="max-width: 700px; margin: 0 auto;">
+    <div class="student-card-header">
+        <div class="student-card-title">
+            <i class="fa-solid fa-user-pen" style="color: var(--primary);"></i>
+            <span>Edit Contact Information</span>
+        </div>
+    </div>
+
+    <form id="editProfileForm">
+        <div style="background: var(--bg-surface-elevated); padding: 14px 18px; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 20px;">
+            <div style="font-size: 12.5px; color: var(--text-dim); font-weight: 600;">Academic Identity (Read Only)</div>
+            <div style="font-size: 14px; font-weight: 700; color: var(--text-main); margin-top: 4px;">{{ student.first_name }} {{ student.last_name }} ({{ student.enrollment_no }})</div>
+            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Course: {{ student.course_name }} &bull; Branch: {{ student.branch_name }}</div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="inputMobile">Primary Contact Phone</label>
+            <input type="text" class="form-control" id="inputMobile" value="{{ student.phone or '' }}" placeholder="10-digit phone number" required>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="inputAltMobile">Parent Mobile Number</label>
+            <input type="text" class="form-control" id="inputAltMobile" value="{{ student.father_mobile or '' }}" placeholder="Parent contact number">
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="inputCurrentAddress">Residential Address</label>
+            <textarea class="form-control" id="inputCurrentAddress" rows="3" placeholder="City or hostel residential address">{{ student.address or '' }}</textarea>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px;">
+            <a href="/student/profile" class="btn-student btn-student-outline">Cancel</a>
+            <button type="submit" class="btn-student btn-student-primary">
+                <i class="fa-solid fa-floppy-disk"></i> Save Changes
+            </button>
+        </div>
+    </form>
+</div>
+
+            </main>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/student/student-common.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/student/profile.js') }}"></script>
+</body>
+</html>

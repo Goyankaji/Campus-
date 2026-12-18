@@ -1,0 +1,20 @@
+PCE PLACED STUDENTS IMPORT PATCH
+
+Changes:
+- Recognizes the source workbook sheet name: "Placed Student Details".
+- Excel Import UI now detects "Placed Student Details" as the Placed Students module.
+- Company labels like "Celebal Technologies (Phase-II) (7 LPA)" are normalized to company master "Celebal Technologies".
+- LPA package is saved to placements.package_lpa.
+- Existing student/company placement records are skipped by the existing importer safeguards.
+
+HOW TO APPLY:
+1. Extract this ZIP to a separate folder first.
+2. Back up your current project folder.
+3. Copy routes/admin.py and static/js/admin/excel_import.js from this ZIP into your current project, preserving the same folder paths.
+4. Restart Flask.
+5. Admin > Excel Import > choose PCE Placement.xlsx > Analyze Workbook.
+6. Confirm "Placed Students" is detected for "Placed Student Details".
+7. Import ONLY the Placed Students module first. Do not click Import All, because this workbook contains multiple unrelated sheets.
+8. Check the import summary. If there are errors, save/copy the messages before retrying.
+
+The importer matches registration numbers to existing students; it does not create student records in this module.

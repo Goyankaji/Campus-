@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placement Drive Reports | Higher Authority - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/authority/authority-common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    {% include "authority/components/sidebar.html" %}
+
+    <div class="authority-main">
+        {% set page_title = "Placement Drive Yield Reports" %}
+        {% include "authority/components/topbar.html" %}
+
+        <main class="authority-content">
+            <!-- Header Action Controls -->
+            <div class="controls-bar">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass" style="color: var(--text-dim);"></i>
+                    <input type="text" id="searchInput" placeholder="Search drive, company, or job role..." oninput="filterDrives()">
+                </div>
+
+                <div style="display: flex; gap: 12px; align-items: center;">
+                    <a href="/api/authority/reports/drives/export" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-file-csv"></i> Download CSV Report
+                    </a>
+
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="fetchDriveReports()">
+                        <i class="fa-solid fa-rotate"></i> Refresh
+                    </button>
+                </div>
+            </div>
+
+            <!-- Drive Reports Table Card -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i class="fa-solid fa-calendar-check" style="color: var(--primary);"></i>
+                        Campus Placement Drives &amp; Selection Ratios
+                    </div>
+                    <span class="badge badge-info" id="drivesBadgeCount">Loading...</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Drive Title</th>
+                                <th>Corporate Partner</th>
+                                <th>Designation / Role</th>
+                                <th>CTC (Package)</th>
+                                <th>Drive Date</th>
+                                <th>Status</th>
+                                <th>Applicants</th>
+                                <th>Shortlisted</th>
+                                <th>Placed</th>
+                                <th style="text-align: right;">Selection Yield</th>
+                            </tr>
+                        </thead>
+                        <tbody id="drivesReportTableBody">
+                            <tr><td colspan="10" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading drive reports...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/authority/authority-common.js') }}"></script>
+    <script>
+        let allDriveRecords = [];
+
+        document.addEventListener("DOMContentLoaded", () => {
+            fetchDriveReports();
+        });
+
+        async function fetchDriveReports() {
+            const tbody = document.getElementById("drivesReportTableBody");
+            try {
+                const res = await fetch("/api/authority/reports/drives");
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || "Failed to load drive reports");
+
+                allDriveRecords = data.drives || [];
+                document.getElementById("drivesBadgeCount").textContent = `${allDriveRecords.length} Drives Audited`;
+
+                renderDriveTable(allDriveRecords);
+            } catch (err) {
+                console.error(err);
+                tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 24px; color: var(--danger);">Failed to load drive report data.</td></tr>`;
+                showToast("Failed to fetch drive reports", "error");
+            }
+        }
+
+        function filterDrives() {
+            const query = (document.getElementById("searchInput").value || "").toLowerCase().trim();
+            const filtered = allDriveRecords.filter(d =>
+                d.drive_name.toLowerCase().includes(query) ||
+                d.company_name.toLowerCase().includes(query) ||
+                d.job_role.toLowerCase().includes(query)
+            );
+            renderDriveTable(filtered);
+        }
+
+        function renderDriveTable(drives) {
+            const tbody = document.getElementById("drivesReportTableBody");
+            if (!drives.length) {
+                tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 24px; color: var(--text-muted);">No drive records found.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = drives.map(d => `
+                <tr>
+                    <td>
+                        <a href="/authority/placement-drives/${d.drive_id}" style="font-weight: 700; color: var(--primary);">
+                            ${escapeHtml(d.drive_name)}
+                        </a>
+                    </td>
+                    <td><strong>${escapeHtml(d.company_name)}</strong></td>
+                    <td>${escapeHtml(d.job_role)}</td>
+                    <td><span style="font-weight: 700; color: var(--text-main);">${escapeHtml(d.package_text || (d.package_lpa ? d.package_lpa.toFixed(2) + ' LPA' : 'TBD'))}</span></td>
+                    <td><span style="font-size: 12px; color: var(--text-muted);">${d.drive_date_formatted}</span></td>
+                    <td><span class="badge badge-info">${d.drive_status}</span></td>
+                    <td>${d.total_applicants}</td>
+                    <td><span class="badge badge-secondary">${d.shortlisted_count}</span></td>
+                    <td><strong style="color: var(--success);">${d.placed_count}</strong></td>
+                    <td style="text-align: right;">
+                        <span class="badge ${d.selection_ratio > 0 ? 'badge-approved' : 'badge-secondary'}" style="font-weight: 700;">
+                            ${d.selection_ratio}%
+                        </span>
+                    </td>
+                </tr>
+            `).join("");
+        }
+    </script>
+</body>
+</html>

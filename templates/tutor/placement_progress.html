@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placement Progress | Tutor Portal - Poornima</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tutor/tutor-common.css') }}">
+    <style>
+        .funnel-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .funnel-stage {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 18px 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        .funnel-stage::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--primary);
+        }
+        .funnel-stage.f-eligible::after { background: var(--secondary); }
+        .funnel-stage.f-applied::after { background: var(--info); }
+        .funnel-stage.f-shortlisted::after { background: var(--warning); }
+        .funnel-stage.f-placed::after { background: var(--success); }
+        .funnel-stage-name {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .funnel-stage-val {
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--text-main);
+            margin: 6px 0;
+        }
+        .funnel-stage-pct {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="tutor-sidebar">
+        {% include 'tutor/components/sidebar.html' %}
+    </div>
+
+    <div class="tutor-main">
+        {% set page_title = "Mentee Placement Funnel & Progress Tracking" %}
+        {% include 'tutor/components/topbar.html' %}
+
+        <main class="tutor-content">
+            <div style="margin-bottom: 24px;">
+                <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Mentee Placement Pipeline Progress</h1>
+                <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 2px;">End-to-end recruitment funnel tracking for your assigned class cohort from eligibility to final selection offers.</p>
+            </div>
+
+            <!-- Monitoring Notice Banner -->
+            <div style="background: rgba(99, 102, 241, 0.08); border-left: 4px solid var(--primary); padding: 14px 18px; border-radius: var(--radius-md); font-size: 13px; margin-bottom: 24px; display: flex; align-items: flex-start; gap: 12px;">
+                <i class="fa-solid fa-filter-circle-dollar" style="color: var(--primary); font-size: 18px; margin-top: 2px;"></i>
+                <div style="line-height: 1.5;">
+                    <strong style="color: var(--text-main);">Funnel Progression Tracking:</strong>
+                    <span style="color: var(--text-muted);"> Monitor conversion rates at each recruitment stage. Tutors use these insights to encourage unplaced students to participate in ongoing open drives.</span>
+                </div>
+            </div>
+
+            <!-- 5-Stage Funnel Cards -->
+            <div class="funnel-container">
+                <div class="funnel-stage">
+                    <div class="funnel-stage-name">1. Assigned Cohort</div>
+                    <div class="funnel-stage-val" id="fnTotal">-</div>
+                    <div class="funnel-stage-pct">100% Total Mentees</div>
+                </div>
+
+                <div class="funnel-stage f-eligible">
+                    <div class="funnel-stage-name">2. Eligible Criteria</div>
+                    <div class="funnel-stage-val" id="fnEligible">-</div>
+                    <div class="funnel-stage-pct" id="fnEligiblePct">- % of batch</div>
+                </div>
+
+                <div class="funnel-stage f-applied">
+                    <div class="funnel-stage-name">3. Drive Applicants</div>
+                    <div class="funnel-stage-val" id="fnApplied">-</div>
+                    <div class="funnel-stage-pct" id="fnAppliedPct">- % participation</div>
+                </div>
+
+                <div class="funnel-stage f-shortlisted">
+                    <div class="funnel-stage-name">4. Shortlisted</div>
+                    <div class="funnel-stage-val" id="fnShortlisted">-</div>
+                    <div class="funnel-stage-pct" id="fnShortlistedPct">- % cleared rounds</div>
+                </div>
+
+                <div class="funnel-stage f-placed">
+                    <div class="funnel-stage-name">5. Placed / Selected</div>
+                    <div class="funnel-stage-val" id="fnPlaced">-</div>
+                    <div class="funnel-stage-pct" id="fnPlacedPct">- % batch placement</div>
+                </div>
+            </div>
+
+            <!-- Mentee Stage Roster Table -->
+            <div class="card-panel">
+                <div class="card-panel-header">
+                    <div class="card-panel-title">
+                        <i class="fa-solid fa-users" style="color: var(--primary);"></i> Mentee Pipeline Status Roster
+                    </div>
+                    <div style="display: flex; gap: 12px; align-items: center;">
+                        <input type="text" id="funnelSearch" class="form-control" placeholder="Search mentee..." style="width: 220px;" oninput="filterFunnelRoster()">
+                        <select id="stageFilter" class="form-control" style="width: 170px;" onchange="filterFunnelRoster()">
+                            <option value="ALL">All Stages</option>
+                            <option value="Placed">Placed</option>
+                            <option value="Shortlisted">Shortlisted</option>
+                            <option value="Applied">Applied</option>
+                            <option value="Not Applied">Not Applied</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Branch</th>
+                                <th>CGPA</th>
+                                <th>Backlogs</th>
+                                <th>Drives Applied</th>
+                                <th>Shortlisted</th>
+                                <th>Offers</th>
+                                <th>Current Stage</th>
+                                <th>Company / CTC</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="funnelRosterTbody">
+                            <tr><td colspan="10" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading pipeline roster...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tutor/tutor-common.js') }}"></script>
+    <script>
+        let fullFunnelRoster = [];
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadPlacementProgress();
+        });
+
+        async function loadPlacementProgress() {
+            try {
+                const res = await fetch("/api/tutor/placement-progress");
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || "Failed to load progress");
+
+                const f = data.funnel || {};
+                const total = f.total || 0;
+                document.getElementById("fnTotal").textContent = total;
+                document.getElementById("fnEligible").textContent = f.eligible || 0;
+                document.getElementById("fnApplied").textContent = f.applied || 0;
+                document.getElementById("fnShortlisted").textContent = f.shortlisted || 0;
+                document.getElementById("fnPlaced").textContent = f.placed || 0;
+
+                if (total > 0) {
+                    document.getElementById("fnEligiblePct").textContent = `${((f.eligible / total) * 100).toFixed(1)}% of batch`;
+                    document.getElementById("fnAppliedPct").textContent = `${((f.applied / total) * 100).toFixed(1)}% participation`;
+                    document.getElementById("fnShortlistedPct").textContent = `${((f.shortlisted / total) * 100).toFixed(1)}% cleared rounds`;
+                    document.getElementById("fnPlacedPct").textContent = `${((f.placed / total) * 100).toFixed(1)}% batch placement`;
+                }
+
+                fullFunnelRoster = data.roster || [];
+                renderFunnelRoster(fullFunnelRoster);
+
+            } catch (err) {
+                console.error(err);
+                showToast("Failed to load placement progress", "danger");
+            }
+        }
+
+        function filterFunnelRoster() {
+            const query = document.getElementById("funnelSearch").value.toLowerCase().trim();
+            const stage = document.getElementById("stageFilter").value;
+
+            const filtered = fullFunnelRoster.filter(r => {
+                const matchQuery = !query || r.student_name.toLowerCase().includes(query) || r.enrollment_no.toLowerCase().includes(query);
+                const matchStage = stage === "ALL" || r.stage === stage;
+                return matchQuery && matchStage;
+            });
+
+            renderFunnelRoster(filtered);
+        }
+
+        function renderFunnelRoster(list) {
+            const tbody = document.getElementById("funnelRosterTbody");
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 24px; color: var(--text-muted);">No students match your criteria.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(r => {
+                let badgeClass = "badge-secondary";
+                if (r.stage === 'Placed') badgeClass = "badge-approved";
+                else if (r.stage === 'Shortlisted') badgeClass = "badge-pending";
+                else if (r.stage === 'Applied') badgeClass = "badge-info";
+
+                return `
+                    <tr>
+                        <td>
+                            <div style="font-weight: 700;">${escapeHtml(r.student_name)}</div>
+                            <div style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(r.enrollment_no)}</div>
+                        </td>
+                        <td><span class="badge badge-secondary">${escapeHtml(r.branch_code || 'B.Tech')}</span></td>
+                        <td><strong>${r.cgpa !== null ? Number(r.cgpa).toFixed(2) : '-'}</strong></td>
+                        <td>
+                            ${r.backlogs > 0 
+                                ? `<span style="color: var(--danger); font-weight: 700;">${r.backlogs}</span>` 
+                                : `<span style="color: var(--success);"><i class="fa-solid fa-check"></i></span>`}
+                        </td>
+                        <td><span class="badge badge-secondary">${r.drives_applied}</span></td>
+                        <td><span class="badge badge-pending">${r.drives_shortlisted}</span></td>
+                        <td><strong>${r.offers_count}</strong></td>
+                        <td><span class="badge ${badgeClass}">${escapeHtml(r.stage)}</span></td>
+                        <td>
+                            ${r.placed_company && r.placed_company !== '-' 
+                                ? `<div><strong>${escapeHtml(r.placed_company)}</strong></div><span class="badge badge-approved" style="font-size: 11px;">${r.highest_package} LPA</span>` 
+                                : '<span style="color: var(--text-muted);">-</span>'}
+                        </td>
+                        <td>
+                            <a href="/tutor/students/${r.student_id}" class="btn btn-secondary btn-sm" title="View Student Profile">
+                                <i class="fa-solid fa-id-card"></i> Profile
+                            </a>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+    </script>
+</body>
+</html>

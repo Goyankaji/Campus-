@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Students Directory | TPO Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tpo/tpo-common.css') }}">
+</head>
+<body>
+    <div class="tpo-layout">
+        {% include 'tpo/components/sidebar.html' %}
+
+        <main class="tpo-main">
+            {% include 'tpo/components/topbar.html' %}
+
+            <div class="tpo-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+                    <div>
+                        <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Students Directory</h1>
+                        <p style="font-size: 13.5px; color: var(--text-muted);">Explore student placement profiles, academic metrics, and recruitment readiness.</p>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <a href="/tpo/students/eligible" class="btn btn-secondary">
+                            <i class="fa-solid fa-user-check"></i> Eligible Students by Drive
+                        </a>
+                        <a href="/api/tpo/export/students" class="btn btn-outline" download>
+                            <i class="fa-solid fa-download"></i> Export Directory (CSV)
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Controls -->
+                <div class="controls-bar">
+                    <div class="search-input-group">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="stuSearch" placeholder="Search by student name, enrollment no, email..." onkeyup="debounceSearch()">
+                    </div>
+
+                    <select id="stuPlacementFilter" class="form-select" onchange="loadStudents()">
+                        <option value="ALL">All Placement Statuses</option>
+                        <option value="PLACED">Placed</option>
+                        <option value="UNPLACED">Unplaced / Seeking</option>
+                    </select>
+
+                    <input type="number" step="0.5" min="0" max="10" id="stuMinCgpa" class="form-control" placeholder="Min CGPA" style="max-width: 120px;" onchange="loadStudents()">
+
+                    <button type="button" class="btn btn-secondary" onclick="resetFilters()">
+                        <i class="fa-solid fa-rotate-left"></i> Reset
+                    </button>
+                </div>
+
+                <!-- Table -->
+                <div class="card-panel">
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Branch / Course</th>
+                                    <th>CGPA</th>
+                                    <th>Backlogs</th>
+                                    <th>10th %</th>
+                                    <th>12th %</th>
+                                    <th>Placement Status</th>
+                                    <th style="text-align: right;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentsTableBody">
+                                <tr>
+                                    <td colspan="8" style="text-align: center; padding: 40px; color: var(--text-dim);">
+                                        <i class="fa-solid fa-spinner fa-spin"></i> Loading students...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Student Dossier Modal -->
+    <div class="modal-overlay" id="dossierModal">
+        <div class="modal-card" style="max-width: 650px;">
+            <div class="modal-header">
+                <div class="modal-title">Student Placement Dossier</div>
+                <div class="modal-close" onclick="closeDossierModal()">&times;</div>
+            </div>
+            <div class="modal-body" id="dossierModalBody">
+                <div style="text-align: center; padding: 30px; color: var(--text-dim);">
+                    <i class="fa-solid fa-spinner fa-spin"></i> Loading dossier...
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeDossierModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tpo/tpo-common.js') }}"></script>
+    <script>
+        let searchTimer = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadStudents();
+        });
+
+        function debounceSearch() {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => loadStudents(), 300);
+        }
+
+        function resetFilters() {
+            document.getElementById("stuSearch").value = "";
+            document.getElementById("stuPlacementFilter").value = "ALL";
+            document.getElementById("stuMinCgpa").value = "";
+            loadStudents();
+        }
+
+        async function loadStudents() {
+            const search = document.getElementById("stuSearch").value.trim();
+            const status = document.getElementById("stuPlacementFilter").value;
+            const minCgpa = document.getElementById("stuMinCgpa").value;
+
+            try {
+                const res = await fetch(`/api/tpo/students?placement_status=${encodeURIComponent(status)}&min_cgpa=${encodeURIComponent(minCgpa)}&search=${encodeURIComponent(search)}`);
+                const data = await res.json();
+                if (!data.success) return;
+
+                renderStudents(data.students || []);
+            } catch (err) {
+                console.error("Error loading students:", err);
+            }
+        }
+
+        function renderStudents(students) {
+            const tbody = document.getElementById("studentsTableBody");
+            if (!students.length) {
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 40px; color: var(--text-dim);">No students found matching selected filters.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = students.map(s => `
+                <tr>
+                    <td>
+                        <div style="font-weight: 700; color: var(--text-main);">${escapeHtml(s.student_name)}</div>
+                        <div style="font-size: 11.5px; color: var(--text-muted);">${s.enrollment_no}</div>
+                    </td>
+                    <td>
+                        <div><span class="badge badge-secondary">${s.branch_code || 'B.Tech'}</span></div>
+                        <div style="font-size: 11.5px; color: var(--text-dim); margin-top: 2px;">${escapeHtml(s.course_code || '')}</div>
+                    </td>
+                    <td><strong style="color: var(--primary);">${s.cgpa || 'N/A'}</strong></td>
+                    <td>${s.backlogs || 0}</td>
+                    <td>${s.tenth_percentage ? s.tenth_percentage + '%' : 'N/A'}</td>
+                    <td>${s.twelfth_percentage ? s.twelfth_percentage + '%' : 'N/A'}</td>
+                    <td>
+                        ${s.is_placed ? 
+                            `<span class="badge badge-success"><i class="fa-solid fa-check"></i> Placed (${s.highest_package} LPA)</span>` : 
+                            `<span class="badge badge-info">Seeking Placement</span>`
+                        }
+                    </td>
+                    <td style="text-align: right;">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="openDossier('${s.student_id}')">
+                            <i class="fa-solid fa-user-gear"></i> Dossier
+                        </button>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        async function openDossier(studentId) {
+            document.getElementById("dossierModal").classList.add("show");
+            const body = document.getElementById("dossierModalBody");
+            body.innerHTML = `<div style="text-align: center; padding: 30px; color: var(--text-dim);"><i class="fa-solid fa-spinner fa-spin"></i> Loading dossier...</div>`;
+
+            try {
+                const res = await fetch(`/api/tpo/students/${studentId}`);
+                const data = await res.json();
+                if (!data.success) {
+                    body.innerHTML = `<div style="color: var(--danger); padding: 20px;">Failed to load student details.</div>`;
+                    return;
+                }
+
+                const s = data.student;
+                const pl = data.placements || [];
+                const ap = data.applications || [];
+
+                body.innerHTML = `
+                    <div style="display: flex; gap: 16px; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 16px; margin-bottom: 16px;">
+                        <div class="tpo-profile-avatar" style="width: 48px; height: 48px; font-size: 18px;">${(s.student_name[0] || 'S').toUpperCase()}</div>
+                        <div>
+                            <h3 style="font-size: 17px; font-weight: 800; color: var(--text-main);">${escapeHtml(s.student_name)}</h3>
+                            <div style="font-size: 12px; color: var(--text-muted);">${s.enrollment_no} &bull; ${escapeHtml(s.branch_name || 'B.Tech')}</div>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 13px; margin-bottom: 16px;">
+                        <div><strong>Email:</strong> ${escapeHtml(s.email)}</div>
+                        <div><strong>Phone:</strong> ${escapeHtml(s.phone || 'N/A')}</div>
+                        <div><strong>CGPA:</strong> <span style="color: var(--primary); font-weight: 700;">${s.cgpa || 'N/A'}</span></div>
+                        <div><strong>Active Backlogs:</strong> ${s.backlogs || 0}</div>
+                        <div><strong>10th Score:</strong> ${s.tenth_percentage ? s.tenth_percentage + '%' : 'N/A'}</div>
+                        <div><strong>12th Score:</strong> ${s.twelfth_percentage ? s.twelfth_percentage + '%' : 'N/A'}</div>
+                    </div>
+
+                    <h4 style="font-size: 13.5px; font-weight: 700; margin: 16px 0 8px; color: var(--text-main);">Confirmed Placements (${pl.length})</h4>
+                    ${pl.length ? pl.map(p => `
+                        <div style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2); padding: 8px 12px; border-radius: 6px; margin-bottom: 6px; font-size: 12.5px; display: flex; justify-content: space-between;">
+                            <strong>${escapeHtml(p.company_name)}</strong>
+                            <span style="color: var(--success); font-weight: 700;">${p.package_lpa} LPA &bull; ${p.placement_status}</span>
+                        </div>
+                    `).join("") : `<div style="font-size: 12.5px; color: var(--text-dim);">No confirmed placements yet.</div>`}
+
+                    <h4 style="font-size: 13.5px; font-weight: 700; margin: 16px 0 8px; color: var(--text-main);">Applied Placement Drives (${ap.length})</h4>
+                    ${ap.length ? ap.map(a => `
+                        <div style="background: var(--bg-surface-elevated); border: 1px solid var(--border-color); padding: 8px 12px; border-radius: 6px; margin-bottom: 6px; font-size: 12.5px; display: flex; justify-content: space-between;">
+                            <span>${escapeHtml(a.company_name)} &bull; ${escapeHtml(a.drive_name)}</span>
+                            <span class="badge ${a.application_status === 'SHORTLISTED' ? 'badge-success' : 'badge-info'}">${a.application_status}</span>
+                        </div>
+                    `).join("") : `<div style="font-size: 12.5px; color: var(--text-dim);">No applications submitted.</div>`}
+                `;
+
+            } catch (err) {
+                body.innerHTML = `<div style="color: var(--danger); padding: 20px;">Network error loading dossier.</div>`;
+            }
+        }
+
+        function closeDossierModal() {
+            document.getElementById("dossierModal").classList.remove("show");
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>User Management | Campus</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/sidebar.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/topbar.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/user_management.css') }}">
+</head>
+
+<body>
+
+<div class="admin-layout">
+
+    {% include 'admin/components/sidebar.html' %}
+
+    <main class="main-content">
+
+        {% include 'admin/components/topbar.html' %}
+
+        <section class="users-page">
+
+            <!-- HEADER -->
+            <div class="users-header">
+
+                <div>
+                    <div class="users-breadcrumb">
+                        Admin / User Management
+                    </div>
+
+                    <h1>User Management</h1>
+
+                    <p>
+                        Manage campus users, roles and account status.
+                    </p>
+                </div>
+
+                <div class="users-actions">
+
+                    <button
+                        type="button"
+                        class="user-btn primary"
+                        id="addUserBtn">
+                        <span>+</span>
+                        Add User
+                    </button>
+
+                    <button
+                        type="button"
+                        class="user-btn secondary"
+                        id="refreshUsersBtn">
+                        <span>↻</span>
+                        Refresh
+                    </button>
+
+                    <button
+                        type="button"
+                        class="user-btn secondary"
+                        id="exportUsersBtn">
+                        <span>↓</span>
+                        Export
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <!-- STATS -->
+            <div class="user-stats">
+
+                <div class="user-stat-card">
+
+                    <div class="user-stat-icon total">
+                        ◈
+                    </div>
+
+                    <div>
+                        <span>Total Users</span>
+                        <strong id="totalUsers">0</strong>
+                    </div>
+
+                </div>
+
+
+                <div class="user-stat-card">
+
+                    <div class="user-stat-icon active">
+                        ✓
+                    </div>
+
+                    <div>
+                        <span>Active</span>
+                        <strong id="activeUsers">0</strong>
+                    </div>
+
+                </div>
+
+
+                <div class="user-stat-card">
+
+                    <div class="user-stat-icon pending">
+                        ◷
+                    </div>
+
+                    <div>
+                        <span>Pending</span>
+                        <strong id="pendingUsers">0</strong>
+                    </div>
+
+                </div>
+
+
+                <div class="user-stat-card">
+
+                    <div class="user-stat-icon blocked">
+                        !
+                    </div>
+
+                    <div>
+                        <span>Blocked</span>
+                        <strong id="blockedUsers">0</strong>
+                    </div>
+
+                </div>
+
+
+                <div class="user-stat-card">
+
+                    <div class="user-stat-icon inactive">
+                        ○
+                    </div>
+
+                    <div>
+                        <span>Inactive</span>
+                        <strong id="inactiveUsers">0</strong>
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- TABLE CARD -->
+            <div class="users-card">
+
+                <!-- TOOLBAR -->
+                <div class="users-toolbar">
+
+                    <div class="user-search">
+
+                        <span>⌕</span>
+
+                        <input
+                            type="text"
+                            id="userSearch"
+                            placeholder="Search username or email...">
+
+                    </div>
+
+
+                    <select
+                        id="roleFilter"
+                        class="user-filter">
+
+                        <option value="">
+                            All Roles
+                        </option>
+
+                    </select>
+
+
+                    <select
+                        id="statusFilter"
+                        class="user-filter">
+
+                        <option value="">
+                            All Status
+                        </option>
+
+                        <option value="PENDING">
+                            Pending
+                        </option>
+
+                        <option value="ACTIVE">
+                            Active
+                        </option>
+
+                        <option value="BLOCKED">
+                            Blocked
+                        </option>
+
+                        <option value="INACTIVE">
+                            Inactive
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- TABLE -->
+                <div class="users-table-wrapper">
+
+                    <table class="users-table">
+
+                        <thead>
+                        <tr>
+
+                            <th>User</th>
+                            <th>Email</th>
+                            <th>Campus</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Last Login</th>
+                            <th>Created</th>
+                            <th>Action</th>
+
+                        </tr>
+                        </thead>
+
+
+                        <tbody id="usersTableBody">
+
+                        <tr>
+                            <td
+                                colspan="8"
+                                class="users-loading">
+                                Loading users...
+                            </td>
+                        </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+
+                <!-- FOOTER -->
+                <div class="users-footer">
+
+                    <span id="usersResultCount">
+                        Showing 0 results
+                    </span>
+
+                    <div class="users-pagination">
+
+                        <button
+                            type="button"
+                            id="usersPrevPage"
+                            class="user-page-btn">
+                            ‹
+                        </button>
+
+                        <span id="usersPageInfo">
+                            Page 1 of 1
+                        </span>
+
+                        <button
+                            type="button"
+                            id="usersNextPage"
+                            class="user-page-btn">
+                            ›
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<!-- =====================================================
+     USER DETAILS DRAWER OVERLAY
+===================================================== -->
+
+<div
+    id="userDrawerOverlay"
+    class="user-drawer-overlay">
+</div>
+
+
+<!-- =====================================================
+     USER DETAILS DRAWER
+===================================================== -->
+
+<aside
+    id="userDrawer"
+    class="user-drawer">
+
+    <div class="user-drawer-header">
+
+        <div>
+            <small>USER DETAILS</small>
+
+            <h2 id="drawerUsername">
+                User
+            </h2>
+        </div>
+
+        <button
+            type="button"
+            id="closeUserDrawer"
+            class="user-close">
+            ×
+        </button>
+
+    </div>
+
+
+    <div class="user-drawer-body">
+
+        <!-- PROFILE -->
+        <div class="user-profile-box">
+
+            <div
+                class="user-avatar"
+                id="drawerAvatar">
+                U
+            </div>
+
+            <div>
+
+                <strong id="drawerProfileName">
+                    —
+                </strong>
+
+                <span id="drawerProfileEmail">
+                    —
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <!-- ACCOUNT -->
+        <div class="user-detail-section">
+
+            <h3>
+                Account Information
+            </h3>
+
+            <div class="user-detail-grid">
+
+                <div>
+                    <label>Username</label>
+                    <strong id="detailUsername">—</strong>
+                </div>
+
+                <div>
+                    <label>Email</label>
+                    <strong id="detailEmail">—</strong>
+                </div>
+
+                <div>
+                    <label>Role</label>
+                    <strong id="detailRole">—</strong>
+                </div>
+
+                <div>
+                    <label>Campus</label>
+                    <strong id="detailCampus">—</strong>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- STATUS -->
+        <div class="user-detail-section">
+
+            <h3>
+                Account Status
+            </h3>
+
+            <div class="drawer-status-row">
+
+                <span
+                    id="detailStatus"
+                    class="user-status active">
+                    ACTIVE
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <!-- ACTIVITY -->
+        <div class="user-detail-section">
+
+            <h3>
+                Activity
+            </h3>
+
+            <div class="user-detail-grid">
+
+                <div>
+                    <label>Last Login</label>
+                    <strong id="detailLastLogin">—</strong>
+                </div>
+
+                <div>
+                    <label>Created</label>
+                    <strong id="detailCreated">—</strong>
+                </div>
+
+                <div>
+                    <label>Password Change</label>
+                    <strong id="detailPasswordChange">—</strong>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- ADMIN CONTROLS -->
+        <div class="user-detail-section">
+
+            <h3>
+                Admin Controls
+            </h3>
+
+
+            <!-- ROLE -->
+            <div class="user-control-group">
+
+                <label>
+                    Change Role
+                </label>
+
+                <select
+                    id="drawerRoleSelect"
+                    class="drawer-select">
+                </select>
+
+                <button
+                    type="button"
+                    id="saveRoleBtn"
+                    class="drawer-control-btn">
+                    Save Role
+                </button>
+
+            </div>
+
+
+            <!-- STATUS -->
+            <div class="user-control-group">
+
+                <label>
+                    Account Status
+                </label>
+
+                <select
+                    id="drawerStatusSelect"
+                    class="drawer-select">
+
+                    <option value="PENDING">
+                        Pending
+                    </option>
+
+                    <option value="ACTIVE">
+                        Active
+                    </option>
+
+                    <option value="BLOCKED">
+                        Blocked
+                    </option>
+
+                    <option value="INACTIVE">
+                        Inactive
+                    </option>
+
+                </select>
+
+                <button
+                    type="button"
+                    id="saveStatusBtn"
+                    class="drawer-control-btn">
+                    Update Status
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <div class="user-admin-note">
+
+            <strong>
+                Admin Control
+            </strong>
+
+            <p>
+                Role and account status changes affect
+                the user's access to the Campus portal.
+            </p>
+
+        </div>
+
+    </div>
+
+</aside>
+
+
+<!-- =====================================================
+     ADD USER MODAL
+===================================================== -->
+
+<div
+    id="addUserOverlay"
+    class="add-user-overlay">
+
+    <div class="add-user-modal">
+
+        <div class="add-user-header">
+
+            <div>
+                <small>USER MANAGEMENT</small>
+
+                <h2>
+                    Add New User
+                </h2>
+            </div>
+
+            <button
+                type="button"
+                id="closeAddUser"
+                class="user-close">
+                ×
+            </button>
+
+        </div>
+
+
+        <form id="addUserForm">
+
+            <div class="add-user-body">
+
+                <div class="form-row">
+
+                    <div class="form-group">
+
+                        <label>
+                            Username
+                        </label>
+
+                        <input
+                            type="text"
+                            id="newUsername"
+                            maxlength="100"
+                            required
+                            autocomplete="off"
+                            placeholder="Enter username">
+
+                    </div>
+
+
+                    <div class="form-group">
+
+                        <label>
+                            Email
+                        </label>
+
+                        <input
+                            type="email"
+                            id="newEmail"
+                            maxlength="150"
+                            required
+                            autocomplete="off"
+                            placeholder="Enter email">
+
+                    </div>
+
+                </div>
+
+
+                <div class="form-row">
+
+                    <div class="form-group">
+
+                        <label>
+                            Campus
+                        </label>
+
+                        <select
+                            id="newCampus"
+                            required>
+
+                            <option value="">
+                                Select Campus
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                    <div class="form-group">
+
+                        <label>
+                            Role
+                        </label>
+
+                        <select
+                            id="newRole"
+                            required>
+
+                            <option value="">
+                                Select Role
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+
+                <!-- PHASE 1: CONDITIONAL SCOPE -->
+                <div id="academicScopeFields" class="scope-fields" hidden>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Position *</label>
+                            <select id="newPosition">
+                                <option value="">Select Position</option>
+                                <option value="Head of Department">Head of Department</option>
+                                <option value="Tutor / Class Mentor">Tutor / Class Mentor</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Degree / Program *</label>
+                            <select id="newCourse">
+                                <option value="">Select Degree / Program</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Department *</label>
+                            <select id="newDepartment">
+                                <option value="">Select Department</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Branch *</label>
+                            <select id="newBranch">
+                                <option value="">Select Branch</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Employee Code</label>
+                        <input type="text" id="newEmployeeCode" maxlength="50"
+                               placeholder="Employee / Faculty code">
+                    </div>
+                </div>
+
+                <div id="authorityScopeFields" class="scope-fields" hidden>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Position *</label>
+                            <select id="newAuthorityPosition">
+                                <option value="">Select Position</option>
+                                <option value="Principal">Principal</option>
+                                <option value="Vice Principal">Vice Principal</option>
+                                <option value="Proctor">Proctor</option>
+                                <option value="Registrar">Registrar</option>
+                                <option value="Director">Director — All Campuses</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Employee Code</label>
+                            <input type="text" id="newAuthorityEmployeeCode" maxlength="50"
+                                   placeholder="Employee / authority code">
+                        </div>
+                    </div>
+
+                    <p class="scope-help">
+                        Director receives global access to every campus. Other higher authorities
+                        remain restricted to the selected campus.
+                    </p>
+                </div>
+
+                <div class="form-row">
+
+                    <div class="form-group">
+
+                        <label>
+                            Password
+                        </label>
+
+                        <input
+                            type="password"
+                            id="newPassword"
+                            minlength="8"
+                            required
+                            autocomplete="new-password"
+                            placeholder="Minimum 8 characters">
+
+                    </div>
+
+
+                    <div class="form-group">
+
+                        <label>
+                            Confirm Password
+                        </label>
+
+                        <input
+                            type="password"
+                            id="confirmPassword"
+                            minlength="8"
+                            required
+                            autocomplete="new-password"
+                            placeholder="Confirm password">
+
+                    </div>
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label>
+                        Account Status
+                    </label>
+
+                    <select
+                        id="newAccountStatus">
+
+                        <option value="ACTIVE">
+                            Active
+                        </option>
+
+                        <option value="PENDING">
+                            Pending
+                        </option>
+
+                        <option value="INACTIVE">
+                            Inactive
+                        </option>
+
+                        <option value="BLOCKED">
+                            Blocked
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <label class="password-checkbox">
+
+                    <input
+                        type="checkbox"
+                        id="newMustChangePassword"
+                        checked>
+
+                    <span>
+                        User must change password on first login
+                    </span>
+
+                </label>
+
+
+                <div
+                    id="addUserError"
+                    class="add-user-error">
+                </div>
+
+            </div>
+
+
+            <div class="add-user-footer">
+
+                <button
+                    type="button"
+                    id="cancelAddUser"
+                    class="user-btn secondary">
+                    Cancel
+                </button>
+
+                <button
+                    type="submit"
+                    id="createUserBtn"
+                    class="user-btn primary">
+                    Create User
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+<script src="{{ url_for('static', filename='js/admin/sidebar.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/topbar.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin/user_management.js') }}"></script>
+
+</body>
+</html>

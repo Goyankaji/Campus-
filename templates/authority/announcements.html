@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Institutional Announcements | Higher Authority - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/authority/authority-common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    {% include "authority/components/sidebar.html" %}
+
+    <div class="authority-main">
+        {% set page_title = "Institutional Directives & Circulars" %}
+        {% include "authority/components/topbar.html" %}
+
+        <main class="authority-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+                <div>
+                    <h2 style="font-size: 20px; font-weight: 800; color: var(--text-main);">Institutional &amp; Placement Directives</h2>
+                    <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Executive directives, campus recruitment circulars, and institutional notifications.</p>
+                </div>
+                <button type="button" class="btn btn-primary" onclick="openNewAnnouncementModal()">
+                    <i class="fa-solid fa-bullhorn"></i> New Directive
+                </button>
+            </div>
+
+            <!-- Announcements Feed -->
+            <div id="announcementsFeed" style="display: flex; flex-direction: column; gap: 16px;">
+                <div style="text-align: center; padding: 40px; color: var(--text-muted);">
+                    <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+                    <div style="margin-top: 8px;">Loading directives...</div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Create Announcement Modal -->
+    <div class="modal-overlay" id="annModal">
+        <div class="modal-content" style="max-width: 520px;">
+            <div class="modal-header">
+                <h3 style="font-size: 16px; font-weight: 700; color: var(--text-main);">Publish Executive Directive</h3>
+                <button type="button" onclick="closeAnnModal()" style="background: none; border: none; font-size: 18px; color: var(--text-muted); cursor: pointer;">&times;</button>
+            </div>
+            <form onsubmit="handlePublishAnnouncement(event)">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Directive Title *</label>
+                        <input type="text" id="annTitle" class="form-control" style="width: 100%;" placeholder="e.g. Executive Directive on Final Year Internships & Placements" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Directive Details / Description *</label>
+                        <textarea id="annDescription" rows="5" class="form-control" style="width: 100%;" placeholder="Provide full directive instructions, academic batch scope, and guidelines..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer" style="padding: 16px 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="closeAnnModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="btnPublishAnn">
+                        <i class="fa-solid fa-paper-plane"></i> Broadcast Directive
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/authority/authority-common.js') }}"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            loadAnnouncements();
+        });
+
+        async function loadAnnouncements() {
+            try {
+                const res = await fetch("/api/authority/announcements");
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || "Failed to load");
+
+                renderAnnouncements(data.announcements || []);
+            } catch (e) {
+                console.error("Error loading announcements:", e);
+                document.getElementById("announcementsFeed").innerHTML = `<div class="card" style="text-align: center; padding: 30px; color: var(--danger);">Failed to load announcements feed.</div>`;
+            }
+        }
+
+        function renderAnnouncements(list) {
+            const feed = document.getElementById("announcementsFeed");
+            if (!list.length) {
+                feed.innerHTML = `<div class="card" style="text-align: center; padding: 40px; color: var(--text-muted);"><i class="fa-solid fa-bullhorn fa-2x" style="margin-bottom: 8px; display: block;"></i> No institutional directives published yet. Click "New Directive" to broadcast.</div>`;
+                return;
+            }
+
+            feed.innerHTML = list.map(a => `
+                <div class="card" style="margin-bottom: 0;">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">
+                                <i class="fa-solid fa-bullhorn" style="color: var(--primary);"></i> ${escapeHtml(a.title)}
+                            </div>
+                            <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
+                                Published by <strong>${escapeHtml(a.author_name || 'Higher Authority Office')}</strong> &bull; ${a.created_at_formatted || ''}
+                            </div>
+                        </div>
+                        <span class="badge badge-approved">OFFICIAL DIRECTIVE</span>
+                    </div>
+                    <div style="font-size: 13.5px; line-height: 1.6; color: var(--text-main); white-space: pre-wrap; margin-top: 10px;">
+                        ${escapeHtml(a.description)}
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function openNewAnnouncementModal() {
+            document.getElementById("annTitle").value = "";
+            document.getElementById("annDescription").value = "";
+            document.getElementById("annModal").style.display = "flex";
+        }
+
+        function closeAnnModal() {
+            document.getElementById("annModal").style.display = "none";
+        }
+
+        async function handlePublishAnnouncement(e) {
+            e.preventDefault();
+            const title = document.getElementById("annTitle").value.trim();
+            const description = document.getElementById("annDescription").value.trim();
+            const btn = document.getElementById("btnPublishAnn");
+
+            if (!title || !description) return;
+
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Broadcasting...`;
+
+            try {
+                const res = await fetch("/api/authority/announcements", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ title, description })
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || "Failed to publish");
+
+                showToast("Directive published successfully!", "success");
+                closeAnnModal();
+                loadAnnouncements();
+            } catch (err) {
+                console.error(err);
+                showToast(err.message || "Publishing failed", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Broadcast Directive`;
+            }
+        }
+    </script>
+</body>
+</html>

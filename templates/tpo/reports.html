@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placement Reports &amp; Analytics | TPO Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tpo/tpo-common.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="tpo-layout">
+        {% include 'tpo/components/sidebar.html' %}
+
+        <main class="tpo-main">
+            {% include 'tpo/components/topbar.html' %}
+
+            <div class="tpo-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+                    <div>
+                        <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Reports &amp; Analytics</h1>
+                        <p style="font-size: 13.5px; color: var(--text-muted);">Comprehensive recruitment statistics, branch breakdowns, company portfolios, and data exports.</p>
+                    </div>
+                </div>
+
+                <!-- Tabs Navigation -->
+                <div class="tabs-nav">
+                    <button type="button" class="tab-btn active" onclick="switchReportTab('stats')">Placement Statistics</button>
+                    <button type="button" class="tab-btn" onclick="switchReportTab('branch')">Branch Report</button>
+                    <button type="button" class="tab-btn" onclick="switchReportTab('company')">Company Report</button>
+                    <button type="button" class="tab-btn" onclick="switchReportTab('drive')">Drive Report</button>
+                    <button type="button" class="tab-btn" onclick="switchReportTab('export')">Export Center</button>
+                </div>
+
+                <!-- 1. Stats Tab -->
+                <div id="tabContent_stats">
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-icon blue"><i class="fa-solid fa-users"></i></div>
+                            <div>
+                                <div class="kpi-val" id="repTotalStudents">0</div>
+                                <div class="kpi-label">Total Students</div>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon cyan"><i class="fa-solid fa-user-check"></i></div>
+                            <div>
+                                <div class="kpi-val" id="repEligible">0</div>
+                                <div class="kpi-label">Eligible Students</div>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon yellow"><i class="fa-solid fa-file-lines"></i></div>
+                            <div>
+                                <div class="kpi-val" id="repApplied">0</div>
+                                <div class="kpi-label">Applied Students</div>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon purple"><i class="fa-solid fa-filter"></i></div>
+                            <div>
+                                <div class="kpi-val" id="repShortlisted">0</div>
+                                <div class="kpi-label">Shortlisted</div>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon green"><i class="fa-solid fa-award"></i></div>
+                            <div>
+                                <div class="kpi-val" id="repPlaced">0</div>
+                                <div class="kpi-label">Placed Students</div>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon blue"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+                            <div>
+                                <div class="kpi-val" id="repAvgPkg">-- LPA</div>
+                                <div class="kpi-label">Average CTC</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Branch Report Tab -->
+                <div id="tabContent_branch" style="display: none;">
+                    <div class="card-panel">
+                        <div class="card-panel-header">
+                            <div class="card-panel-title">
+                                <i class="fa-solid fa-chart-column" style="color: var(--primary);"></i> Branch-wise Placement Analysis
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Branch</th>
+                                        <th>Total Students</th>
+                                        <th>Eligible</th>
+                                        <th>Applied</th>
+                                        <th>Shortlisted</th>
+                                        <th>Placed</th>
+                                        <th>Placement %</th>
+                                        <th>Avg CTC (LPA)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="branchReportBody">
+                                    <tr>
+                                        <td colspan="8" style="text-align: center; padding: 30px; color: var(--text-dim);">
+                                            Loading branch report...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Company Report Tab -->
+                <div id="tabContent_company" style="display: none;">
+                    <div class="card-panel">
+                        <div class="card-panel-header">
+                            <div class="card-panel-title">
+                                <i class="fa-solid fa-building" style="color: var(--secondary);"></i> Recruiter Portfolio &amp; Hiring Volume
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Company</th>
+                                        <th>Industry</th>
+                                        <th>Drives Conducted</th>
+                                        <th>Applications</th>
+                                        <th>Shortlisted</th>
+                                        <th>Placed</th>
+                                        <th>Avg Package (LPA)</th>
+                                        <th>Max Package (LPA)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="companyReportBody">
+                                    <tr>
+                                        <td colspan="8" style="text-align: center; padding: 30px; color: var(--text-dim);">
+                                            Loading company report...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Drive Report Tab -->
+                <div id="tabContent_drive" style="display: none;">
+                    <div class="card-panel">
+                        <div class="card-panel-header">
+                            <div class="card-panel-title">
+                                <i class="fa-solid fa-briefcase" style="color: var(--info);"></i> Drive Performance Summary
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Drive Name</th>
+                                        <th>Company</th>
+                                        <th>Job Role</th>
+                                        <th>Package</th>
+                                        <th>Applications</th>
+                                        <th>Shortlisted</th>
+                                        <th>Rejected</th>
+                                        <th>Placed</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="driveReportBody">
+                                    <tr>
+                                        <td colspan="9" style="text-align: center; padding: 30px; color: var(--text-dim);">
+                                            Loading drive report...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. Export Center Tab -->
+                <div id="tabContent_export" style="display: none;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+                        <div class="card-panel">
+                            <div class="card-panel-body" style="text-align: center; padding: 32px 20px;">
+                                <div style="font-size: 36px; color: var(--primary); margin-bottom: 12px;"><i class="fa-solid fa-user-graduate"></i></div>
+                                <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 6px;">Students Directory</h3>
+                                <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 20px;">Full student roster with CGPA, backlogs, branch, and contact details.</p>
+                                <a href="/api/tpo/export/students" class="btn btn-primary" download>
+                                    <i class="fa-solid fa-download"></i> Download CSV
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="card-panel">
+                            <div class="card-panel-body" style="text-align: center; padding: 32px 20px;">
+                                <div style="font-size: 36px; color: var(--success); margin-bottom: 12px;"><i class="fa-solid fa-award"></i></div>
+                                <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 6px;">Placed Students</h3>
+                                <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 20px;">Roster of all confirmed placements, CTC packages, and joining dates.</p>
+                                <a href="/api/tpo/export/placed" class="btn btn-success" download>
+                                    <i class="fa-solid fa-download"></i> Download CSV
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="card-panel">
+                            <div class="card-panel-body" style="text-align: center; padding: 32px 20px;">
+                                <div style="font-size: 36px; color: var(--secondary); margin-bottom: 12px;"><i class="fa-solid fa-file-signature"></i></div>
+                                <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 6px;">Applications Ledger</h3>
+                                <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 20px;">All submitted applications across drives with status and dates.</p>
+                                <a href="/api/tpo/export/applications" class="btn btn-secondary" download>
+                                    <i class="fa-solid fa-download"></i> Download CSV
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="card-panel">
+                            <div class="card-panel-body" style="text-align: center; padding: 32px 20px;">
+                                <div style="font-size: 36px; color: var(--info); margin-bottom: 12px;"><i class="fa-solid fa-briefcase"></i></div>
+                                <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 6px;">Placement Drives</h3>
+                                <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 20px;">Complete history of placement drives, companies, and criteria.</p>
+                                <a href="/api/tpo/export/drives" class="btn btn-outline" download>
+                                    <i class="fa-solid fa-download"></i> Download CSV
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tpo/tpo-common.js') }}"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const params = new URLSearchParams(window.location.search);
+            const tabParam = params.get("tab") || "stats";
+            switchReportTab(tabParam);
+            loadStats();
+        });
+
+        function switchReportTab(tabKey) {
+            document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+            ["stats", "branch", "company", "drive", "export"].forEach(k => {
+                const el = document.getElementById(`tabContent_${k}`);
+                if (el) el.style.display = k === tabKey ? "block" : "none";
+            });
+
+            // Highlight tab button
+            const btns = document.querySelectorAll(".tab-btn");
+            if (tabKey === 'stats') { btns[0].classList.add("active"); loadStats(); }
+            else if (tabKey === 'branch') { btns[1].classList.add("active"); loadBranchReport(); }
+            else if (tabKey === 'company') { btns[2].classList.add("active"); loadCompanyReport(); }
+            else if (tabKey === 'drive') { btns[3].classList.add("active"); loadDriveReport(); }
+            else if (tabKey === 'export') { btns[4].classList.add("active"); }
+        }
+
+        async function loadStats() {
+            try {
+                const res = await fetch("/api/tpo/reports/placement-stats");
+                const data = await res.json();
+                if (!data.success) return;
+                const s = data.stats;
+                document.getElementById("repTotalStudents").innerText = s.total_students || 0;
+                document.getElementById("repEligible").innerText = s.eligible_students || 0;
+                document.getElementById("repApplied").innerText = s.applied_students || 0;
+                document.getElementById("repShortlisted").innerText = s.shortlisted_students || 0;
+                document.getElementById("repPlaced").innerText = s.placed_students || 0;
+                document.getElementById("repAvgPkg").innerText = (s.avg_package ? Number(s.avg_package).toFixed(2) : "0.00") + " LPA";
+            } catch (e) {
+                console.error("Error loading stats:", e);
+            }
+        }
+
+        async function loadBranchReport() {
+            try {
+                const res = await fetch("/api/tpo/reports/branch");
+                const data = await res.json();
+                if (!data.success) return;
+
+                const tbody = document.getElementById("branchReportBody");
+                tbody.innerHTML = (data.branches || []).map(b => `
+                    <tr>
+                        <td><strong>${escapeHtml(b.branch_name)} (${escapeHtml(b.branch_code)})</strong></td>
+                        <td>${b.total_students}</td>
+                        <td>${b.eligible_students}</td>
+                        <td>${b.applied_students}</td>
+                        <td>${b.shortlisted_students}</td>
+                        <td><strong style="color: var(--success);">${b.placed_students}</strong></td>
+                        <td><span class="badge badge-success">${b.placement_rate}%</span></td>
+                        <td><strong>${b.avg_package} LPA</strong></td>
+                    </tr>
+                `).join("") || `<tr><td colspan="8" style="text-align: center; padding: 20px;">No branch data.</td></tr>`;
+            } catch (e) {
+                console.error("Error loading branch report:", e);
+            }
+        }
+
+        async function loadCompanyReport() {
+            try {
+                const res = await fetch("/api/tpo/reports/company");
+                const data = await res.json();
+                if (!data.success) return;
+
+                const tbody = document.getElementById("companyReportBody");
+                tbody.innerHTML = (data.companies || []).map(c => `
+                    <tr>
+                        <td><strong>${escapeHtml(c.company_name)}</strong></td>
+                        <td><span class="badge badge-secondary">${escapeHtml(c.industry || 'IT / Tech')}</span></td>
+                        <td>${c.total_drives || 0}</td>
+                        <td>${c.total_applications || 0}</td>
+                        <td>${c.shortlisted_count || 0}</td>
+                        <td><strong style="color: var(--success);">${c.total_placed || 0}</strong></td>
+                        <td>${c.avg_package} LPA</td>
+                        <td><strong>${c.max_package} LPA</strong></td>
+                    </tr>
+                `).join("") || `<tr><td colspan="8" style="text-align: center; padding: 20px;">No company data.</td></tr>`;
+            } catch (e) {
+                console.error("Error loading company report:", e);
+            }
+        }
+
+        async function loadDriveReport() {
+            try {
+                const res = await fetch("/api/tpo/reports/drive");
+                const data = await res.json();
+                if (!data.success) return;
+
+                const tbody = document.getElementById("driveReportBody");
+                tbody.innerHTML = (data.drives || []).map(d => `
+                    <tr>
+                        <td><strong>${escapeHtml(d.drive_name)}</strong></td>
+                        <td>${escapeHtml(d.company_name)}</td>
+                        <td>${escapeHtml(d.job_role)}</td>
+                        <td><strong>${d.package_lpa ? d.package_lpa + ' LPA' : 'N/A'}</strong></td>
+                        <td>${d.applications_count || 0}</td>
+                        <td>${d.shortlisted_count || 0}</td>
+                        <td>${d.rejected_count || 0}</td>
+                        <td><strong style="color: var(--success);">${d.placed_count || 0}</strong></td>
+                        <td><span class="badge ${d.drive_status === 'OPEN' ? 'badge-success' : 'badge-secondary'}">${d.drive_status}</span></td>
+                    </tr>
+                `).join("") || `<tr><td colspan="9" style="text-align: center; padding: 20px;">No drive data.</td></tr>`;
+            } catch (e) {
+                console.error("Error loading drive report:", e);
+            }
+        }
+    </script>
+</body>
+</html>

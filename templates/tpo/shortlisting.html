@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shortlisting Board | TPO Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tpo/tpo-common.css') }}">
+</head>
+<body>
+    <div class="tpo-layout">
+        {% include 'tpo/components/sidebar.html' %}
+
+        <main class="tpo-main">
+            {% include 'tpo/components/topbar.html' %}
+
+            <div class="tpo-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+                    <div>
+                        <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Candidate Shortlisting Board</h1>
+                        <p style="font-size: 13.5px; color: var(--text-muted);">Quickly screen applicants by academic eligibility, review profiles, and batch shortlist.</p>
+                    </div>
+                    <a href="/tpo/applications" class="btn btn-secondary">
+                        <i class="fa-solid fa-list-check"></i> All Applications
+                    </a>
+                </div>
+
+                <!-- Controls & Filter -->
+                <div class="controls-bar">
+                    <div class="search-input-group">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="shortlistSearch" placeholder="Filter candidates by name, roll no, company..." onkeyup="debounceSearch()">
+                    </div>
+
+                    <select id="selStatusFilter" class="form-select" onchange="loadApplicants()">
+                        <option value="APPLIED" selected>Pending Review (Applied)</option>
+                        <option value="SHORTLISTED">Already Shortlisted</option>
+                        <option value="ALL">All Applicants</option>
+                    </select>
+                </div>
+
+                <!-- Bulk Action Bar -->
+                <div id="bulkBar" style="display: none; background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.3); border-radius: var(--radius-sm); padding: 10px 18px; margin-bottom: 18px; align-items: center; justify-content: space-between;">
+                    <span style="font-size: 13.5px; font-weight: 700; color: var(--primary);">
+                        <span id="bulkCount">0</span> candidates selected
+                    </span>
+                    <div style="display: flex; gap: 10px;">
+                        <button type="button" class="btn btn-success btn-sm" onclick="bulkShortlist('shortlist')">
+                            <i class="fa-solid fa-check"></i> Shortlist Selected
+                        </button>
+                        <button type="button" class="btn btn-danger btn-sm" onclick="bulkShortlist('reject')">
+                            <i class="fa-solid fa-xmark"></i> Reject Selected
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Applicants Table -->
+                <div class="card-panel">
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 36px;">
+                                        <input type="checkbox" onchange="toggleSelectAll(this.checked)">
+                                    </th>
+                                    <th>Candidate</th>
+                                    <th>Branch</th>
+                                    <th>CGPA &amp; Backlogs</th>
+                                    <th>Drive &amp; Role</th>
+                                    <th>Company</th>
+                                    <th>Current Status</th>
+                                    <th style="text-align: right;">Screening Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="shortlistTableBody">
+                                <tr>
+                                    <td colspan="8" style="text-align: center; padding: 40px; color: var(--text-dim);">
+                                        <i class="fa-solid fa-spinner fa-spin"></i> Loading candidates...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tpo/tpo-common.js') }}"></script>
+    <script>
+        let searchTimer = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadApplicants();
+        });
+
+        function debounceSearch() {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => loadApplicants(), 300);
+        }
+
+        async function loadApplicants() {
+            const search = document.getElementById("shortlistSearch").value.trim();
+            const status = document.getElementById("selStatusFilter").value;
+
+            try {
+                const res = await fetch(`/api/tpo/applications?status=${encodeURIComponent(status)}&search=${encodeURIComponent(search)}`);
+                const data = await res.json();
+                if (!data.success) return;
+
+                renderCandidates(data.applications || []);
+                updateBulkBar();
+            } catch (err) {
+                console.error("Error loading shortlisting board:", err);
+            }
+        }
+
+        function renderCandidates(apps) {
+            const tbody = document.getElementById("shortlistTableBody");
+            if (!apps.length) {
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 40px; color: var(--text-dim);">No candidates awaiting shortlisting with chosen filters.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = apps.map(a => {
+                let badgeClass = "badge-info";
+                if (a.application_status === 'SHORTLISTED') badgeClass = "badge-success";
+                else if (a.application_status === 'REJECTED') badgeClass = "badge-danger";
+
+                return `
+                    <tr>
+                        <td>
+                            <input type="checkbox" class="stu-cb" value="${a.application_id}" onchange="updateBulkBar()">
+                        </td>
+                        <td>
+                            <a href="/tpo/applications/${a.application_id}" style="font-weight: 700; color: var(--text-main);">
+                                ${escapeHtml(a.student_name)}
+                            </a>
+                            <div style="font-size: 11.5px; color: var(--text-muted);">${a.enrollment_no}</div>
+                        </td>
+                        <td><span class="badge badge-secondary">${a.branch_code || 'B.Tech'}</span></td>
+                        <td>
+                            <strong style="color: var(--primary);">${a.cgpa || 'N/A'} CGPA</strong> &bull;
+                            <span style="color: ${a.backlogs > 0 ? 'var(--danger)' : 'var(--text-muted)'}; font-size: 12px;">
+                                ${a.backlogs || 0} backlogs
+                            </span>
+                        </td>
+                        <td>
+                            <div style="font-weight: 600;">${escapeHtml(a.drive_name)}</div>
+                            <div style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(a.job_role || '')}</div>
+                        </td>
+                        <td><strong>${escapeHtml(a.company_name)}</strong></td>
+                        <td><span class="badge ${badgeClass}">${a.application_status}</span></td>
+                        <td style="text-align: right;">
+                            <div style="display: flex; gap: 6px; justify-content: flex-end;">
+                                <button type="button" class="btn btn-success btn-sm" onclick="quickAction('${a.application_id}', 'shortlist')">
+                                    <i class="fa-solid fa-check"></i> Shortlist
+                                </button>
+                                <button type="button" class="btn btn-danger btn-sm" onclick="quickAction('${a.application_id}', 'reject')">
+                                    <i class="fa-solid fa-xmark"></i> Reject
+                                </button>
+                                <a href="/tpo/applications/${a.application_id}" class="btn btn-secondary btn-sm" title="View Dossier">
+                                    <i class="fa-solid fa-eye"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        function toggleSelectAll(checked) {
+            document.querySelectorAll(".stu-cb").forEach(cb => cb.checked = checked);
+            updateBulkBar();
+        }
+
+        function updateBulkBar() {
+            const checked = document.querySelectorAll(".stu-cb:checked");
+            const bar = document.getElementById("bulkBar");
+            document.getElementById("bulkCount").innerText = checked.length;
+            bar.style.display = checked.length > 0 ? "flex" : "none";
+        }
+
+        async function quickAction(appId, action) {
+            try {
+                const res = await fetch(`/api/tpo/applications/${appId}/${action}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ remarks: `Screened via Shortlisting Board` })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message, "success");
+                    loadApplicants();
+                } else {
+                    showToast(data.message || "Action failed", "danger");
+                }
+            } catch (e) {
+                showToast("Network error", "danger");
+            }
+        }
+
+        async function bulkShortlist(action) {
+            const checked = Array.from(document.querySelectorAll(".stu-cb:checked")).map(cb => cb.value);
+            if (!checked.length) return;
+
+            try {
+                const res = await fetch("/api/tpo/applications/bulk-action", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ application_ids: checked, action: action, remarks: `Batch action via Shortlisting Board` })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message, "success");
+                    loadApplicants();
+                } else {
+                    showToast(data.message || "Bulk action failed", "danger");
+                }
+            } catch (e) {
+                showToast("Network error", "danger");
+            }
+        }
+    </script>
+</body>
+</html>

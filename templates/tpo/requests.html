@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Requests Review | TPO Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tpo/tpo-common.css') }}">
+    <style>
+        .status-pill {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 4px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 700;
+        }
+        .status-pill.pending { background: rgba(245, 158, 11, 0.15); color: #b45309; }
+        .status-pill.approved { background: rgba(16, 185, 129, 0.15); color: #047857; }
+        .status-pill.rejected { background: rgba(239, 68, 68, 0.15); color: #b91c1c; }
+        .status-pill.waiting { background: rgba(100, 116, 139, 0.15); color: #475569; }
+
+        .btn-tpo {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
+            cursor: pointer; border: none; transition: all 0.2s; text-decoration: none;
+        }
+        .btn-tpo-primary { background: var(--primary); color: white; }
+        .btn-tpo-primary:hover { background: var(--primary-hover); }
+        .btn-tpo-success { background: var(--success); color: white; }
+        .btn-tpo-danger { background: var(--danger); color: white; }
+        .btn-tpo-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-main); }
+    </style>
+</head>
+<body>
+    <div class="tpo-layout">
+        {% include 'tpo/components/sidebar.html' %}
+
+        <main class="tpo-main">
+            {% include 'tpo/components/topbar.html' %}
+
+            <div class="tpo-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 14px;">
+                    <div>
+                        <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Student Requests Review</h1>
+                        <p style="font-size: 13.5px; color: var(--text-muted);">Independent Dual-Approval Authority &bull; Training &amp; Placement Office</p>
+                    </div>
+                </div>
+
+                <!-- Tabs Navigation for Request Types -->
+                <div class="tabs-nav">
+                    <a href="/tpo/requests" class="tab-btn" id="tabAll">All Requests</a>
+                    <a href="/tpo/requests?type=off_campus" class="tab-btn" id="tabOffCampus">Off Campus</a>
+                    <a href="/tpo/requests?type=noc" class="tab-btn" id="tabNoc">NOC Request</a>
+                    <a href="/tpo/requests?type=pre_placement" class="tab-btn" id="tabPrePlacement">Pre-Placement</a>
+                    <a href="/tpo/requests?type=startup" class="tab-btn" id="tabStartup">Startup</a>
+                </div>
+
+                <!-- KPI Cards -->
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-icon yellow"><i class="fa-solid fa-hourglass-start"></i></div>
+                        <div>
+                            <div class="kpi-val" id="kpiPending">0</div>
+                            <div class="kpi-label">Pending TPO Review</div>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon green"><i class="fa-solid fa-circle-check"></i></div>
+                        <div>
+                            <div class="kpi-val" id="kpiApproved">0</div>
+                            <div class="kpi-label">Approved by TPO</div>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon red"><i class="fa-solid fa-circle-xmark"></i></div>
+                        <div>
+                            <div class="kpi-val" id="kpiRejected">0</div>
+                            <div class="kpi-label">Rejected by TPO</div>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon blue"><i class="fa-solid fa-list-check"></i></div>
+                        <div>
+                            <div class="kpi-val" id="kpiTotal">0</div>
+                            <div class="kpi-label">Total Submissions</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filter Controls -->
+                <div class="controls-bar">
+                    <select id="selType" class="form-select" onchange="loadRequests()">
+                        <option value="ALL">All Request Types</option>
+                        <option value="OFF_CAMPUS">Off Campus</option>
+                        <option value="NOC">NOC</option>
+                        <option value="PRE_PLACEMENT">Pre-Placement</option>
+                        <option value="STARTUP">Startup</option>
+                    </select>
+
+                    <select id="selStatus" class="form-select" onchange="loadRequests()">
+                        <option value="ALL">All Statuses</option>
+                        <option value="PENDING" selected>Pending TPO Action</option>
+                        <option value="APPROVED">TPO Recommended</option>
+                        <option value="REJECTED">TPO Rejected</option>
+                    </select>
+
+                    <div class="search-input-group">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="txtSearch" placeholder="Search by student, roll no, company..." onkeyup="debounceSearch()">
+                    </div>
+                </div>
+
+                <!-- Table Card -->
+                <div class="card-panel">
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Branch / CGPA</th>
+                                    <th>Request Type</th>
+                                    <th>Entity / Title</th>
+                                    <th>Date</th>
+                                    <th>TPO Decision</th>
+                                    <th>Overall Status</th>
+                                    <th style="text-align: right;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tpoTableBody">
+                                <tr>
+                                    <td colspan="8" style="text-align: center; padding: 40px; color: var(--text-dim);">
+                                        <i class="fa-solid fa-spinner fa-spin"></i> Loading requests...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Review Modal -->
+    <div class="modal-overlay" id="reviewModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title" id="modalStudentName">Request Details</div>
+                <div class="modal-close" onclick="closeModal()">&times;</div>
+            </div>
+            <div class="modal-body">
+                <!-- Student Header -->
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 14px; margin-bottom: 16px;">
+                    <div>
+                        <h3 style="font-size: 17px; font-weight: 800; color: var(--text-main);" id="modStuName">--</h3>
+                        <p style="font-size: 12.5px; color: var(--text-muted);" id="modStuRoll">--</p>
+                    </div>
+                    <div style="text-align: right;">
+                        <span class="badge badge-secondary" id="modStuBranch">--</span>
+                        <div style="font-size: 12px; font-weight: 700; color: var(--primary); margin-top: 4px;">CGPA: <span id="modStuCgpa">--</span></div>
+                    </div>
+                </div>
+
+                <!-- Request Type Badge -->
+                <div style="margin-bottom: 14px;">
+                    <span class="badge badge-primary" id="modalTypeBadge">TYPE</span>
+                </div>
+
+                <!-- Dynamic Request Grid -->
+                <div id="modalReqGrid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 13px; background: var(--bg-surface-elevated); padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); margin-bottom: 14px;">
+                    <!-- Injected via JS -->
+                </div>
+
+                <div style="margin-bottom: 16px;">
+                    <label class="form-label">Description / Remarks</label>
+                    <div id="modReqDesc" style="font-size: 13px; line-height: 1.5; color: var(--text-muted); background: var(--bg-surface-elevated); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">--</div>
+                </div>
+
+                <!-- Document Link -->
+                <div id="modDocBox" style="margin-bottom: 20px;">
+                    <!-- Document attachment status -->
+                </div>
+
+                <!-- Action Controls for TPO -->
+                <div id="actionControlsBox" style="background: var(--bg-surface-elevated); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 16px;">
+                    <!-- Decision buttons and remarks injected via JS -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tpo/tpo-common.js') }}"></script>
+    <script>
+        let allRequests = [];
+        let currentRequestId = null;
+        let searchTimer = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            // Read query param
+            const params = new URLSearchParams(window.location.search);
+            const typeParam = (params.get("type") || "{{ initial_type or 'ALL' }}").toUpperCase();
+
+            // Set active tab
+            document.querySelectorAll(".tab-btn").forEach(t => t.classList.remove("active"));
+            if (typeParam === 'OFF_CAMPUS') document.getElementById("tabOffCampus").classList.add("active");
+            else if (typeParam === 'NOC') document.getElementById("tabNoc").classList.add("active");
+            else if (typeParam === 'PRE_PLACEMENT') document.getElementById("tabPrePlacement").classList.add("active");
+            else if (typeParam === 'STARTUP') document.getElementById("tabStartup").classList.add("active");
+            else document.getElementById("tabAll").classList.add("active");
+
+            if (typeParam && typeParam !== 'ALL') {
+                document.getElementById("selType").value = typeParam;
+            }
+
+            loadRequests();
+        });
+
+        function debounceSearch() {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => loadRequests(), 300);
+        }
+
+        async function loadRequests() {
+            const type = document.getElementById("selType").value;
+            const status = document.getElementById("selStatus").value;
+            const search = document.getElementById("txtSearch").value;
+
+            try {
+                const res = await fetch(`/api/tpo/requests?type=${encodeURIComponent(type)}&status=${encodeURIComponent(status)}&search=${encodeURIComponent(search)}`);
+                const data = await res.json();
+
+                if (!data.success) {
+                    showToast(data.message || "Failed to load requests", "danger");
+                    return;
+                }
+
+                allRequests = data.data || [];
+                updateKpis(allRequests);
+                renderTable(allRequests);
+
+            } catch (err) {
+                console.error("Error loading TPO requests:", err);
+            }
+        }
+
+        function updateKpis(list) {
+            document.getElementById("kpiPending").innerText = list.filter(r => r.tpo_status === 'PENDING' && (r.final_status === 'PENDING' || r.final_status === 'TPO_PENDING')).length;
+            document.getElementById("kpiApproved").innerText = list.filter(r => r.tpo_status === 'APPROVED').length;
+            document.getElementById("kpiRejected").innerText = list.filter(r => r.tpo_status === 'REJECTED').length;
+            document.getElementById("kpiTotal").innerText = list.length;
+        }
+
+        function renderTable(list) {
+            const tbody = document.getElementById("tpoTableBody");
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 40px; color: var(--text-dim);">No requests match the selected criteria.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(r => {
+                const tpoPill = r.tpo_status === 'APPROVED' ? '<span class="status-pill approved"><i class="fa-solid fa-check"></i> Approved</span>' :
+                               (r.tpo_status === 'REJECTED' ? '<span class="status-pill rejected"><i class="fa-solid fa-xmark"></i> Rejected</span>' :
+                               '<span class="status-pill pending"><i class="fa-solid fa-hourglass-half"></i> Pending Review</span>');
+
+                const authPill = r.authority_status === 'APPROVED' ? '<span class="status-pill approved"><i class="fa-solid fa-stamp"></i> Authority Approved</span>' :
+                                (r.authority_status === 'REJECTED' ? '<span class="status-pill rejected"><i class="fa-solid fa-ban"></i> Authority Rejected</span>' :
+                                '<span class="status-pill waiting"><i class="fa-solid fa-clock"></i> Authority Pending</span>');
+
+                const isEligible = (r.tpo_status === 'PENDING') &&
+                    (
+                        (r.request_type === 'NOC' && r.hod_status === 'APPROVED' && r.authority_status === 'APPROVED' && (r.final_status === 'TPO_PENDING' || r.final_status === 'PENDING')) ||
+                        (r.request_type !== 'NOC' && r.final_status === 'PENDING')
+                    );
+
+                return `
+                    <tr>
+                        <td>
+                            <div style="font-weight: 700; color: var(--text-main);">${escapeHtml(r.student_name)}</div>
+                            <div style="font-size: 11.5px; color: var(--text-muted);">${r.enrollment_no}</div>
+                        </td>
+                        <td>
+                            <div><span class="badge badge-secondary">${escapeHtml(r.branch_name || 'B.Tech')}</span></div>
+                            <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">CGPA: ${r.cgpa || 'N/A'}</div>
+                        </td>
+                        <td>
+                            <span class="badge badge-primary">
+                                ${r.request_type.replace(/_/g, ' ')}
+                            </span>
+                        </td>
+                        <td>
+                            <div style="font-weight: 600;">${escapeHtml(r.title || r.company_name || '')}</div>
+                            <div style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(r.job_role || r.category || '')}</div>
+                        </td>
+                        <td>${r.submitted_at_formatted}</td>
+                        <td>${tpoPill}</td>
+                        <td>${authPill}</td>
+                        <td style="text-align: right;">
+                            <button class="btn btn-sm ${isEligible ? 'btn-primary' : 'btn-outline'}" onclick="openReview('${r.request_id}')">
+                                ${isEligible ? 'Review' : 'View'}
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        function openReview(reqId) {
+            currentRequestId = reqId;
+            const r = allRequests.find(x => x.request_id === reqId);
+            if (!r) return;
+
+            document.getElementById("modStuName").innerText = r.student_name;
+            document.getElementById("modStuRoll").innerText = r.enrollment_no;
+            document.getElementById("modStuBranch").innerText = r.branch_name || 'B.Tech';
+            document.getElementById("modStuCgpa").innerText = r.cgpa || 'N/A';
+
+            document.getElementById("modalStudentName").innerText = `Request: ${r.title || r.company_name}`;
+            document.getElementById("modalTypeBadge").innerText = r.request_type.replace(/_/g, ' ');
+
+            let gridHtml = '';
+            if (r.company_name) gridHtml += `<div><strong>Company / Entity:</strong> <span>${escapeHtml(r.company_name)}</span></div>`;
+            if (r.job_role) gridHtml += `<div><strong>Role:</strong> <span>${escapeHtml(r.job_role)}</span></div>`;
+            if (r.package_lpa) gridHtml += `<div><strong>Package:</strong> <span>${r.package_lpa} LPA</span></div>`;
+            if (r.location) gridHtml += `<div><strong>Location:</strong> <span>${escapeHtml(r.location)}</span></div>`;
+            if (r.category) gridHtml += `<div><strong>Category / Purpose:</strong> <span>${escapeHtml(r.category)}</span></div>`;
+            if (r.stage) gridHtml += `<div><strong>Stage:</strong> <span>${escapeHtml(r.stage)}</span></div>`;
+            if (r.team_members) gridHtml += `<div><strong>Team Members:</strong> <span>${escapeHtml(r.team_members)}</span></div>`;
+            document.getElementById("modalReqGrid").innerHTML = gridHtml;
+
+            document.getElementById("modReqDesc").innerText = r.description || "No description provided.";
+
+            const docBox = document.getElementById("modDocBox");
+            if (r.document_path) {
+                docBox.innerHTML = `
+                    <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.2); padding: 12px; border-radius: 8px;">
+                        <span style="font-size: 13px;"><i class="fa-solid fa-paperclip"></i> Supporting Document Attached</span>
+                        <a href="/api/requests/document/${r.request_id}" target="_blank" class="btn btn-primary btn-sm">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Document
+                        </a>
+                    </div>
+                `;
+            } else {
+                docBox.innerHTML = `<span style="font-size: 12px; color: var(--text-dim);"><i class="fa-solid fa-paperclip"></i> No document attached.</span>`;
+            }
+
+            const actionBox = document.getElementById("actionControlsBox");
+            const canAct = (r.tpo_status === 'PENDING') &&
+                (
+                    (r.request_type === 'NOC' && r.hod_status === 'APPROVED' && r.authority_status === 'APPROVED' && (r.final_status === 'TPO_PENDING' || r.final_status === 'PENDING')) ||
+                    (r.request_type !== 'NOC' && r.final_status === 'PENDING')
+                );
+
+            if (canAct) {
+                actionBox.style.display = "block";
+                const isAuthAlreadyApproved = r.authority_status === 'APPROVED';
+                const isNoc = r.request_type === 'NOC';
+                actionBox.innerHTML = `
+                    <h4 style="font-size: 14px; font-weight: 800; margin-bottom: 8px; color: var(--text-main);">TPO Final Evaluation &amp; Decision</h4>
+                    ${isNoc ? `
+                        <div style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2); padding: 10px; border-radius: 8px; margin-bottom: 12px; font-size: 12.5px; color: var(--success);">
+                            <i class="fa-solid fa-circle-check"></i> <strong>Stage 1 (HOD) and Stage 2 (Higher Authority) have APPROVED this NOC.</strong> As TPO, your action will grant <strong>FINAL NOC APPROVAL</strong>.
+                        </div>
+                    ` : (isAuthAlreadyApproved ? `
+                        <div style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2); padding: 10px; border-radius: 8px; margin-bottom: 12px; font-size: 12.5px; color: var(--success);">
+                            <i class="fa-solid fa-circle-check"></i> <strong>Higher Authority has already approved this request.</strong> Your approval will grant <strong>FINAL APPROVAL</strong>.
+                        </div>
+                    ` : `
+                        <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 12px;">
+                            Dual approval system: Either TPO or Higher Authority can approve first. Approval by both authorities marks the request as <strong>FINAL APPROVED</strong>.
+                        </p>
+                    `)}
+                    <textarea id="tpoRemarksInput" placeholder="Enter remarks (Mandatory for rejection; optional for approval)..." style="width: 100%; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-main); border-radius: 8px; padding: 10px; font-size: 13px; min-height: 80px; margin-bottom: 14px; outline: none;"></textarea>
+                    
+                    <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                        <button type="button" class="btn btn-danger" onclick="submitTpoAction('REJECT')">
+                            <i class="fa-solid fa-xmark"></i> Reject Request
+                        </button>
+                        <button type="button" class="btn btn-success" onclick="submitTpoAction('APPROVE')">
+                            <i class="fa-solid fa-check"></i> ${(isAuthAlreadyApproved || isNoc) ? 'Grant Final Approval' : 'Approve Request'}
+                        </button>
+                    </div>
+                `;
+            } else if (r.final_status === 'APPROVED') {
+                actionBox.innerHTML = `
+                    <div style="padding: 12px; background: rgba(16,185,129,0.08); color: var(--success); border-radius: 8px; font-size: 13px;">
+                        <i class="fa-solid fa-stamp"></i> <strong>FINAL APPROVAL COMPLETED</strong><br>
+                        <strong>TPO Remarks:</strong> ${escapeHtml(r.tpo_remarks || 'Approved.')}
+                    </div>
+                    ${r.request_type === 'NOC' ? `
+                        <div id="nocCertActions" style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-primary btn-sm" onclick="issueNocCertificate('${r.request_id}')">
+                                <i class="fa-solid fa-certificate"></i> Issue NOC Certificate
+                            </button>
+                        </div>
+                    ` : ''}
+                `;
+                actionBox.style.display = "block";
+                if (r.request_type === 'NOC') checkIssuedNocCertificate(r.request_id);
+            } else {
+                actionBox.innerHTML = `
+                    <div style="padding: 12px; background: var(--bg-surface-elevated); border-radius: 8px; font-size: 13px;">
+                        <strong>TPO Decision Recorded:</strong> ${r.tpo_status} on ${r.submitted_at_formatted}<br>
+                        <strong>Remarks:</strong> ${escapeHtml(r.tpo_remarks || 'None')}
+                    </div>
+                `;
+                actionBox.style.display = "block";
+            }
+
+            document.getElementById("reviewModal").classList.add("show");
+        }
+
+        async function submitTpoAction(action) {
+            if (!currentRequestId) return;
+            const remarks = document.getElementById("tpoRemarksInput").value.trim();
+
+            if (action === 'REJECT' && !remarks) {
+                showToast("Please provide rejection remarks.", "danger");
+                return;
+            }
+
+            if (!confirm(`Are you sure you want to ${action} this request?`)) return;
+
+            try {
+                const res = await fetch(`/api/tpo/requests/${currentRequestId}/action`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: action, remarks: remarks })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    showToast(data.message || `Request ${action}ED successfully!`, "success");
+                    closeModal();
+                    loadRequests();
+                } else {
+                    showToast(data.message || "Failed to process request action.", "danger");
+                }
+            } catch (err) {
+                showToast("Error processing action.", "danger");
+            }
+        }
+
+        function renderNocCertificateLinks(requestId) {
+            const box = document.getElementById("nocCertActions");
+            if (!box) return;
+            const url = `/api/requests/${encodeURIComponent(requestId)}/noc-certificate`;
+            box.innerHTML = `
+                <a class="btn btn-primary btn-sm" href="${url}" target="_blank" rel="noopener">
+                    <i class="fa-solid fa-eye"></i> View Certificate
+                </a>
+                <a class="btn btn-outline-primary btn-sm" href="${url}?download=1">
+                    <i class="fa-solid fa-download"></i> Download Certificate
+                </a>`;
+        }
+
+        async function checkIssuedNocCertificate(requestId) {
+            try {
+                const res = await fetch(`/api/requests/${encodeURIComponent(requestId)}/noc-certificate`);
+                if (res.ok) renderNocCertificateLinks(requestId);
+            } catch (err) {
+                console.warn("Could not check for an issued NOC certificate.");
+            }
+        }
+
+        async function issueNocCertificate(requestId) {
+            if (!confirm("Issue the official NOC certificate for this fully approved request?")) return;
+            const box = document.getElementById("nocCertActions");
+            const button = box && box.querySelector("button");
+            if (button) button.disabled = true;
+            try {
+                const res = await fetch(`/api/tpo/requests/${encodeURIComponent(requestId)}/noc-certificate/issue`, { method: "POST" });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    showToast(data.message || "Unable to issue the NOC certificate.", "danger");
+                    if (button) button.disabled = false;
+                    if (res.status === 409) checkIssuedNocCertificate(requestId);
+                    return;
+                }
+                showToast(`NOC certificate ${data.reference_number} issued.`, "success");
+                renderNocCertificateLinks(requestId);
+            } catch (err) {
+                showToast("Error issuing the NOC certificate.", "danger");
+                if (button) button.disabled = false;
+            }
+        }
+
+        function closeModal() {
+            document.getElementById("reviewModal").classList.remove("show");
+            currentRequestId = null;
+        }
+    </script>
+</body>
+</html>

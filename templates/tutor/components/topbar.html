@@ -1,0 +1,49 @@
+<!-- Tutor Topbar -->
+<header class="tutor-topbar">
+    <div style="display: flex; align-items: center; gap: 14px;">
+        <button type="button" class="btn btn-secondary btn-sm" id="mobileSidebarToggle" style="display: none;">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+        <div>
+            <div style="font-weight: 700; font-size: 15px; color: var(--text-main);">
+                {{ page_title or 'Faculty Class Tutor Portal' }}
+            </div>
+            <div style="font-size: 11.5px; color: var(--text-muted);">
+                Poornima College of Engineering &bull; Student Mentorship &amp; Placement Tracking
+            </div>
+        </div>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 16px;">
+        <!-- Theme Toggle -->
+        <button type="button" class="btn btn-secondary btn-sm" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Theme" style="width: 36px; height: 36px; padding: 0;">
+            <i class="fa-solid fa-sun"></i>
+        </button>
+
+        <!-- Notifications -->
+        <a href="/tutor/notifications" class="btn btn-secondary btn-sm" style="position: relative; width: 36px; height: 36px; padding: 0;" title="Notifications">
+            <i class="fa-solid fa-bell"></i>
+            <span id="notifBadge" style="display: none; position: absolute; top: -4px; right: -4px; background: var(--danger); color: #fff; font-size: 10px; font-weight: 800; border-radius: 9999px; padding: 2px 5px; line-height: 1;">0</span>
+        </a>
+
+        <!-- Tutor Profile Chip -->
+        <div style="display: flex; align-items: center; gap: 10px; border-left: 1px solid var(--border-color); padding-left: 16px;">
+            <div class="tutor-profile-avatar">
+                {{ (session.get('username', 'T')[0]) | upper }}
+            </div>
+            <div style="line-height: 1.2;">
+                <div style="font-size: 13.5px; font-weight: 700; color: var(--text-main);">
+                    {{ session.get('username', 'Class Tutor') }}
+                </div>
+                <div style="font-size: 11px; color: var(--primary); font-weight: 600;">
+                    Faculty Mentor / Tutor
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+<style>
+@media (max-width: 1024px) {
+    #mobileSidebarToggle { display: inline-flex !important; }
+}
+</style>

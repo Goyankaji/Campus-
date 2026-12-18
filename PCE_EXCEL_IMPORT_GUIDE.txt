@@ -1,0 +1,19 @@
+PCE PLACEMENT WORKBOOK - STUDENT IMPORT GUIDE
+
+Workbook: PCE Placement.xlsx
+Supported student sheet: Stduent Detail (spelling in source workbook is intentional).
+
+IMPORTANT: Import only the student sheet for the current setup. Do not use the generic Admin > Excel Import / Import All workflow for this workbook; that workflow handles the separate placement-module workbook format.
+
+Use: Admin > Student Management > Import Students. Select PCE Placement.xlsx and start the import. The dedicated endpoint in routes/admin.py detects Stduent Detail and ignores the other workbook sheets.
+
+Mapping behavior in this build:
+- Campus: PCE
+- Course: BTECH
+- Registration number is used as username and enrollment number.
+- Since the source sheet has no email or phone columns, a synthetic email is generated and the registration number is used as the initial password. Students are marked to change password at first login.
+- Branches are matched against existing PCE B.Tech branches; unknown branch labels are not invented.
+- Academic session is resolved from the registration year when possible, with an active PCE session fallback. Verify the session configuration in the database before importing all rows.
+- Award Name and Class Name are saved when supported by the database schema.
+
+Before importing all 648 students, test with a copy containing 2-3 student rows if your UI supports it. After import, inspect the import summary and validate a few student records and their login accounts.

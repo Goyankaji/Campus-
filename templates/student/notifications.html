@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications | Student Portal - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/student-common.css') }}">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <div class="student-layout">
+        {% include "student/components/sidebar.html" %}
+        <div class="student-main-content">
+            {% include "student/components/topbar.html" %}
+            <main class="student-page-body">
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
+    <div>
+        <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Notifications Center</h1>
+        <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 4px;">Real-time alerts regarding application statuses, shortlists, interview rounds, and messages.</p>
+    </div>
+    <button type="button" class="btn-student btn-student-outline" id="markAllReadBtn" onclick="markAllNotificationsRead()">
+        <i class="fa-solid fa-check-double"></i> Mark All as Read
+    </button>
+</div>
+
+<div class="student-card">
+    <div id="fullNotificationsList">
+        <!-- Populated via script -->
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    loadFullNotifications();
+});
+
+function loadFullNotifications() {
+    var c = document.getElementById("fullNotificationsList");
+    c.innerHTML = '<div style="text-align: center; padding: 40px; color: var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Loading...</div>';
+
+    fetch("/api/student/notifications")
+        .then(function(r){ return r.json(); })
+        .then(function(res){
+            if (!res.success) return;
+            var notifs = res.data || [];
+            if (notifs.length === 0) {
+                c.innerHTML = '<div style="text-align: center; padding: 36px; color: var(--text-dim);"><i class="fa-regular fa-bell" style="font-size: 32px; margin-bottom: 8px;"></i><br>No notifications found.</div>';
+                return;
+            }
+            c.innerHTML = notifs.map(function(n){
+                var readStyle = n.is_read ? 'opacity: 0.65;' : 'background: var(--bg-surface-elevated); border-left: 3px solid var(--primary);';
+                var markBtn = !n.is_read ? '<button type="button" class="btn-student btn-student-outline" style="padding: 4px 10px; font-size: 11px;" onclick="markSingleRead(\'' + n.notification_id + '\')">Mark Read</button>' : '';
+
+                return '<div style="padding: 14px 18px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; ' + readStyle + '">' +
+                    '<div>' +
+                        '<div style="font-size: 14px; font-weight: 700; color: var(--text-main);">' + escapeHtml(n.title) + '</div>' +
+                        '<div style="font-size: 13px; color: var(--text-muted); margin-top: 3px;">' + escapeHtml(n.message) + '</div>' +
+                        '<div style="font-size: 11px; color: var(--text-dim); margin-top: 4px;"><i class="fa-regular fa-clock"></i> ' + escapeHtml(n.created_at_formatted || '') + '</div>' +
+                    '</div>' +
+                    '<div>' + markBtn + '</div>' +
+                '</div>';
+            }).join("");
+        });
+}
+
+window.markSingleRead = function(id) {
+    fetch("/api/student/notifications/" + id + "/read", { method: "PUT" })
+        .then(function(r){ return r.json(); })
+        .then(function(){
+            loadFullNotifications();
+            if (window.fetchNotificationBadge) window.fetchNotificationBadge();
+        });
+};
+
+window.markAllNotificationsRead = function() {
+    fetch("/api/student/notifications/read-all", { method: "PUT" })
+        .then(function(r){ return r.json(); })
+        .then(function(){
+            window.showStudentToast("All notifications marked as read.", "success");
+            loadFullNotifications();
+            if (window.fetchNotificationBadge) window.fetchNotificationBadge();
+        });
+};
+</script>
+
+            </main>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/student/student-common.js') }}"></script>
+    
+</body>
+</html>

@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Notifications | Campus Admin</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/sidebar.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/topbar.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/notifications.css') }}">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+
+<body>
+
+<div class="admin-layout">
+
+    {% include 'admin/components/sidebar.html' %}
+
+    <main class="main-content">
+
+        {% include 'admin/components/topbar.html' %}
+
+
+        <!-- =====================================================
+             NOTIFICATIONS PAGE
+        ====================================================== -->
+
+        <section class="notifications-page">
+
+
+            <!-- =================================================
+                 HEADER
+            ================================================== -->
+
+            <div class="notifications-header">
+
+                <div class="notifications-header-left">
+
+                    <div class="page-title-icon">
+                        <i class="fas fa-bell"></i>
+                    </div>
+
+                    <div>
+
+                        <h1>Notifications</h1>
+
+                        <p>
+                            Manage and monitor notifications sent
+                            across the Campus platform.
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <div class="notifications-header-actions">
+
+                    <button
+                        type="button"
+                        class="secondary-btn"
+                        id="refreshNotificationsBtn">
+
+                        <i class="fas fa-sync-alt"></i>
+
+                        Refresh
+
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="secondary-btn"
+                        id="exportNotificationsBtn">
+
+                        <i class="fas fa-file-export"></i>
+
+                        Export
+
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="primary-btn"
+                        id="createNotificationBtn">
+
+                        <i class="fas fa-plus"></i>
+
+                        Create Notification
+
+                    </button>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- =================================================
+                 STATISTICS
+            ================================================== -->
+
+            <div class="notifications-stats-grid">
+
+
+                <div class="notification-stat-card">
+
+                    <div class="notification-stat-icon total">
+                        <i class="fas fa-bell"></i>
+                    </div>
+
+                    <div class="notification-stat-content">
+
+                        <span class="notification-stat-label">
+                            Total Notifications
+                        </span>
+
+                        <strong
+                            id="totalNotifications">
+                            0
+                        </strong>
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="notification-stat-card">
+
+                    <div class="notification-stat-icon unread">
+                        <i class="fas fa-envelope"></i>
+                    </div>
+
+                    <div class="notification-stat-content">
+
+                        <span class="notification-stat-label">
+                            Unread
+                        </span>
+
+                        <strong
+                            id="unreadNotifications">
+                            0
+                        </strong>
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="notification-stat-card">
+
+                    <div class="notification-stat-icon read">
+                        <i class="fas fa-envelope-open"></i>
+                    </div>
+
+                    <div class="notification-stat-content">
+
+                        <span class="notification-stat-label">
+                            Read
+                        </span>
+
+                        <strong
+                            id="readNotifications">
+                            0
+                        </strong>
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="notification-stat-card">
+
+                    <div class="notification-stat-icon types">
+                        <i class="fas fa-layer-group"></i>
+                    </div>
+
+                    <div class="notification-stat-content">
+
+                        <span class="notification-stat-label">
+                            Notification Types
+                        </span>
+
+                        <strong
+                            id="notificationTypeCount">
+                            0
+                        </strong>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- =================================================
+                 TOOLBAR
+            ================================================== -->
+
+            <div class="notifications-toolbar">
+
+
+                <div class="notification-search-box">
+
+                    <i class="fas fa-search"></i>
+
+                    <input
+                        type="text"
+                        id="notificationSearch"
+                        placeholder="Search notifications...">
+
+                </div>
+
+
+
+                <div class="notification-filter-group">
+
+
+                    <select
+                        id="notificationTypeFilter">
+
+                        <option value="">
+                            All Types
+                        </option>
+
+                        <option value="REQUEST">
+                            Request
+                        </option>
+
+                        <option value="GENERAL">
+                            General
+                        </option>
+
+                        <option value="PLACEMENT">
+                            Placement
+                        </option>
+
+                        <option value="ACADEMIC">
+                            Academic
+                        </option>
+
+                        <option value="SYSTEM">
+                            System
+                        </option>
+
+                        <option value="ANNOUNCEMENT">
+                            Announcement
+                        </option>
+
+                    </select>
+
+
+
+                    <select
+                        id="notificationReadFilter">
+
+                        <option value="">
+                            All Notifications
+                        </option>
+
+                        <option value="UNREAD">
+                            Unread
+                        </option>
+
+                        <option value="READ">
+                            Read
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+
+                <div
+                    class="notifications-result-count"
+                    id="notificationsResultCount">
+
+                    Showing 0 notifications
+
+                </div>
+
+            </div>
+
+
+
+            <!-- =================================================
+                 TABLE CARD
+            ================================================== -->
+
+            <div class="notifications-table-card">
+
+
+                <div
+                    class="notifications-loading"
+                    id="notificationsLoading">
+
+                    <div class="loading-spinner">
+                        <i class="fas fa-spinner fa-spin"></i>
+                    </div>
+
+                    <span>
+                        Loading notifications...
+                    </span>
+
+                </div>
+
+
+
+                <div
+                    class="notifications-empty-state"
+                    id="notificationsEmptyState"
+                    style="display:none;">
+
+                    <div class="empty-icon">
+
+                        <i class="fas fa-bell-slash"></i>
+
+                    </div>
+
+                    <h3>
+                        No Notifications Found
+                    </h3>
+
+                    <p>
+                        There are no notifications matching
+                        your current filters.
+                    </p>
+
+                </div>
+
+
+
+                <div class="notifications-table-wrapper">
+
+                    <table class="notifications-table">
+
+                        <thead>
+
+                            <tr>
+
+                                <th>
+                                    Notification
+                                </th>
+
+                                <th>
+                                    Type
+                                </th>
+
+                                <th>
+                                    Recipient
+                                </th>
+
+                                <th>
+                                    Read Status
+                                </th>
+
+                                <th>
+                                    Related Entity
+                                </th>
+
+                                <th>
+                                    Created
+                                </th>
+
+                                <th>
+                                    Actions
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody
+                            id="notificationsTableBody">
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+
+<!-- =========================================================
+     NOTIFICATION DETAILS DRAWER
+========================================================= -->
+
+<div
+    class="notification-drawer-overlay"
+    id="notificationDrawerOverlay">
+</div>
+
+
+<aside
+    class="notification-details-drawer"
+    id="notificationDetailsDrawer">
+
+
+    <div class="drawer-header">
+
+        <div>
+
+            <span class="drawer-small-label">
+                Notification Details
+            </span>
+
+            <h2 id="drawerNotificationTitle">
+                Notification
+            </h2>
+
+        </div>
+
+
+        <button
+            type="button"
+            class="drawer-close-btn"
+            id="closeNotificationDrawer">
+
+            <i class="fas fa-times"></i>
+
+        </button>
+
+    </div>
+
+
+
+    <div class="drawer-body">
+
+
+        <!-- BASIC INFORMATION -->
+
+        <div class="drawer-section">
+
+            <h3>
+                <i class="fas fa-info-circle"></i>
+                Information
+            </h3>
+
+
+            <div class="drawer-info-grid">
+
+
+                <div class="drawer-info-item">
+
+                    <span>
+                        Type
+                    </span>
+
+                    <strong
+                        id="drawerNotificationType">
+                        —
+                    </strong>
+
+                </div>
+
+
+
+                <div class="drawer-info-item">
+
+                    <span>
+                        Read Status
+                    </span>
+
+                    <strong
+                        id="drawerNotificationReadStatus">
+                        —
+                    </strong>
+
+                </div>
+
+
+
+                <div class="drawer-info-item">
+
+                    <span>
+                        Recipient
+                    </span>
+
+                    <strong
+                        id="drawerNotificationRecipient">
+                        —
+                    </strong>
+
+                </div>
+
+
+
+                <div class="drawer-info-item">
+
+                    <span>
+                        Created
+                    </span>
+
+                    <strong
+                        id="drawerNotificationCreated">
+                        —
+                    </strong>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- MESSAGE -->
+
+        <div class="drawer-section">
+
+            <h3>
+                <i class="fas fa-align-left"></i>
+                Message
+            </h3>
+
+
+            <div
+                class="notification-drawer-message"
+                id="drawerNotificationMessage">
+
+                —
+
+            </div>
+
+        </div>
+
+
+
+        <!-- RELATED ENTITY -->
+
+        <div class="drawer-section">
+
+            <h3>
+                <i class="fas fa-link"></i>
+                Related Entity
+            </h3>
+
+
+            <div class="drawer-info-grid">
+
+
+                <div class="drawer-info-item">
+
+                    <span>
+                        Entity Type
+                    </span>
+
+                    <strong
+                        id="drawerRelatedEntityType">
+                        —
+                    </strong>
+
+                </div>
+
+
+
+                <div class="drawer-info-item">
+
+                    <span>
+                        Entity ID
+                    </span>
+
+                    <strong
+                        id="drawerRelatedEntityId">
+                        —
+                    </strong>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- RECIPIENT INFO -->
+
+        <div class="drawer-section">
+
+            <h3>
+                <i class="fas fa-user"></i>
+                Recipient Information
+            </h3>
+
+
+            <div class="drawer-recipient-box">
+
+                <div>
+
+                    <span>
+                        User ID
+                    </span>
+
+                    <strong
+                        id="drawerUserId">
+                        —
+                    </strong>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</aside>
+
+
+
+<!-- =========================================================
+     CREATE / EDIT MODAL
+========================================================= -->
+
+<div
+    class="notification-modal-overlay"
+    id="notificationModalOverlay">
+
+
+    <div class="notification-modal">
+
+
+        <div class="notification-modal-header">
+
+            <div>
+
+                <span class="modal-small-label">
+                    Notification Management
+                </span>
+
+                <h2
+                    id="notificationModalTitle">
+
+                    Create Notification
+
+                </h2>
+
+            </div>
+
+
+            <button
+                type="button"
+                class="modal-close-btn"
+                id="closeNotificationModal">
+
+                <i class="fas fa-times"></i>
+
+            </button>
+
+        </div>
+
+
+
+        <form
+            id="notificationForm"
+            autocomplete="off">
+
+
+            <input
+                type="hidden"
+                id="editNotificationId"
+                value="">
+
+
+
+            <!-- TITLE -->
+
+            <div class="form-group">
+
+                <label for="notificationTitle">
+
+                    Notification Title
+
+                    <span>*</span>
+
+                </label>
+
+                <input
+                    type="text"
+                    id="notificationTitle"
+                    maxlength="200"
+                    placeholder="Enter notification title"
+                    required>
+
+            </div>
+
+
+
+            <!-- TYPE -->
+
+            <div class="form-row">
+
+
+                <div class="form-group">
+
+                    <label for="notificationType">
+
+                        Notification Type
+
+                        <span>*</span>
+
+                    </label>
+
+                    <input
+                        type="text"
+                        id="notificationType"
+                        maxlength="50"
+                        placeholder="e.g. PLACEMENT"
+                        required>
+
+                </div>
+
+
+
+                <div class="form-group">
+
+                    <label for="notificationRecipient">
+
+                        Recipient User ID
+
+                        <span>*</span>
+
+                    </label>
+
+                    <input
+                        type="text"
+                        id="notificationRecipient"
+                        maxlength="36"
+                        placeholder="Enter user ID"
+                        required>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- MESSAGE -->
+
+            <div class="form-group">
+
+                <label for="notificationMessage">
+
+                    Message
+
+                    <span>*</span>
+
+                </label>
+
+                <textarea
+                    id="notificationMessage"
+                    rows="6"
+                    placeholder="Write notification message..."
+                    required></textarea>
+
+            </div>
+
+
+
+            <!-- RELATED ENTITY -->
+
+            <div class="form-row">
+
+
+                <div class="form-group">
+
+                    <label for="notificationRelatedType">
+
+                        Related Entity Type
+
+                    </label>
+
+                    <input
+                        type="text"
+                        id="notificationRelatedType"
+                        maxlength="50"
+                        placeholder="e.g. DRIVE">
+
+                </div>
+
+
+
+                <div class="form-group">
+
+                    <label for="notificationRelatedId">
+
+                        Related Entity ID
+
+                    </label>
+
+                    <input
+                        type="text"
+                        id="notificationRelatedId"
+                        maxlength="36"
+                        placeholder="Entity UUID">
+
+                </div>
+
+            </div>
+
+
+
+            <!-- ACTIONS -->
+
+            <div class="notification-modal-footer">
+
+                <button
+                    type="button"
+                    class="secondary-btn"
+                    id="cancelNotificationBtn">
+
+                    Cancel
+
+                </button>
+
+
+                <button
+                    type="submit"
+                    class="primary-btn"
+                    id="saveNotificationBtn">
+
+                    <i class="fas fa-save"></i>
+
+                    Save Notification
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+
+<!-- =========================================================
+     TOAST
+========================================================= -->
+
+<div
+    class="notification-toast"
+    id="notificationToast">
+
+
+    <div class="notification-toast-icon">
+
+        <i class="fas fa-check"></i>
+
+    </div>
+
+
+    <div class="notification-toast-content">
+
+        <strong
+            id="notificationToastTitle">
+
+            Success
+
+        </strong>
+
+        <span
+            id="notificationToastMessage">
+
+            Notification updated successfully.
+
+        </span>
+
+    </div>
+
+
+    <button
+        type="button"
+        id="closeNotificationToast">
+
+        <i class="fas fa-times"></i>
+
+    </button>
+
+</div>
+
+
+
+<!-- =========================================================
+     JAVASCRIPT
+========================================================= -->
+
+<script
+    src="{{ url_for('static', filename='js/admin/sidebar.js') }}">
+</script>
+
+<script
+    src="{{ url_for('static', filename='js/admin/topbar.js') }}">
+</script>
+
+<script
+    src="{{ url_for('static', filename='js/admin/notifications.js') }}">
+</script>
+
+</body>
+</html>

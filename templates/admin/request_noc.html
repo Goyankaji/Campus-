@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NOC Request | Student Portal - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/student-common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        .form-card {
+            background: var(--card-bg, #ffffff);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 18px;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .form-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+        .form-group label span.req { color: #ef4444; }
+        .form-control {
+            background: var(--input-bg, #f8fafc);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 13.5px;
+            color: var(--text-main);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .form-control:focus { border-color: #3b82f6; }
+        .info-box {
+            background: rgba(37, 99, 235, 0.05);
+            border-left: 4px solid #3b82f6;
+            padding: 14px 18px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: var(--text-main);
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="student-layout">
+        {% include "student/components/sidebar.html" %}
+        <div class="student-main-content">
+            {% include "student/components/topbar.html" %}
+            <main class="student-page-body">
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+                    <div>
+                        <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">No Objection Certificate (NOC) Request</h1>
+                        <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 4px;">Request an official NOC for internships, corporate training, academic conferences, or higher studies.</p>
+                    </div>
+                    <a href="/student/requests" class="btn-student btn-student-outline">
+                        <i class="fa-solid fa-arrow-left"></i> Back to All Requests
+                    </a>
+                </div>
+
+                <div class="info-box">
+                    <i class="fa-solid fa-circle-info" style="color: #3b82f6; margin-right: 6px;"></i>
+                    <strong>Dual-Approval Process:</strong> NOC requests require formal recommendation by the <strong>Training & Placement Officer (TPO)</strong> followed by final sanction from <strong>Higher Authority</strong>.
+                </div>
+
+                <div class="form-card">
+                    <form id="nocForm" enctype="multipart/form-data">
+                        <input type="hidden" name="request_type" value="NOC">
+
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Organization / University / Company <span class="req">*</span></label>
+                                <input type="text" name="company_name" class="form-control" placeholder="e.g. ISRO, DRDO, IBM, IIT Delhi" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Purpose of NOC <span class="req">*</span></label>
+                                <select name="category" class="form-control" required>
+                                    <option value="">Select Purpose</option>
+                                    <option value="Internship (6 Months / Final Semester)">Internship (6 Months / Final Semester)</option>
+                                    <option value="Summer / Winter Training">Summer / Winter Training</option>
+                                    <option value="Industrial Project Work">Industrial Project Work</option>
+                                    <option value="Higher Studies / Entrance Exam">Higher Studies / Entrance Exam</option>
+                                    <option value="Hackathon / Technical Competition">Hackathon / Technical Competition</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Duration Start Date</label>
+                                <input type="date" name="start_date" class="form-control">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Duration End Date</label>
+                                <input type="date" name="end_date" class="form-control">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Location / Mode</label>
+                                <input type="text" name="location" class="form-control" placeholder="e.g. Jaipur, Bengaluru, Hybrid">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Invitation / Offer Letter Document (PDF, DOCX)</label>
+                                <input type="file" name="document" class="form-control" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg">
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 24px;">
+                            <label>Reason & Justification <span class="req">*</span></label>
+                            <textarea name="description" class="form-control" rows="4" placeholder="Explain the opportunity details, attendance arrangement, and how it aligns with your curriculum..." required></textarea>
+                        </div>
+
+                        <div style="display: flex; justify-content: flex-end; gap: 12px;">
+                            <button type="reset" class="btn-student btn-student-outline">Reset</button>
+                            <button type="submit" id="btnSubmit" class="btn-student btn-student-primary">
+                                <i class="fa-solid fa-paper-plane"></i> Submit NOC Request
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/student/student-common.js') }}"></script>
+    <script>
+        document.getElementById("nocForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById("btnSubmit");
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Submitting...';
+
+            const formData = new FormData(e.target);
+
+            try {
+                const res = await fetch("/api/student/requests/submit", {
+                    method: "POST",
+                    body: formData
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    alert(data.message || "NOC Request submitted successfully!");
+                    window.location.href = "/student/requests";
+                } else {
+                    alert(data.message || "Failed to submit request.");
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit NOC Request';
+                }
+            } catch (err) {
+                alert("Network error submitting request.");
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit NOC Request';
+            }
+        });
+    </script>
+</body>
+</html>

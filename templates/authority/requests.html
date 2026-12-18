@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Requests Authorization | Higher Authority - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/authority/authority-common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    {% include "authority/components/sidebar.html" %}
+
+    <div class="authority-main">
+        {% set page_title = "Student Requests Authorization" %}
+        {% include "authority/components/topbar.html" %}
+
+        <main class="authority-content">
+            <!-- Filter Tabs -->
+            <div class="filter-tabs">
+                <button type="button" class="tab-btn {% if not initial_type or initial_type == 'ALL' %}active{% endif %}" onclick="switchTab('ALL', this)">All Submissions</button>
+                <button type="button" class="tab-btn {% if initial_type == 'OFF_CAMPUS' %}active{% endif %}" onclick="switchTab('OFF_CAMPUS', this)">Off Campus</button>
+                <button type="button" class="tab-btn {% if initial_type == 'NOC' %}active{% endif %}" onclick="switchTab('NOC', this)">NOC</button>
+                <button type="button" class="tab-btn {% if initial_type == 'PRE_PLACEMENT' %}active{% endif %}" onclick="switchTab('PRE_PLACEMENT', this)">Pre-Placement (PPO)</button>
+                <button type="button" class="tab-btn {% if initial_type == 'STARTUP' %}active{% endif %}" onclick="switchTab('STARTUP', this)">Startup Ventures</button>
+            </div>
+
+            <!-- 3-Stage Verification Pipeline Summary -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px;">
+                <div class="card" style="margin-bottom: 0; padding: 12px 16px; border-left: 3px solid var(--warning);">
+                    <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Pending My Review (Stage 2)</div>
+                    <div style="font-size: 20px; font-weight: 800; color: var(--warning);" id="sumPendingAuth">-</div>
+                </div>
+                <div class="card" style="margin-bottom: 0; padding: 12px 16px;">
+                    <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Awaiting HOD (Stage 1)</div>
+                    <div style="font-size: 20px; font-weight: 800; color: var(--text-main);" id="sumAwaitingHod">-</div>
+                </div>
+                <div class="card" style="margin-bottom: 0; padding: 12px 16px;">
+                    <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">At TPO (Stage 3)</div>
+                    <div style="font-size: 20px; font-weight: 800; color: var(--primary);" id="sumAwaitingTpo">-</div>
+                </div>
+                <div class="card" style="margin-bottom: 0; padding: 12px 16px;">
+                    <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Final Approved</div>
+                    <div style="font-size: 20px; font-weight: 800; color: var(--success);" id="sumFinalApproved">-</div>
+                </div>
+                <div class="card" style="margin-bottom: 0; padding: 12px 16px;">
+                    <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Total Requests</div>
+                    <div style="font-size: 20px; font-weight: 800; color: var(--text-main);" id="sumTotal">-</div>
+                </div>
+            </div>
+
+            <!-- Controls bar -->
+            <div class="controls-bar">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass" style="color: var(--text-dim);"></i>
+                    <input type="text" id="searchInput" placeholder="Search by student, enrollment, company..." oninput="debounceSearch()">
+                </div>
+
+                <div style="display: flex; gap: 12px; align-items: center;">
+                    <select class="filter-select" id="statusFilter" onchange="fetchRequests()">
+                        <option value="ALL">All Statuses</option>
+                        <option value="PENDING" selected>Pending My Review (Stage 2)</option>
+                        <option value="HOD_PENDING">Awaiting HOD (Stage 1)</option>
+                        <option value="TPO_PENDING">At TPO Final Review (Stage 3)</option>
+                        <option value="APPROVED">My Approved</option>
+                        <option value="FINAL_APPROVED">Final Approved</option>
+                        <option value="REJECTED">Rejected</option>
+                    </select>
+
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="fetchRequests()">
+                        <i class="fa-solid fa-rotate"></i> Refresh
+                    </button>
+                </div>
+            </div>
+
+            <!-- Requests Table Card -->
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Branch</th>
+                                <th>Request Type</th>
+                                <th>Company / Venture</th>
+                                <th>HOD (1)</th>
+                                <th>Authority (2)</th>
+                                <th>TPO (3)</th>
+                                <th>Final Status</th>
+                                <th>Submitted At</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="requestsTableBody">
+                            <tr><td colspan="10" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading requests...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Quick Action Modal -->
+    <div class="modal-overlay" id="actionModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 style="font-size: 16px; font-weight: 700; color: var(--text-main);" id="modalTitle">Review Request</h3>
+                <button type="button" onclick="closeModal()" style="background: none; border: none; font-size: 18px; color: var(--text-muted); cursor: pointer;">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="padding: 12px 16px; background: var(--bg-base); border-radius: 8px; margin-bottom: 16px;" id="modalSummaryBox">
+                    <!-- Populated dynamically -->
+                </div>
+
+                <div class="form-group">
+                    <label>Action to Execute</label>
+                    <div style="display: flex; gap: 16px; margin-top: 6px;">
+                        <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; text-transform: none;">
+                            <input type="radio" name="modalActionRadio" value="APPROVE" checked onchange="toggleRemarksRequirement()">
+                            <span style="font-weight: 600; color: var(--success);"><i class="fa-solid fa-circle-check"></i> Sanction &amp; Approve</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; text-transform: none;">
+                            <input type="radio" name="modalActionRadio" value="REJECT" onchange="toggleRemarksRequirement()">
+                            <span style="font-weight: 600; color: var(--danger);"><i class="fa-solid fa-circle-xmark"></i> Reject</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label id="remarksLabel">Authority Remarks / Comments <span style="color: var(--danger); display: none;" id="remarksRequiredMarker">*</span></label>
+                    <textarea class="form-control" id="modalRemarksInput" rows="3" placeholder="Provide justification, feedback, or verification remarks..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button type="button" class="btn btn-primary" id="modalSubmitBtn" onclick="submitModalAction()">Confirm Decision</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/authority/authority-common.js') }}"></script>
+    <script>
+        let currentTab = "{{ initial_type or 'ALL' }}";
+        let searchTimeout = null;
+        let activeModalRequestId = null;
+        let loadedRequestsMap = {};
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const statusParam = urlParams.get("status");
+            if (statusParam) {
+                document.getElementById("statusFilter").value = statusParam;
+            }
+            fetchRequests();
+        });
+
+        function switchTab(type, btn) {
+            currentTab = type;
+            document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            fetchRequests();
+        }
+
+        function debounceSearch() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(fetchRequests, 300);
+        }
+
+        function formatStagePill(st) {
+            const val = String(st || 'PENDING').toUpperCase();
+            if (val === 'APPROVED' || val === 'FINAL_APPROVED') {
+                return `<span class="badge badge-approved"><i class="fa-solid fa-check"></i> ${val === 'FINAL_APPROVED' ? 'FINAL APPROVED' : 'APPROVED'}</span>`;
+            }
+            if (val.includes('REJECTED')) {
+                return `<span class="badge badge-rejected"><i class="fa-solid fa-xmark"></i> ${escapeHtml(val.replace(/_/g, ' '))}</span>`;
+            }
+            if (val === 'AUTHORITY_PENDING') return `<span class="badge badge-pending">AUTHORITY STAGE</span>`;
+            if (val === 'HOD_PENDING') return `<span class="badge badge-secondary">HOD STAGE</span>`;
+            if (val === 'TPO_PENDING') return `<span class="badge badge-info">TPO STAGE</span>`;
+            return `<span class="badge badge-pending">${escapeHtml(val.replace(/_/g, ' '))}</span>`;
+        }
+
+        async function fetchRequests() {
+            const tbody = document.getElementById("requestsTableBody");
+            const search = document.getElementById("searchInput").value.trim();
+            const status = document.getElementById("statusFilter").value;
+
+            tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 24px; color: var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Loading requests...</td></tr>`;
+
+            try {
+                let url = `/api/authority/requests?type=${currentTab}&status=${status}`;
+                if (search) url += `&search=${encodeURIComponent(search)}`;
+
+                const res = await fetch(url);
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || "Failed to load");
+
+                const sum = data.summary_counts || {};
+                document.getElementById("sumPendingAuth").textContent = sum.pending_authority != null ? sum.pending_authority : '—';
+                document.getElementById("sumAwaitingHod").textContent = sum.awaiting_hod != null ? sum.awaiting_hod : '—';
+                document.getElementById("sumAwaitingTpo").textContent = sum.awaiting_tpo != null ? sum.awaiting_tpo : '—';
+                document.getElementById("sumFinalApproved").textContent = sum.final_approved != null ? sum.final_approved : '—';
+                document.getElementById("sumTotal").textContent = sum.total != null ? sum.total : '—';
+
+                const rows = data.data || [];
+                loadedRequestsMap = {};
+                rows.forEach(r => { loadedRequestsMap[r.request_id] = r; });
+
+                if (!rows.length) {
+                    const hint = status === 'PENDING' && (sum.awaiting_hod > 0 || sum.total > 0)
+                        ? ` (${sum.awaiting_hod || 0} awaiting Stage 1 HOD review, ${sum.awaiting_tpo || 0} forwarded to TPO — switch status filter to view all.)`
+                        : '';
+                    tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 32px; color: var(--text-muted);">No student requests found matching criteria.${hint}</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = rows.map(r => {
+                    const canAct = (r.hod_status === 'APPROVED') && (r.authority_status === 'PENDING') &&
+                        (r.final_status === 'AUTHORITY_PENDING' || r.final_status === 'PENDING');
+
+                    return `
+                        <tr>
+                            <td>
+                                <div style="font-weight: 700;">${escapeHtml(r.student_name)}</div>
+                                <div style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(r.enrollment_no)}</div>
+                            </td>
+                            <td><span class="badge badge-secondary">${escapeHtml(r.branch_code || 'B.Tech')}</span></td>
+                            <td><strong>${r.request_type.replace(/_/g, ' ')}</strong></td>
+                            <td>
+                                <div>${escapeHtml(r.company_name || r.title || '-')}</div>
+                                <div style="font-size: 11px; color: var(--text-muted);">${r.package_lpa ? r.package_lpa + ' LPA' : ''}</div>
+                            </td>
+                            <td>${formatStagePill(r.hod_status)}</td>
+                            <td>${formatStagePill(r.authority_status)}</td>
+                            <td>${formatStagePill(r.tpo_status)}</td>
+                            <td>${formatStagePill(r.final_status)}</td>
+                            <td><span style="font-size: 12px; color: var(--text-muted);">${r.submitted_at_formatted || '-'}</span></td>
+                            <td style="text-align: right; white-space: nowrap;">
+                                <a href="/authority/requests/${r.request_id}" class="btn btn-secondary btn-sm" title="View Full Dossier">
+                                    <i class="fa-solid fa-eye"></i> Details
+                                </a>
+                                ${canAct ? `
+                                    <button type="button" class="btn btn-primary btn-sm" onclick="openActionModal('${r.request_id}')">
+                                        <i class="fa-solid fa-stamp"></i> Action
+                                    </button>
+                                ` : ''}
+                            </td>
+                        </tr>
+                    `;
+                }).join("");
+
+            } catch (err) {
+                console.error(err);
+                tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 24px; color: var(--danger);">Failed to load requests. Please refresh.</td></tr>`;
+                showToast("Failed to fetch requests", "error");
+            }
+        }
+
+        function openActionModal(reqId) {
+            const req = loadedRequestsMap[reqId] || {};
+            activeModalRequestId = reqId;
+            const studentName = req.student_name || req.enrollment_no || 'Student';
+            const type = req.request_type || 'REQUEST';
+            const entity = req.company_name || req.title || '-';
+            document.getElementById("modalSummaryBox").innerHTML = `
+                <div style="font-weight: 700; color: var(--text-main); font-size: 14px;">${escapeHtml(studentName)}</div>
+                <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+                    Request: <strong>${escapeHtml(type.replace(/_/g, ' '))}</strong> &bull; Entity: <strong>${escapeHtml(entity)}</strong>
+                </div>
+            `;
+            document.querySelector("input[name='modalActionRadio'][value='APPROVE']").checked = true;
+            toggleRemarksRequirement();
+            document.getElementById("modalRemarksInput").value = "";
+            document.getElementById("actionModal").style.display = "flex";
+        }
+
+        function closeModal() {
+            document.getElementById("actionModal").style.display = "none";
+            activeModalRequestId = null;
+        }
+
+        function toggleRemarksRequirement() {
+            const isReject = document.querySelector("input[name='modalActionRadio']:checked").value === "REJECT";
+            document.getElementById("remarksRequiredMarker").style.display = isReject ? "inline" : "none";
+        }
+
+        async function submitModalAction() {
+            if (!activeModalRequestId) return;
+            const action = document.querySelector("input[name='modalActionRadio']:checked").value;
+            const remarks = document.getElementById("modalRemarksInput").value.trim();
+
+            if (action === "REJECT" && !remarks) {
+                showToast("Please provide mandatory remarks explaining the rejection reason.", "error");
+                document.getElementById("modalRemarksInput").focus();
+                return;
+            }
+
+            const btn = document.getElementById("modalSubmitBtn");
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Submitting...`;
+
+            try {
+                const res = await fetch(`/api/authority/requests/${activeModalRequestId}/action`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action, remarks })
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || "Failed to record decision");
+
+                showToast(data.message, "success");
+                closeModal();
+                fetchRequests();
+            } catch (err) {
+                console.error(err);
+                showToast(err.message || "Action failed", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = "Confirm Decision";
+            }
+        }
+    </script>
+</body>
+</html>

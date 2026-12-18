@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Company Placement Progress</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/company_progress.css') }}">
+</head>
+<body>
+  {% set back_url = {'admin':'/admin/companies','tpo':'/tpo/companies','authority':'/authority/companies','hod':'/hod/placements','tutor':'/tutor/placement-records'}[role] %}
+  <main class="wrap">
+    <a class="back" href="{{ back_url }}">← Back to placements</a>
+    <header><p class="eyebrow">PLACEMENT PROGRESS</p><h1 id="companyName">Loading company…</h1><p id="companyMeta" class="muted"></p><p id="companyDescription" class="muted"></p></header>
+    <div id="error" class="notice hidden"></div>
+    <p id="groupNote" class="notice"></p>
+    <p class="muted">Summary cards, application counts, selected-student details and standard placement totals below are PCE-scoped. Columns marked PG Only use the verified four-campus Poornima Group membership.</p>
+    <section id="cards" class="cards" aria-live="polite"></section>
+
+    <section class="panel">
+      <div class="panel-head"><div><h2>Placement drives</h2><p class="muted">Application records and final placements are separate. PG means Poornima Group.</p></div></div>
+      <div class="filters">
+        <label>Drive <select id="driveFilter"><option value="">All drives</option></select></label>
+        <label>Campus <select id="campusFilter"><option value="">All authorized campuses</option></select></label>
+        <label>Campus group <select id="groupFilter" disabled><option>Poornima Group (verified)</option></select></label>
+        <label>Drive status <select id="driveStatusFilter"><option value="">All statuses</option></select></label>
+      </div>
+      <div class="table-scroll"><table class="wide-table"><thead><tr>
+        <th>Drive</th><th>Job role</th><th>Package (LPA)</th><th>Drive date</th><th>Deadline</th><th>Campus</th><th>Drive status</th>
+        <th>Student Eligibility Criteria</th><th>Recorded Drive Description</th><th>Eligible Students (PG Only)</th><th>Students Nomination Received (PG Only)</th><th>Students Participate in the Drive (PG Only)</th><th>1st Round Cleared (Online Test / GD) (PG Only)</th><th>2nd Round Cleared (PG Only)</th><th>Students Appeared for (PI/HR Round) (PG Only)</th>
+        <th>PCE Applications</th><th>PCE Selected</th><th>PCE Rejected</th><th>PCE Pending</th><th>PCE Selection %</th>
+      </tr></thead><tbody id="drivesBody"><tr><td colspan="20">Loading…</td></tr></tbody></table></div>
+      <p class="footnote">PG means Poornima Group: PCE, PIET, JIET (Jodhpur), and PU, verified through active campus master records. Eligibility, nomination, participation, or appearance values show Not Available when their source records are not stored.</p>
+    </section>
+
+    <section class="panel"><h2>Round-wise progress</h2><p id="roundNote" class="muted"></p><div class="table-scroll"><table><thead><tr><th>Drive</th><th>Round</th><th>Students appearing</th><th>Passed</th><th>Rejected</th><th>Pending</th><th>Pass rate</th></tr></thead><tbody id="roundsBody"></tbody></table></div></section>
+
+    <section class="panel">
+      <div class="panel-head"><div><h2>Finally selected students</h2><p class="muted">Based on CONFIRMED or JOINED placement records. Complete recorded round results must all be PASSED; a student selected in multiple drives has a separate drive record.</p><p id="selectionNote" class="muted"></p></div><input id="search" type="search" placeholder="Search student name or registration number"></div>
+      <div class="filters">
+        <label>Course <select id="courseFilter"><option value="">All courses</option></select></label>
+        <label>Branch <select id="branchFilter"><option value="">All branches</option></select></label>
+        <label>Admission batch <select id="batchFilter"><option value="">All batches</option></select></label>
+        <label>Academic session <select id="sessionFilter"><option value="">All sessions</option></select></label>
+        <label>Selection status <select id="statusFilter"><option value="">All statuses</option><option>CONFIRMED</option><option>JOINED</option></select></label>
+      </div>
+      <div class="table-scroll"><table class="wide-table"><thead><tr><th>Student</th><th>Registration</th><th>Course</th><th>Branch</th><th>Campus / Group</th><th>Admission batch</th><th>Academic session</th><th>Company</th><th>Drive</th><th>Role</th><th>Package (LPA)</th><th>Selection status</th><th>Round verification</th><th>Final selection date</th></tr></thead><tbody id="selectedBody"><tr><td colspan="14">Loading…</td></tr></tbody></table></div>
+    </section>
+    <p class="footnote">The current schema has no company-description field or dedicated selection-date field. Group membership is determined only by the verified four-campus master list.</p>
+  </main>
+  <script>window.COMPANY_PROGRESS={role:{{ role|tojson }},companyId:{{ company_id|tojson }}};</script>
+  <script src="{{ url_for('static', filename='js/company_progress.js') }}"></script>
+</body></html>

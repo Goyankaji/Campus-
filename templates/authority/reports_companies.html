@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Corporate Recruiter Reports | Higher Authority - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/authority/authority-common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    {% include "authority/components/sidebar.html" %}
+
+    <div class="authority-main">
+        {% set page_title = "Corporate Recruiter Reports" %}
+        {% include "authority/components/topbar.html" %}
+
+        <main class="authority-content">
+            <!-- Header Action Controls -->
+            <div class="controls-bar">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass" style="color: var(--text-dim);"></i>
+                    <input type="text" id="searchInput" placeholder="Search by company name, sector, location..." oninput="filterCompanies()">
+                </div>
+
+                <div style="display: flex; gap: 12px; align-items: center;">
+                    <a href="/api/authority/reports/companies/export" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-file-csv"></i> Download CSV Report
+                    </a>
+
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="fetchCompanyReports()">
+                        <i class="fa-solid fa-rotate"></i> Refresh
+                    </button>
+                </div>
+            </div>
+
+            <!-- Company Report Table Card -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i class="fa-solid fa-building-user" style="color: var(--primary);"></i>
+                        Corporate Partner Hiring &amp; CTC Analytics
+                    </div>
+                    <span class="badge badge-info" id="companiesBadgeCount">Loading...</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Corporate Recruiter</th>
+                                <th>Industry / Sector</th>
+                                <th>Location</th>
+                                <th>Status</th>
+                                <th>Drives Held</th>
+                                <th>Applications</th>
+                                <th>Shortlisted</th>
+                                <th>Selections / Placed</th>
+                                <th>Average CTC</th>
+                                <th style="text-align: right;">Highest CTC</th>
+                            </tr>
+                        </thead>
+                        <tbody id="companiesReportTableBody">
+                            <tr><td colspan="10" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading corporate recruiter reports...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/authority/authority-common.js') }}"></script>
+    <script>
+        let allCompanyRecords = [];
+
+        document.addEventListener("DOMContentLoaded", () => {
+            fetchCompanyReports();
+        });
+
+        async function fetchCompanyReports() {
+            const tbody = document.getElementById("companiesReportTableBody");
+            try {
+                const res = await fetch("/api/authority/reports/companies");
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || "Failed to load company reports");
+
+                allCompanyRecords = data.companies || [];
+                document.getElementById("companiesBadgeCount").textContent = `${allCompanyRecords.length} Recruiters Evaluated`;
+
+                renderCompanyTable(allCompanyRecords);
+            } catch (err) {
+                console.error(err);
+                tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 24px; color: var(--danger);">Failed to load corporate reports.</td></tr>`;
+                showToast("Failed to fetch company reports", "error");
+            }
+        }
+
+        function filterCompanies() {
+            const query = (document.getElementById("searchInput").value || "").toLowerCase().trim();
+            const filtered = allCompanyRecords.filter(c =>
+                c.company_name.toLowerCase().includes(query) ||
+                c.industry.toLowerCase().includes(query) ||
+                c.location.toLowerCase().includes(query)
+            );
+            renderCompanyTable(filtered);
+        }
+
+        function renderCompanyTable(companies) {
+            const tbody = document.getElementById("companiesReportTableBody");
+            if (!companies.length) {
+                tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 24px; color: var(--text-muted);">No corporate records found.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = companies.map(c => `
+                <tr>
+                    <td>
+                        ${c.company_id ? `<a href="/authority/company-progress/${encodeURIComponent(c.company_id)}" style="font-weight: 700; color: var(--primary);">${escapeHtml(c.company_name)}</a>` : `<strong style="color: var(--text-main);">${escapeHtml(c.company_name)}</strong>`}
+                    </td>
+                    <td><span class="badge badge-secondary">${escapeHtml(c.industry)}</span></td>
+                    <td><span style="font-size: 12px; color: var(--text-muted);">${escapeHtml(c.location)}</span></td>
+                    <td><span class="badge ${c.status === 'ACTIVE' ? 'badge-approved' : 'badge-rejected'}">${c.status}</span></td>
+                    <td><strong>${c.total_drives}</strong></td>
+                    <td>${c.total_applications}</td>
+                    <td>${c.total_shortlisted}</td>
+                    <td><strong style="color: var(--success); font-size: 13.5px;">${c.total_placed}</strong></td>
+                    <td><span style="font-weight: 600; color: var(--text-main);">${c.avg_package > 0 ? c.avg_package.toFixed(2) + ' LPA' : '-'}</span></td>
+                    <td style="text-align: right;"><strong style="color: var(--success);">${c.max_package > 0 ? c.max_package.toFixed(2) + ' LPA' : '-'}</strong></td>
+                </tr>
+            `).join("");
+        }
+    </script>
+</body>
+</html>

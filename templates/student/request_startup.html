@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Startup Incubation & Support Request | Student Portal - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/student-common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        .form-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-sm);
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 18px;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .form-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+        .form-group label span.req { color: #ef4444; }
+        .form-control {
+            background: var(--bg-surface-elevated);
+            border: 1px solid var(--border-color-strong);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 13.5px;
+            color: var(--text-main);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .form-control:focus { border-color: #3b82f6; }
+        .info-box {
+            background: var(--info-bg);
+            border-left: 4px solid #3b82f6;
+            padding: 14px 18px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: var(--text-main);
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="student-layout">
+        {% include "student/components/sidebar.html" %}
+        <div class="student-main-content">
+            {% include "student/components/topbar.html" %}
+            <main class="student-page-body">
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+                    <div>
+                        <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Startup & Innovation Support Request</h1>
+                        <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 4px;">Submit student startup venture for institutional recognition, incubation facilities, mentor allocation, and placement exemption.</p>
+                    </div>
+                    <a href="/student/requests" class="btn-student btn-student-outline">
+                        <i class="fa-solid fa-arrow-left"></i> Back to All Requests
+                    </a>
+                </div>
+
+                <div class="info-box">
+                    <i class="fa-solid fa-circle-info" style="color: #3b82f6; margin-right: 6px;"></i>
+                    <strong>3-Stage Sequential Approval:</strong> Startup applications are reviewed sequentially by your <strong>Department HOD (Stage 1)</strong>, <strong>Higher Authority (Stage 2)</strong>, and the <strong>TPO / Incubation Committee (Stage 3)</strong>.
+                </div>
+
+                <div class="form-card">
+                    <form id="startupForm" enctype="multipart/form-data">
+                        <input type="hidden" name="request_type" value="STARTUP">
+
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Startup Venture Name <span class="req">*</span></label>
+                                <input type="text" name="title" class="form-control" placeholder="e.g. EduSphere AI, GreenPulse Energy" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Domain / Industry Sector <span class="req">*</span></label>
+                                <select name="category" class="form-control" required>
+                                    <option value="">Select Domain</option>
+                                    <option value="Artificial Intelligence / ML">Artificial Intelligence / ML</option>
+                                    <option value="EdTech">EdTech</option>
+                                    <option value="FinTech">FinTech</option>
+                                    <option value="CleanTech / Renewable Energy">CleanTech / Renewable Energy</option>
+                                    <option value="HealthTech / BioTech">HealthTech / BioTech</option>
+                                    <option value="AgriTech">AgriTech</option>
+                                    <option value="E-Commerce / D2C">E-Commerce / D2C</option>
+                                    <option value="SaaS / Cloud Tools">SaaS / Cloud Tools</option>
+                                    <option value="Hardware / IoT / Robotics">Hardware / IoT / Robotics</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Current Venture Stage <span class="req">*</span></label>
+                                <select name="stage" class="form-control" required>
+                                    <option value="Ideation / Conceptual Phase">Ideation / Conceptual Phase</option>
+                                    <option value="Prototype / Proof-of-Concept">Prototype / Proof-of-Concept</option>
+                                    <option value="Minimum Viable Product (MVP) Launched">Minimum Viable Product (MVP) Launched</option>
+                                    <option value="Early Customers / Active Traction">Early Customers / Active Traction</option>
+                                    <option value="Revenue Generating / Seed Funded">Revenue Generating / Seed Funded</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Team Members & Co-Founders</label>
+                                <input type="text" name="team_members" class="form-control" placeholder="e.g. Rahul Verma (ENR240002), Sneha Jain (ENR240003)">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Pitch Deck / Executive Summary (PDF)</label>
+                                <input type="file" name="document" class="form-control" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg">
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 24px;">
+                            <label>Executive Summary & Problem Statement <span class="req">*</span></label>
+                            <textarea name="description" class="form-control" rows="5" placeholder="Describe the core problem your startup solves, target market, proposed solution, and required campus support (lab access, mentorship, incubation)..." required></textarea>
+                        </div>
+
+                        <div style="display: flex; justify-content: flex-end; gap: 12px;">
+                            <button type="reset" class="btn-student btn-student-outline">Reset</button>
+                            <button type="submit" id="btnSubmit" class="btn-student btn-student-primary">
+                                <i class="fa-solid fa-paper-plane"></i> Submit Startup Application
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/student/student-common.js') }}"></script>
+    <script>
+        document.getElementById("startupForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById("btnSubmit");
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Submitting...';
+
+            const formData = new FormData(e.target);
+
+            try {
+                const res = await fetch("/api/student/requests/submit", {
+                    method: "POST",
+                    body: formData
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    alert(data.message || "Startup application submitted successfully!");
+                    window.location.href = "/student/requests";
+                } else {
+                    alert(data.message || "Failed to submit application.");
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit Startup Application';
+                }
+            } catch (err) {
+                alert("Network error submitting application.");
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit Startup Application';
+            }
+        });
+    </script>
+</body>
+</html>

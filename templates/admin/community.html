@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Community Management | Campus</title>
+
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for(
+            'static',
+            filename='css/admin/sidebar.css'
+        ) }}"
+    >
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for(
+            'static',
+            filename='css/admin/topbar.css'
+        ) }}"
+    >
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for(
+            'static',
+            filename='css/admin/community.css'
+        ) }}"
+    >
+
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    >
+
+</head>
+
+
+<body>
+
+<div class="admin-layout">
+
+    {% include 'admin/components/sidebar.html' %}
+
+
+    <main class="main-content">
+
+        {% include 'admin/components/topbar.html' %}
+
+
+        <section class="community-page">
+
+
+            <!-- HEADER -->
+
+            <div class="community-header">
+
+                <div>
+
+                    <div class="page-eyebrow">
+                        COMMUNICATION
+                    </div>
+
+                    <h1>
+                        Community Management
+                    </h1>
+
+                    <p>
+                        Monitor and moderate community
+                        discussions across Campus.
+                    </p>
+
+                </div>
+
+
+                <div class="community-header-actions">
+
+                    <button
+                        type="button"
+                        class="community-header-btn"
+                        id="refreshCommunityBtn"
+                    >
+                        <i class="fas fa-rotate-right"></i>
+                        Refresh
+                    </button>
+
+                    <button
+                        type="button"
+                        class="community-header-btn primary"
+                        id="exportCommunityBtn"
+                    >
+                        <i class="fas fa-file-export"></i>
+                        Export
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <!-- STATS -->
+
+            <div class="community-stats-grid">
+
+                <div class="community-stat-card">
+
+                    <div class="community-stat-icon">
+                        <i class="fas fa-comments"></i>
+                    </div>
+
+                    <div>
+                        <span>Total Posts</span>
+                        <strong id="totalCommunityPosts">
+                            0
+                        </strong>
+                    </div>
+
+                </div>
+
+
+                <div class="community-stat-card">
+
+                    <div class="community-stat-icon published">
+                        <i class="fas fa-circle-check"></i>
+                    </div>
+
+                    <div>
+                        <span>Published</span>
+                        <strong id="publishedCommunityPosts">
+                            0
+                        </strong>
+                    </div>
+
+                </div>
+
+
+                <div class="community-stat-card">
+
+                    <div class="community-stat-icon flagged">
+                        <i class="fas fa-flag"></i>
+                    </div>
+
+                    <div>
+                        <span>Flagged</span>
+                        <strong id="flaggedCommunityPosts">
+                            0
+                        </strong>
+                    </div>
+
+                </div>
+
+
+                <div class="community-stat-card">
+
+                    <div class="community-stat-icon hidden">
+                        <i class="fas fa-eye-slash"></i>
+                    </div>
+
+                    <div>
+                        <span>Hidden</span>
+                        <strong id="hiddenCommunityPosts">
+                            0
+                        </strong>
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- FILTERS -->
+
+            <div class="community-toolbar">
+
+                <div class="community-search">
+
+                    <i class="fas fa-search"></i>
+
+                    <input
+                        type="text"
+                        id="communitySearch"
+                        placeholder="Search posts, users, content..."
+                    >
+
+                </div>
+
+
+                <select id="communityCategory">
+
+                    <option value="">
+                        All Categories
+                    </option>
+
+                    <option value="GENERAL">
+                        General
+                    </option>
+
+                    <option value="PLACEMENT">
+                        Placement
+                    </option>
+
+                    <option value="ACADEMIC">
+                        Academic
+                    </option>
+
+                    <option value="CAREER">
+                        Career
+                    </option>
+
+                    <option value="EVENT">
+                        Event
+                    </option>
+
+                    <option value="ANNOUNCEMENT">
+                        Announcement
+                    </option>
+
+                </select>
+
+
+                <select id="communityStatus">
+
+                    <option value="">
+                        All Status
+                    </option>
+
+                    <option value="PUBLISHED">
+                        Published
+                    </option>
+
+                    <option value="FLAGGED">
+                        Flagged
+                    </option>
+
+                    <option value="HIDDEN">
+                        Hidden
+                    </option>
+
+                    <option value="DELETED">
+                        Deleted
+                    </option>
+
+                </select>
+
+
+                <button
+                    type="button"
+                    class="community-reset-btn"
+                    id="resetCommunityFilters"
+                >
+
+                    <i class="fas fa-rotate-left"></i>
+
+                    Reset
+
+                </button>
+
+            </div>
+
+
+            <!-- TABLE -->
+
+            <div class="community-table-card">
+
+                <div class="community-table-head">
+
+                    <div>
+
+                        <h2>
+                            Community Posts
+                        </h2>
+
+                        <span id="communityResultCount">
+                            0 results
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <div
+                    class="community-loading"
+                    id="communityLoading"
+                >
+
+                    <i class="fas fa-spinner fa-spin"></i>
+
+                    Loading community posts...
+
+                </div>
+
+
+                <div
+                    class="community-table-wrapper"
+                    id="communityTableWrapper"
+                >
+
+                    <table class="community-table">
+
+                        <thead>
+
+                        <tr>
+
+                            <th>Author</th>
+
+                            <th>Post</th>
+
+                            <th>Category</th>
+
+                            <th>Comments</th>
+
+                            <th>Status</th>
+
+                            <th>Created</th>
+
+                            <th>Action</th>
+
+                        </tr>
+
+                        </thead>
+
+
+                        <tbody
+                            id="communityTableBody"
+                        ></tbody>
+
+                    </table>
+
+                </div>
+
+
+                <div
+                    class="community-empty"
+                    id="communityEmpty"
+                >
+
+                    <div class="community-empty-icon">
+                        <i class="fas fa-comments"></i>
+                    </div>
+
+                    <h3>
+                        No community posts found
+                    </h3>
+
+                    <p>
+                        There are no community posts
+                        matching the selected filters.
+                    </p>
+
+                </div>
+
+
+                <!-- PAGINATION -->
+
+                <div class="community-pagination">
+
+                    <button
+                        type="button"
+                        id="prevCommunityPage"
+                    >
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+
+                    <div
+                        id="communityPagination"
+                    ></div>
+
+                    <button
+                        type="button"
+                        id="nextCommunityPage"
+                    >
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<!-- DRAWER -->
+
+<div
+    class="community-drawer"
+    id="communityDrawer"
+>
+
+    <div class="community-drawer-header">
+
+        <div>
+
+            <div class="page-eyebrow">
+                COMMUNITY POST
+            </div>
+
+            <h2 id="drawerCommunityTitle">
+                Post Details
+            </h2>
+
+        </div>
+
+
+        <button
+            type="button"
+            class="community-drawer-close"
+            id="closeCommunityDrawer"
+        >
+
+            <i class="fas fa-xmark"></i>
+
+        </button>
+
+    </div>
+
+
+    <div
+        class="community-drawer-body"
+        id="communityDrawerBody"
+    ></div>
+
+</div>
+
+
+<div
+    class="community-drawer-overlay"
+    id="communityDrawerOverlay"
+></div>
+
+
+<div
+    class="community-toast"
+    id="communityToast"
+></div>
+
+
+<script
+    src="{{ url_for(
+        'static',
+        filename='js/admin/sidebar.js'
+    ) }}"
+></script>
+
+<script
+    src="{{ url_for(
+        'static',
+        filename='js/admin/topbar.js'
+    ) }}"
+></script>
+
+<script
+    src="{{ url_for(
+        'static',
+        filename='js/admin/community.js'
+    ) }}"
+></script>
+
+</body>
+</html>

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drive Details | Tutor Portal - Poornima</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tutor/tutor-common.css') }}">
+    <style>
+        .drive-grid {
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 1024px) {
+            .drive-grid { grid-template-columns: 1fr; }
+        }
+        .spec-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 13px;
+        }
+        .spec-item:last-child { border-bottom: none; }
+        .spec-label { color: var(--text-muted); font-weight: 600; }
+        .spec-val { color: var(--text-main); font-weight: 700; text-align: right; }
+    </style>
+</head>
+<body>
+    <div class="tutor-sidebar">
+        {% include 'tutor/components/sidebar.html' %}
+    </div>
+
+    <div class="tutor-main">
+        {% set page_title = "Placement Drive Dossier & Mentee Progress" %}
+        {% include 'tutor/components/topbar.html' %}
+
+        <main class="tutor-content">
+            <div style="margin-bottom: 20px;">
+                <a href="/tutor/placement-drives" class="btn btn-secondary btn-sm">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Placement Drives
+                </a>
+            </div>
+
+            <!-- Monitoring Notice Banner -->
+            <div style="background: rgba(99, 102, 241, 0.08); border-left: 4px solid var(--primary); padding: 14px 18px; border-radius: var(--radius-md); font-size: 13px; margin-bottom: 24px; display: flex; align-items: flex-start; gap: 12px;">
+                <i class="fa-solid fa-circle-info" style="color: var(--primary); font-size: 18px; margin-top: 2px;"></i>
+                <div style="line-height: 1.5;">
+                    <strong style="color: var(--text-main);">Mentee Drive Participation Oversight:</strong>
+                    <span style="color: var(--text-muted);"> This dossier reflects the current application and interview round stages of your assigned class mentees. Operational administration and stage score entry are managed by the TPO.</span>
+                </div>
+            </div>
+
+            <!-- Loading Box -->
+            <div id="loadingBox" style="text-align: center; padding: 60px; color: var(--text-muted);">
+                <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+                <div style="margin-top: 12px; font-weight: 600;">Loading drive dossier and mentee participants...</div>
+            </div>
+
+            <div id="driveContent" style="display: none;">
+                <div class="drive-grid">
+                    <!-- Left Column: Drive Specifications -->
+                    <div>
+                        <div class="card-panel">
+                            <div class="card-panel-header">
+                                <div class="card-panel-title">
+                                    <i class="fa-solid fa-building" style="color: var(--primary);"></i> Drive Specifications
+                                </div>
+                                <div id="driveStatusBadge"></div>
+                            </div>
+                            <h2 style="font-size: 18px; font-weight: 800; color: var(--text-main); margin-bottom: 4px;" id="driveTitle">-</h2>
+                            <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;" id="driveCompany">-</div>
+
+                            <div class="spec-item">
+                                <span class="spec-label">Job Role</span>
+                                <span class="spec-val" id="driveRole">-</span>
+                            </div>
+                            <div class="spec-item">
+                                <span class="spec-label">Compensation (CTC)</span>
+                                <span class="spec-val" style="color: var(--primary); font-size: 14px;" id="drivePackage">-</span>
+                            </div>
+                            <div class="spec-item">
+                                <span class="spec-label">Location</span>
+                                <span class="spec-val" id="driveLocation">-</span>
+                            </div>
+                            <div class="spec-item">
+                                <span class="spec-label">Minimum CGPA</span>
+                                <span class="spec-val" id="driveCgpa">-</span>
+                            </div>
+                            <div class="spec-item">
+                                <span class="spec-label">Max Active Backlogs</span>
+                                <span class="spec-val" id="driveBacklogs">-</span>
+                            </div>
+                            <div class="spec-item">
+                                <span class="spec-label">Drive Date</span>
+                                <span class="spec-val" id="driveDate">-</span>
+                            </div>
+                            <div class="spec-item">
+                                <span class="spec-label">Application Deadline</span>
+                                <span class="spec-val" id="driveDeadline">-</span>
+                            </div>
+
+                            <div style="margin-top: 18px;">
+                                <div style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Job Description</div>
+                                <div style="font-size: 12.5px; color: var(--text-main); line-height: 1.5; margin-top: 6px;" id="driveDesc">-</div>
+                            </div>
+                        </div>
+
+                        <!-- Rounds List -->
+                        <div class="card-panel">
+                            <div class="card-panel-header">
+                                <div class="card-panel-title">
+                                    <i class="fa-solid fa-list-check" style="color: var(--secondary);"></i> Selection Rounds
+                                </div>
+                            </div>
+                            <div id="roundsList" style="display: flex; flex-direction: column; gap: 8px;">
+                                <div style="font-size: 12px; color: var(--text-muted);">No rounds defined yet.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Mentee Applicants Table -->
+                    <div>
+                        <div class="card-panel">
+                            <div class="card-panel-header">
+                                <div class="card-panel-title">
+                                    <i class="fa-solid fa-users" style="color: var(--primary);"></i> Assigned Mentees Participation Roster
+                                </div>
+                                <div id="menteesAppliedCount" style="font-size: 13px; font-weight: 700; color: var(--text-muted);">
+                                    0 mentees applied
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table-custom">
+                                    <thead>
+                                        <tr>
+                                            <th>Student</th>
+                                            <th>CGPA</th>
+                                            <th>Backlogs</th>
+                                            <th>Applied Date</th>
+                                            <th>Current Stage</th>
+                                            <th>Rounds Cleared</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="menteesTbody">
+                                        <tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading mentee roster...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tutor/tutor-common.js') }}"></script>
+    <script>
+        const driveId = "{{ drive_id }}";
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadDriveDetails();
+        });
+
+        async function loadDriveDetails() {
+            try {
+                const res = await fetch(`/api/tutor/placement-drives/${driveId}`);
+                const data = await res.json();
+
+                if (!data.success) throw new Error(data.message || "Failed to load drive details");
+
+                document.getElementById("loadingBox").style.display = "none";
+                document.getElementById("driveContent").style.display = "block";
+
+                const d = data.drive || {};
+                renderSpecs(d);
+                renderRounds(data.rounds || []);
+                renderMenteeRoster(data.mentees_applied || []);
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById("loadingBox").innerHTML = `
+                    <div style="color: var(--danger);">
+                        <i class="fa-solid fa-circle-exclamation fa-2x"></i>
+                        <div style="margin-top: 12px; font-weight: 700;">${escapeHtml(err.message)}</div>
+                        <a href="/tutor/placement-drives" class="btn btn-secondary btn-sm" style="margin-top: 16px;">Back to Drives</a>
+                    </div>
+                `;
+            }
+        }
+
+        function renderSpecs(d) {
+            document.getElementById("driveTitle").textContent = d.drive_name || "Placement Drive";
+            document.getElementById("driveCompany").textContent = d.company_name || "Recruitment Partner";
+            document.getElementById("driveRole").textContent = d.job_role || "-";
+            document.getElementById("drivePackage").textContent = d.package_lpa ? `${d.package_lpa} LPA` : "Not Disclosed";
+            document.getElementById("driveLocation").textContent = d.work_location || "Pan India";
+            document.getElementById("driveCgpa").textContent = d.minimum_cgpa !== null ? d.minimum_cgpa : "No cutoff";
+            document.getElementById("driveBacklogs").textContent = d.minimum_backlogs || 0;
+            document.getElementById("driveDate").textContent = d.drive_date_formatted || "-";
+            document.getElementById("driveDeadline").textContent = d.deadline_formatted || "-";
+            document.getElementById("driveDesc").textContent = d.job_description || "Detailed JD provided during pre-placement talk.";
+
+            const statusBadge = document.getElementById("driveStatusBadge");
+            if (d.drive_status === 'OPEN') statusBadge.innerHTML = `<span class="badge badge-approved">Open</span>`;
+            else if (d.drive_status === 'CLOSED') statusBadge.innerHTML = `<span class="badge badge-pending">Closed</span>`;
+            else if (d.drive_status === 'COMPLETED') statusBadge.innerHTML = `<span class="badge badge-info">Completed</span>`;
+            else statusBadge.innerHTML = `<span class="badge badge-secondary">${escapeHtml(d.drive_status)}</span>`;
+        }
+
+        function renderRounds(rounds) {
+            const container = document.getElementById("roundsList");
+            if (!rounds.length) {
+                container.innerHTML = `<div style="font-size: 12.5px; color: var(--text-muted);">No selection rounds registered.</div>`;
+                return;
+            }
+
+            container.innerHTML = rounds.map(r => `
+                <div style="background: var(--bg-base); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+                    <div style="font-size: 13px; font-weight: 700;">Round ${r.round_number}: ${escapeHtml(r.round_name)}</div>
+                    <span class="badge badge-secondary" style="font-size: 10px;">${escapeHtml(r.status || 'SCHEDULED')}</span>
+                </div>
+            `).join("");
+        }
+
+        function renderMenteeRoster(list) {
+            const tbody = document.getElementById("menteesTbody");
+            document.getElementById("menteesAppliedCount").textContent = `${list.length} assigned mentees participating`;
+
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--text-muted);">None of your assigned mentees applied to this drive.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(m => {
+                let stageBadge = '<span class="badge badge-secondary">Applied</span>';
+                if (m.is_placed) stageBadge = '<span class="badge badge-approved"><i class="fa-solid fa-check"></i> Selected / Placed</span>';
+                else if (m.application_status === 'SHORTLISTED') stageBadge = '<span class="badge badge-pending"><i class="fa-solid fa-clock"></i> Shortlisted</span>';
+                else if (m.application_status === 'REJECTED') stageBadge = '<span class="badge badge-rejected"><i class="fa-solid fa-xmark"></i> Rejected</span>';
+
+                const roundsHtml = m.rounds && m.rounds.length ? m.rounds.map(rr => `
+                    <span class="badge ${rr.status === 'PASSED' ? 'badge-approved' : (rr.status === 'FAILED' ? 'badge-rejected' : 'badge-secondary')}" style="font-size: 10px; margin-right: 4px;">
+                        ${escapeHtml(rr.round_name)}: ${escapeHtml(rr.status)}
+                    </span>
+                `).join("") : '<span style="font-size: 11.5px; color: var(--text-muted);">No round reports</span>';
+
+                return `
+                    <tr>
+                        <td>
+                            <div style="font-weight: 700;">${escapeHtml(m.student_name)}</div>
+                            <div style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(m.enrollment_no)} &bull; ${escapeHtml(m.branch_code)}</div>
+                        </td>
+                        <td><strong>${m.cgpa !== null ? Number(m.cgpa).toFixed(2) : '-'}</strong></td>
+                        <td>
+                            ${m.backlogs > 0 
+                                ? `<span style="color: var(--danger); font-weight: 700;">${m.backlogs}</span>` 
+                                : `<span style="color: var(--success);"><i class="fa-solid fa-check"></i></span>`}
+                        </td>
+                        <td><span style="font-size: 12px; color: var(--text-muted);">${escapeHtml(m.applied_at_formatted)}</span></td>
+                        <td>${stageBadge}</td>
+                        <td>${roundsHtml}</td>
+                        <td>
+                            <a href="/tutor/students/${m.student_id}" class="btn btn-secondary btn-sm" title="View Student Dossier">
+                                <i class="fa-solid fa-id-card"></i> Profile
+                            </a>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+    </script>
+</body>
+</html>

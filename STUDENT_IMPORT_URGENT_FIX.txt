@@ -1,0 +1,13 @@
+URGENT STUDENT IMPORT FIX - 2026-10-04
+
+Fixed:
+1. Normalized branch alias keys with the same normalization used for Excel values.
+2. Treat B.Tech / BTECH consistently in branch resolution.
+3. JDAT is mapped to the existing JIET campus; no JDAT campus is created.
+4. If JIET has no BCA course master, create the legitimate JIET/BCA course during import.
+5. Missing BCA/MCA specialization branches are provisioned only under the resolved course.
+6. Existing canonical B.Tech branches are reused.
+7. Existing registration numbers are skipped safely.
+
+Test workbook: Students Details, 394 populated registration rows.
+Expected resolver behavior: all 394 rows resolve campus/course/branch; one duplicate registration is skipped if importing into an empty student table, while existing database duplicates are skipped as usual.

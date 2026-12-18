@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Authority Settings | Higher Authority - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/authority/authority-common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    {% include "authority/components/sidebar.html" %}
+
+    <div class="authority-main">
+        {% set page_title = "Higher Authority Portal Settings" %}
+        {% include "authority/components/topbar.html" %}
+
+        <main class="authority-content">
+            <div style="margin-bottom: 24px;">
+                <h2 style="font-size: 20px; font-weight: 800; color: var(--text-main);">Higher Authority Settings</h2>
+                <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Manage portal interface theme, executive notification alerts, and security options.</p>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 24px; max-width: 800px;">
+                <!-- Appearance Settings -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-palette" style="color: var(--primary);"></i>
+                            Appearance &amp; Theming Parity
+                        </div>
+                    </div>
+                    <div>
+                        <p style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 16px;">
+                            Choose your preferred color theme. The theme selection persists across browser reloads and syncs with all portals via <code>campus-admin-theme</code>.
+                        </p>
+                        <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                            <label style="display: flex; align-items: center; gap: 10px; background: var(--bg-base); border: 1px solid var(--border-color); padding: 12px 20px; border-radius: 8px; cursor: pointer;">
+                                <input type="radio" name="portal_theme" value="light" id="themeLightRadio" onchange="applyThemeSetting('light')">
+                                <span style="font-weight: 600;"><i class="fa-solid fa-sun" style="color: #f59e0b;"></i> Light Mode</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 10px; background: var(--bg-base); border: 1px solid var(--border-color); padding: 12px 20px; border-radius: 8px; cursor: pointer;">
+                                <input type="radio" name="portal_theme" value="dark" id="themeDarkRadio" onchange="applyThemeSetting('dark')">
+                                <span style="font-weight: 600;"><i class="fa-solid fa-moon" style="color: #6366f1;"></i> Dark Mode</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Executive Alerts -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-bell" style="color: var(--warning);"></i>
+                            Executive Notification Preferences
+                        </div>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 14px; font-size: 13.5px;">
+                        <label style="display: flex; align-items: center; gap: 12px; cursor: pointer;">
+                            <input type="checkbox" id="prefDualApproval" checked>
+                            <span>Immediate notification when student requests receive TPO approval and require Higher Authority sanction</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 12px; cursor: pointer;">
+                            <input type="checkbox" id="prefDirectSubmissions" checked>
+                            <span>Immediate notification on student direct submissions (Off-Campus, NOC, PPO, Startup)</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 12px; cursor: pointer;">
+                            <input type="checkbox" id="prefDriveMilestones" checked>
+                            <span>Daily digest of active placement drive completions and student placement selections</span>
+                        </label>
+                    </div>
+                    <div style="margin-top: 20px;">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="saveAlertPreferences()">
+                            <i class="fa-solid fa-check"></i> Save Preferences
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Security & Session Information -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-shield-halved" style="color: var(--success);"></i>
+                            Institutional Security &amp; Authorization Level
+                        </div>
+                    </div>
+                    <div style="font-size: 13px; line-height: 1.6; color: var(--text-muted);">
+                        <p>
+                            Your session operates under the <strong>HIGHER_AUTHORITY</strong> executive role. You possess full co-equal sanction authority on all student requests and supervisory visibility across all placement operations.
+                        </p>
+                        <div style="margin-top: 14px; display: flex; gap: 12px; flex-wrap: wrap;">
+                            <a href="/change-password" class="btn btn-secondary btn-sm">
+                                <i class="fa-solid fa-key"></i> Update Security Password
+                            </a>
+                            <a href="/logout" class="btn btn-secondary btn-sm" style="color: var(--danger);">
+                                <i class="fa-solid fa-right-from-bracket"></i> End Session (Logout)
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/authority/authority-common.js') }}"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            syncThemeRadios();
+        });
+
+        function syncThemeRadios() {
+            const currentTheme = document.documentElement.getAttribute('data-theme') || localStorage.getItem('campus-admin-theme') || 'light';
+            if (currentTheme === 'dark') {
+                document.getElementById('themeDarkRadio').checked = true;
+            } else {
+                document.getElementById('themeLightRadio').checked = true;
+            }
+        }
+
+        function applyThemeSetting(mode) {
+            document.documentElement.setAttribute('data-theme', mode);
+            localStorage.setItem('campus-admin-theme', mode);
+            showToast(`Theme changed to ${mode} mode`, "info");
+        }
+
+        function saveAlertPreferences() {
+            showToast("Notification preferences updated successfully", "success");
+        }
+    </script>
+</body>
+</html>

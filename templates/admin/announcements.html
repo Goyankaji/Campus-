@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Announcements | Campus Admin</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/sidebar.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/topbar.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/announcements.css') }}">
+
+</head>
+
+
+<body>
+
+    <!-- SIDEBAR -->
+
+    {% include 'admin/components/sidebar.html' %}
+
+
+    <!-- TOPBAR -->
+
+    {% include 'admin/components/topbar.html' %}
+
+
+    <!-- MAIN -->
+
+    <main class="main-content">
+
+        <div class="announcement-page">
+
+
+            <!-- =================================================
+                 HEADER
+            ================================================== -->
+
+            <div class="page-header">
+
+                <div>
+
+                    <div class="page-eyebrow">
+                        COMMUNICATION
+                    </div>
+
+                    <h1>
+                        Announcements
+                    </h1>
+
+                    <p>
+                        Create and manage announcements for students,
+                        faculty and campus users.
+                    </p>
+
+                </div>
+
+
+                <div class="header-actions">
+
+                    <button
+                        type="button"
+                        class="secondary-btn"
+                        id="refreshAnnouncementsBtn">
+
+                        ↻ Refresh
+
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="primary-btn"
+                        id="createAnnouncementBtn">
+
+                        + Create Announcement
+
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 STATS
+            ================================================== -->
+
+            <div class="stats-grid">
+
+
+                <div class="stat-card">
+
+                    <div class="stat-icon purple">
+                        ▤
+                    </div>
+
+                    <div>
+
+                        <span>
+                            Total Announcements
+                        </span>
+
+                        <strong id="totalAnnouncements">
+                            0
+                        </strong>
+
+                        <small>
+                            All records
+                        </small>
+
+                    </div>
+
+                </div>
+
+
+                <div class="stat-card">
+
+                    <div class="stat-icon green">
+                        ✓
+                    </div>
+
+                    <div>
+
+                        <span>
+                            Published
+                        </span>
+
+                        <strong id="publishedAnnouncements">
+                            0
+                        </strong>
+
+                        <small>
+                            Currently published
+                        </small>
+
+                    </div>
+
+                </div>
+
+
+                <div class="stat-card">
+
+                    <div class="stat-icon orange">
+                        ◷
+                    </div>
+
+                    <div>
+
+                        <span>
+                            Scheduled
+                        </span>
+
+                        <strong id="scheduledAnnouncements">
+                            0
+                        </strong>
+
+                        <small>
+                            Future announcements
+                        </small>
+
+                    </div>
+
+                </div>
+
+
+                <div class="stat-card">
+
+                    <div class="stat-icon blue">
+                        □
+                    </div>
+
+                    <div>
+
+                        <span>
+                            Drafts
+                        </span>
+
+                        <strong id="draftAnnouncements">
+                            0
+                        </strong>
+
+                        <small>
+                            Not published
+                        </small>
+
+                    </div>
+
+                </div>
+
+
+            </div>
+
+
+            <!-- =================================================
+                 FILTERS
+            ================================================== -->
+
+            <section class="filter-card">
+
+                <div class="section-heading">
+
+                    <h3>
+                        Announcement Filters
+                    </h3>
+
+                    <p>
+                        Search and filter announcements.
+                    </p>
+
+                </div>
+
+
+                <div class="filter-grid">
+
+
+                    <div class="filter-field search-field">
+
+                        <label>
+                            Search
+                        </label>
+
+                        <input
+                            type="text"
+                            id="announcementSearch"
+                            placeholder="Search title or description...">
+
+                    </div>
+
+
+                    <div class="filter-field">
+
+                        <label>
+                            Status
+                        </label>
+
+                        <select id="announcementStatus">
+
+                            <option value="">
+                                All Status
+                            </option>
+
+                            <option value="DRAFT">
+                                Draft
+                            </option>
+
+                            <option value="PUBLISHED">
+                                Published
+                            </option>
+
+                            <option value="ARCHIVED">
+                                Archived
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                    <div class="filter-field">
+
+                        <label>
+                            Campus
+                        </label>
+
+                        <select id="announcementCampus">
+
+                            <option value="">
+                                All Campuses
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                    <div class="filter-buttons">
+
+                        <button
+                            type="button"
+                            class="primary-btn"
+                            id="applyAnnouncementFilters">
+
+                            Apply
+
+                        </button>
+
+
+                        <button
+                            type="button"
+                            class="secondary-btn"
+                            id="resetAnnouncementFilters">
+
+                            Reset
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================================
+                 TABLE
+            ================================================== -->
+
+            <section class="table-card">
+
+
+                <div class="table-header">
+
+                    <div>
+
+                        <h3>
+                            All Announcements
+                        </h3>
+
+                        <p id="announcementResultText">
+                            Showing 0 announcements
+                        </p>
+
+                    </div>
+
+
+                    <div class="record-count">
+
+                        <span id="announcementCount">
+                            0
+                        </span>
+
+                        Records
+
+                    </div>
+
+                </div>
+
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th>
+                                    ANNOUNCEMENT
+                                </th>
+
+                                <th>
+                                    CAMPUS
+                                </th>
+
+                                <th>
+                                    TARGET
+                                </th>
+
+                                <th>
+                                    PUBLISH FROM
+                                </th>
+
+                                <th>
+                                    PUBLISH UNTIL
+                                </th>
+
+                                <th>
+                                    STATUS
+                                </th>
+
+                                <th>
+                                    CREATED BY
+                                </th>
+
+                                <th>
+                                    ACTION
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody id="announcementsTableBody">
+                        </tbody>
+
+                    </table>
+
+
+                    <div
+                        class="table-message"
+                        id="announcementLoading">
+
+                        Loading announcements...
+
+                    </div>
+
+
+                    <div
+                        class="table-message empty"
+                        id="announcementEmpty">
+
+                        <div class="empty-icon">
+                            ▤
+                        </div>
+
+                        <h3>
+                            No announcements found
+                        </h3>
+
+                        <p>
+                            Create your first announcement.
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <!-- PAGINATION -->
+
+                <div class="pagination">
+
+                    <button
+                        type="button"
+                        id="prevAnnouncementPage">
+
+                        ‹
+
+                    </button>
+
+
+                    <div id="announcementPagination">
+                    </div>
+
+
+                    <button
+                        type="button"
+                        id="nextAnnouncementPage">
+
+                        ›
+
+                    </button>
+
+                </div>
+
+            </section>
+
+        </div>
+
+    </main>
+
+
+    <!-- =====================================================
+         CREATE / EDIT MODAL
+    ====================================================== -->
+
+    <div
+        class="modal-overlay"
+        id="announcementModalOverlay">
+
+        <div class="announcement-modal">
+
+
+            <div class="modal-header">
+
+                <div>
+
+                    <span>
+                        ANNOUNCEMENT
+                    </span>
+
+                    <h2 id="announcementModalTitle">
+                        Create Announcement
+                    </h2>
+
+                </div>
+
+
+                <button
+                    type="button"
+                    id="closeAnnouncementModal">
+
+                    ×
+
+                </button>
+
+            </div>
+
+
+            <form id="announcementForm">
+
+
+                <input
+                    type="hidden"
+                    id="announcementId">
+
+
+                <div class="form-grid">
+
+
+                    <!-- TITLE -->
+
+                    <div class="form-field full">
+
+                        <label>
+                            Announcement Title
+                        </label>
+
+                        <input
+                            type="text"
+                            id="announcementTitle"
+                            maxlength="200"
+                            required
+                            placeholder="Enter announcement title">
+
+                    </div>
+
+
+                    <!-- CAMPUS -->
+
+                    <div class="form-field">
+
+                        <label>
+                            Announcement Campus
+                            <span>*</span>
+                        </label>
+
+                        <select
+                            id="announcementFormCampus"
+                            required>
+
+                            <option value="">
+                                Select Campus
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- STATUS -->
+
+                    <div class="form-field">
+
+                        <label>
+                            Status
+                        </label>
+
+                        <select
+                            id="announcementFormStatus">
+
+                            <option value="DRAFT">
+                                Draft
+                            </option>
+
+                            <option value="PUBLISHED">
+                                Published
+                            </option>
+
+                            <option value="ARCHIVED">
+                                Archived
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- PUBLISH FROM -->
+
+                    <div class="form-field">
+
+                        <label>
+                            Publish From
+                        </label>
+
+                        <input
+                            type="datetime-local"
+                            id="announcementPublishFrom">
+
+                    </div>
+
+
+                    <!-- PUBLISH UNTIL -->
+
+                    <div class="form-field">
+
+                        <label>
+                            Publish Until
+                        </label>
+
+                        <input
+                            type="datetime-local"
+                            id="announcementPublishUntil">
+
+                    </div>
+
+
+                    <!-- DESCRIPTION -->
+
+                    <div class="form-field full">
+
+                        <label>
+                            Announcement Message
+                        </label>
+
+                        <textarea
+                            id="announcementDescription"
+                            rows="6"
+                            required
+                            placeholder="Write your announcement here..."></textarea>
+
+                    </div>
+
+
+                </div>
+
+
+                <!-- =================================================
+                     TARGETING
+                ================================================== -->
+
+                <div class="target-section">
+
+                    <div class="target-heading">
+
+                        <div>
+
+                            <h3>
+                                Target Audience
+                            </h3>
+
+                            <p>
+                                Select who should receive this announcement.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="target-grid">
+
+
+                        <!-- ROLE -->
+
+                        <div class="target-box">
+
+                            <label>
+                                User Role
+                            </label>
+
+                            <select id="targetRole">
+
+                                <option value="">
+                                    No Role Target
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- CAMPUS -->
+
+                        <div class="target-box">
+
+                            <label>
+                                Target Campus
+                            </label>
+
+                            <select id="targetCampus">
+
+                                <option value="">
+                                    No Campus Target
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- COURSE -->
+
+                        <div class="target-box">
+
+                            <label>
+                                Course
+                            </label>
+
+                            <select id="targetCourse">
+
+                                <option value="">
+                                    No Course Target
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- BRANCH -->
+
+                        <div class="target-box">
+
+                            <label>
+                                Branch
+                            </label>
+
+                            <select id="targetBranch">
+
+                                <option value="">
+                                    No Branch Target
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- BATCH -->
+
+                        <div class="target-box">
+
+                            <label>
+                                Academic Batch
+                            </label>
+
+                            <select id="targetBatch">
+
+                                <option value="">
+                                    No Batch Target
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="target-note">
+
+                        You can combine multiple targeting options.
+                        For example, select a role and branch to target
+                        students from a specific branch.
+
+                    </div>
+
+                </div>
+
+
+                <!-- FORM ACTIONS -->
+
+                <div class="modal-actions">
+
+                    <button
+                        type="button"
+                        class="secondary-btn"
+                        id="cancelAnnouncementBtn">
+
+                        Cancel
+
+                    </button>
+
+
+                    <button
+                        type="submit"
+                        class="primary-btn"
+                        id="saveAnnouncementBtn">
+
+                        Save Announcement
+
+                    </button>
+
+                </div>
+
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         DETAILS DRAWER
+    ====================================================== -->
+
+    <div
+        class="drawer-overlay"
+        id="announcementDrawerOverlay">
+    </div>
+
+
+    <aside
+        class="announcement-drawer"
+        id="announcementDrawer">
+
+
+        <div class="drawer-header">
+
+            <div>
+
+                <span>
+                    ANNOUNCEMENT DETAILS
+                </span>
+
+                <h2>
+                    Announcement
+                </h2>
+
+            </div>
+
+
+            <button
+                type="button"
+                id="closeAnnouncementDrawer">
+
+                ×
+
+            </button>
+
+        </div>
+
+
+        <div
+            class="drawer-body"
+            id="announcementDrawerBody">
+        </div>
+
+    </aside>
+     <script src="{{ url_for('static', filename='js/admin/sidebar.js') }}"></script>
+     <script src="{{ url_for('static', filename='js/admin/topbar.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/admin/announcements.js') }}"></script>
+
+</body>
+
+</html>

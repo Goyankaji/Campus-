@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Student Portal - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/student-common.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/dashboard.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <div class="student-layout">
+        {% include "student/components/sidebar.html" %}
+        <div class="student-main-content">
+            {% include "student/components/topbar.html" %}
+            <main class="student-page-body">
+
+<!-- KPI Stats Overview -->
+<div class="dashboard-grid">
+    <div class="kpi-card">
+        <div class="kpi-icon primary"><i class="fa-solid fa-briefcase"></i></div>
+        <div>
+            <div class="kpi-number" id="kpiEligibleDrives">-</div>
+            <div class="kpi-label">Eligible Drives</div>
+        </div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-icon info"><i class="fa-solid fa-file-signature"></i></div>
+        <div>
+            <div class="kpi-number" id="kpiActiveApplications">-</div>
+            <div class="kpi-label">Active Applications</div>
+        </div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-icon success"><i class="fa-solid fa-award"></i></div>
+        <div>
+            <div class="kpi-number" id="kpiOffersCount">-</div>
+            <div class="kpi-label">Offers Received</div>
+        </div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-icon warning"><i class="fa-solid fa-graduation-cap"></i></div>
+        <div>
+            <div class="kpi-number" id="kpiCgpa">{{ student.cgpa or '0.00' }}</div>
+            <div class="kpi-label">Current CGPA</div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Grid -->
+<div class="dashboard-main-grid">
+    <!-- Left Column: Ongoing Applications & Quick Navigation -->
+    <div>
+        <div class="student-card">
+            <div class="student-card-header">
+                <div class="student-card-title">
+                    <i class="fa-solid fa-list-check" style="color: var(--primary);"></i>
+                    <span>Recent Applications</span>
+                </div>
+                <a href="/student/applications" style="font-size: 13px; color: var(--primary); font-weight: 600;">View All &rarr;</a>
+            </div>
+            <div id="recentApplicationsList">
+                <div style="text-align: center; color: var(--text-muted); padding: 20px;"><i class="fa-solid fa-spinner fa-spin"></i> Loading...</div>
+            </div>
+        </div>
+
+        <!-- Moodle LMS Banner -->
+        <div class="moodle-promo-card">
+            <div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span class="badge-pill" style="background: rgba(16, 185, 129, 0.2); color: var(--success); font-size: 11px;">Moodle LMS Connected</span>
+                </div>
+                <h3 style="font-size: 18px; font-weight: 700; color: var(--text-main); margin-top: 6px;">Placement Practice &amp; Aptitude Gateway</h3>
+                <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px; max-width: 500px;">
+                    Practice technical coding, quantitative aptitude, core CS topics, and verbal reasoning questions on the official Poornima Moodle portal.
+                </p>
+            </div>
+            <a href="{{ moodle_url }}" target="_blank" rel="noopener noreferrer" class="btn-student btn-student-primary" style="white-space: nowrap; padding: 12px 20px;">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Moodle Portal
+            </a>
+        </div>
+    </div>
+
+    <!-- Right Column: Upcoming Rounds & Deadlines -->
+    <div>
+        <div class="student-card">
+            <div class="student-card-header">
+                <div class="student-card-title">
+                    <i class="fa-regular fa-calendar-check" style="color: var(--success);"></i>
+                    <span>Upcoming Rounds</span>
+                </div>
+            </div>
+            <div class="timeline-stepper" id="upcomingRoundsList">
+                <div style="text-align: center; color: var(--text-muted); padding: 20px;"><i class="fa-solid fa-spinner fa-spin"></i> Loading...</div>
+            </div>
+        </div>
+
+        <!-- Quick Profile Card -->
+        <div class="student-card" style="margin-top: 24px;">
+            <div class="student-card-header">
+                <div class="student-card-title">
+                    <i class="fa-solid fa-id-card" style="color: var(--info);"></i>
+                    <span>Student Dossier</span>
+                </div>
+                <a href="/student/profile" style="font-size: 12.5px; color: var(--primary); font-weight: 600;">Full Profile</a>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px;">
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-muted);">Enrollment:</span>
+                    <strong style="color: var(--text-main);">{{ student.enrollment_no }}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-muted);">Course / Branch:</span>
+                    <strong style="color: var(--text-main);">{{ student.course_code }} - {{ student.branch_code }}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-muted);">Active Backlogs:</span>
+                    <strong style="color: {{ 'var(--danger)' if student.backlogs > 0 else 'var(--success)' }};">{{ student.backlogs or 0 }}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-muted);">10th / 12th:</span>
+                    <strong style="color: var(--text-main);">{{ student.tenth_percentage or 'N/A' }}% / {{ student.twelfth_percentage or 'N/A' }}%</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+            </main>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/student/student-common.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/student/dashboard.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Company Analytics | Campus</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/sidebar.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/topbar.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/company_analytics.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+{% include "admin/components/sidebar.html" %}
+
+<main class="admin-main">
+
+    {% include "admin/components/topbar.html" %}
+
+    <section class="company-analytics-page">
+
+        <!-- =================================================
+             HEADER
+        ================================================== -->
+
+        <div class="ca-header">
+
+            <div>
+                <span class="ca-eyebrow">ANALYTICS</span>
+
+                <h1>Company Analytics</h1>
+
+                <p>
+                    Comprehensive analysis of company participation,
+                    hiring trends and recruitment performance.
+                </p>
+            </div>
+
+            <button class="ca-academic-btn">
+                <span>▣</span>
+                <span>Batch 2027</span>
+                <span>⌄</span>
+            </button>
+
+        </div>
+
+
+        <!-- =================================================
+             FILTERS
+        ================================================== -->
+
+        <div class="ca-filters">
+
+            <div class="ca-filter">
+
+                <div class="ca-filter-icon">P</div>
+
+                <div class="ca-filter-content">
+                    <label>Academic Session</label>
+
+                    <select id="sessionFilter">
+                        <option value="">All Sessions</option>
+                    </select>
+                </div>
+
+            </div>
+
+
+            <div class="ca-filter">
+
+                <div class="ca-filter-icon">▥</div>
+
+                <div class="ca-filter-content">
+                    <label>Company</label>
+
+                    <select id="companyFilter">
+                        <option value="">All Companies</option>
+                    </select>
+                </div>
+
+            </div>
+
+
+            <div class="ca-filter">
+
+                <div class="ca-filter-icon">◇</div>
+
+                <div class="ca-filter-content">
+                    <label>Industry</label>
+
+                    <select id="industryFilter">
+                        <option value="">All Industries</option>
+                    </select>
+                </div>
+
+            </div>
+
+
+            <div class="ca-filter">
+
+                <div class="ca-filter-icon">▣</div>
+
+                <div class="ca-filter-content">
+                    <label>Year</label>
+
+                    <select id="yearFilter">
+                        <option value="">All Years</option>
+                    </select>
+                </div>
+
+            </div>
+
+
+            <div class="ca-filter">
+
+                <div class="ca-filter-icon">◌</div>
+
+                <div class="ca-filter-content">
+                    <label>Status</label>
+
+                    <select id="statusFilter">
+                        <option value="">All Status</option>
+                        <option value="held">Held Drives</option>
+                        <option value="pending">Pending / Listed</option>
+                        <option value="zero_nomination">Zero Nomination</option>
+                        <option value="postponed">Postponed</option>
+                    </select>
+                </div>
+
+            </div>
+
+
+            <button id="applyFiltersBtn"
+                    class="ca-apply-btn">
+                ⚱ Apply Filters
+            </button>
+
+
+            <button id="resetFiltersBtn"
+                    class="ca-reset-btn">
+                ↻ Reset
+            </button>
+
+        </div>
+
+
+        <!-- =================================================
+             KPI CARDS
+        ================================================== -->
+
+        <div class="ca-kpi-grid">
+
+            <div class="ca-kpi-card">
+
+                <div class="ca-kpi-icon purple">▥</div>
+
+                <div>
+                    <span>Total Companies</span>
+                    <strong id="totalCompanies">0</strong>
+                    <small>Registered companies</small>
+                </div>
+
+            </div>
+
+
+            <div class="ca-kpi-card">
+
+                <div class="ca-kpi-icon green">♟</div>
+
+                <div>
+                    <span>Held-Drive Companies</span>
+                    <strong id="activeCompanies">0</strong>
+                    <small>Drives conducted</small>
+                </div>
+
+            </div>
+
+
+            <div class="ca-kpi-card">
+
+                <div class="ca-kpi-icon blue">▤</div>
+
+                <div>
+                    <span>Total Drives</span>
+                    <strong id="totalDrives">0</strong>
+                    <small>Tracker drive entries</small>
+                </div>
+
+            </div>
+
+
+            <div class="ca-kpi-card">
+
+                <div class="ca-kpi-icon pink">♟</div>
+
+                <div>
+                    <span>PCE Selections (Tracker)</span>
+                    <strong id="totalSelected">0</strong>
+                    <small>188 unique · 194 offers</small>
+                </div>
+
+            </div>
+
+
+            <div class="ca-kpi-card">
+
+                <div class="ca-kpi-icon orange">₹</div>
+
+                <div>
+                    <span>Average Package</span>
+                    <strong id="averagePackage">0 LPA</strong>
+                    <small>Campus placements</small>
+                </div>
+
+            </div>
+
+
+            <div class="ca-kpi-card">
+
+                <div class="ca-kpi-icon cyan">♛</div>
+
+                <div>
+                    <span>Highest Package</span>
+                    <strong id="highestPackage">0 LPA</strong>
+                    <small>Highest offer</small>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- =================================================
+             CHART ROW
+        ================================================== -->
+
+        <div class="ca-grid ca-grid-three">
+
+            <!-- COMPANY HIRING -->
+
+            <div class="ca-card">
+
+                <div class="ca-card-header">
+
+                    <div>
+                        <h2>Company-wise Hiring</h2>
+                        <span>Top recruiting companies</span>
+                    </div>
+
+                    <select id="companyHiringLimit">
+                        <option value="10">Top 10</option>
+                        <option value="15">Top 15</option>
+                        <option value="20">Top 20</option>
+                    </select>
+
+                </div>
+
+                <div id="companyHiringList"
+                     class="ca-list">
+                </div>
+
+            </div>
+
+
+            <!-- INDUSTRY -->
+
+            <div class="ca-card">
+
+                <div class="ca-card-header">
+
+                    <div>
+                        <h2>Drive Outcome Breakdown</h2>
+                        <span>Companies by Excel drive status</span>
+                    </div>
+
+                </div>
+
+                <div class="ca-donut-wrap">
+
+                    <div class="ca-donut">
+                        <canvas id="industryChart"></canvas>
+
+                        <div class="ca-donut-center">
+                            <strong id="industryTotal">0</strong>
+                            <span>Companies</span>
+                        </div>
+                    </div>
+
+                    <div id="industryLegend"
+                         class="ca-legend">
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- PACKAGE -->
+
+            <div class="ca-card">
+
+                <div class="ca-card-header">
+
+                    <div>
+                        <h2>Company-wise Package</h2>
+                        <span>Average package comparison</span>
+                    </div>
+
+                </div>
+
+                <div class="ca-chart-box">
+                    <canvas id="packageChart"></canvas>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- =================================================
+             SECOND ROW
+        ================================================== -->
+
+        <div class="ca-grid ca-grid-three">
+
+            <!-- TOP RECRUITERS -->
+
+            <div class="ca-card">
+
+                <div class="ca-card-header">
+
+                    <div>
+                        <h2>Top Recruiters</h2>
+                        <span>Companies with highest hiring</span>
+                    </div>
+
+                </div>
+
+                <div class="ca-table-small-wrap">
+
+                    <table class="ca-small-table">
+
+                        <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>COMPANY</th>
+                            <th>HIRED</th>
+                            <th>DRIVES</th>
+                            <th>AVG. PACKAGE</th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="topRecruitersBody">
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+
+            <!-- YEAR PARTICIPATION -->
+
+            <div class="ca-card">
+
+                <div class="ca-card-header">
+
+                    <div>
+                        <h2>Year-wise Company Participation</h2>
+                        <span>Companies and recruitment drives</span>
+                    </div>
+
+                </div>
+
+                <div class="ca-chart-box">
+                    <canvas id="yearParticipationChart"></canvas>
+                </div>
+
+            </div>
+
+
+            <!-- SELECTION RATE -->
+
+            <div class="ca-card">
+
+                <div class="ca-card-header">
+
+                    <div>
+                        <h2>Share of PCE Selections</h2>
+                        <span>% of tracker PCE placements</span>
+                    </div>
+
+                </div>
+
+                <div id="selectionRateList"
+                     class="ca-list">
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- =================================================
+             PERFORMANCE TABLE
+        ================================================== -->
+
+        <div class="ca-card ca-performance-card">
+
+            <div class="ca-card-header">
+
+                <div>
+                    <h2>Company Recruitment Performance</h2>
+
+                    <span>
+                        Detailed recruitment performance by company
+                    </span>
+                </div>
+
+                <a href="{{ url_for('admin_companies') }}"
+                   class="ca-view-btn">
+                    View All Companies
+                </a>
+
+            </div>
+
+
+            <div class="ca-table-wrap">
+
+                <table class="ca-performance-table">
+
+                    <thead>
+
+                    <tr>
+                        <th>#</th>
+                        <th>COMPANY NAME</th>
+                        <th>CATEGORY</th>
+                        <th>TOTAL ENTRIES</th>
+                        <th>HELD DRIVES</th>
+                        <th>PCE PLACED</th>
+                        <th>PCE SHARE</th>
+                        <th>AVG. PACKAGE</th>
+                        <th>HIGHEST PACKAGE</th>
+                        <th>STATUS</th>
+                    </tr>
+
+                    </thead>
+
+                    <tbody id="performanceBody">
+
+                    <tr>
+                        <td colspan="10"
+                            class="ca-loading">
+                            Loading company analytics...
+                        </td>
+                    </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<script src="{{ url_for('static', filename='js/admin/topbar.js') }}"></script>
+
+<script src="{{ url_for('static', filename='js/admin/company_analytics.js') }}"></script>
+
+</body>
+</html>

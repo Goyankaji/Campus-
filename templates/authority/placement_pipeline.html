@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recruitment Funnel &amp; Pipeline | Higher Authority - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/authority/authority-common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        .funnel-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+        .funnel-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .funnel-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+        .funnel-card-header {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+        .funnel-card-val {
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+        .funnel-metric-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11.5px;
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border-color);
+        }
+        .stage-badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    {% include "authority/components/sidebar.html" %}
+
+    <div class="authority-main">
+        {% set page_title = "Placement Pipeline & Funnel" %}
+        {% include "authority/components/topbar.html" %}
+
+        <main class="authority-content">
+            <!-- Filter Bar -->
+            <div class="controls-bar" style="flex-wrap: wrap; gap: 12px;">
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; flex: 1;">
+                    <select class="filter-select" id="driveSelect" onchange="fetchPipeline()">
+                        <option value="">All Placement Drives</option>
+                    </select>
+
+                    <select class="filter-select" id="companySelect" onchange="fetchPipeline()">
+                        <option value="">All Corporate Partners</option>
+                    </select>
+
+                    <select class="filter-select" id="branchSelect" onchange="fetchPipeline()">
+                        <option value="">All Academic Branches</option>
+                    </select>
+                </div>
+
+                <button type="button" class="btn btn-secondary btn-sm" onclick="resetFilters()">
+                    <i class="fa-solid fa-rotate-left"></i> Reset Filters
+                </button>
+            </div>
+
+            <!-- Recruitment Funnel Stages Grid -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i class="fa-solid fa-filter" style="color: var(--primary);"></i>
+                        Institutional Recruitment Funnel Stages
+                    </div>
+                    <span class="badge badge-info" id="activeFilterBadge">Overall Institution</span>
+                </div>
+
+                <div class="funnel-container" id="funnelStagesContainer">
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 30px; color: var(--text-muted);">
+                        <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+                        <div style="margin-top: 8px;">Analyzing recruitment pipeline stages...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Drive-by-Drive Recruitment Yield Matrix -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i class="fa-solid fa-table-list" style="color: var(--primary);"></i>
+                        Drive-Wise Conversion &amp; Yield Matrix
+                    </div>
+                    <a href="/authority/reports/drives" class="btn btn-secondary btn-sm">
+                        <i class="fa-solid fa-file-lines"></i> Drive Reports
+                    </a>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Drive Title</th>
+                                <th>Company</th>
+                                <th>Job Role</th>
+                                <th>Total Applicants</th>
+                                <th>Shortlisted</th>
+                                <th>Final Placed</th>
+                                <th>Selection Yield</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="driveFunnelsTableBody">
+                            <tr><td colspan="8" style="text-align: center; padding: 20px; color: var(--text-muted);">Loading drive funnel metrics...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/authority/authority-common.js') }}"></script>
+    <script>
+        let optionsLoaded = false;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            fetchPipeline();
+        });
+
+        function resetFilters() {
+            document.getElementById("driveSelect").value = "";
+            document.getElementById("companySelect").value = "";
+            document.getElementById("branchSelect").value = "";
+            fetchPipeline();
+        }
+
+        async function fetchPipeline() {
+            const drive_id = document.getElementById("driveSelect").value;
+            const company_id = document.getElementById("companySelect").value;
+            const branch_id = document.getElementById("branchSelect").value;
+
+            // Update badge
+            const badge = document.getElementById("activeFilterBadge");
+            if (drive_id || company_id || branch_id) {
+                badge.textContent = "Filtered View";
+                badge.className = "badge badge-warning";
+            } else {
+                badge.textContent = "Overall Institution";
+                badge.className = "badge badge-info";
+            }
+
+            try {
+                const query = new URLSearchParams({ drive_id, company_id, branch_id });
+                const res = await fetch(`/api/authority/placement-pipeline?${query.toString()}`);
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || "Failed to load pipeline");
+
+                // Populate filter dropdowns on first load
+                if (!optionsLoaded && data.options) {
+                    populateOptions(data.options);
+                    optionsLoaded = true;
+                }
+
+                // Render Stages
+                renderFunnelStages(data.stages || []);
+
+                // Render Drive Funnels
+                renderDriveFunnels(data.drive_funnels || []);
+
+            } catch (err) {
+                console.error(err);
+                showToast("Failed to fetch recruitment pipeline", "error");
+            }
+        }
+
+        function populateOptions(opts) {
+            const dSel = document.getElementById("driveSelect");
+            (opts.drives || []).forEach(d => {
+                const opt = document.createElement("option");
+                opt.value = d.drive_id;
+                opt.textContent = d.drive_name;
+                dSel.appendChild(opt);
+            });
+
+            const cSel = document.getElementById("companySelect");
+            (opts.companies || []).forEach(c => {
+                const opt = document.createElement("option");
+                opt.value = c.company_id;
+                opt.textContent = c.company_name;
+                cSel.appendChild(opt);
+            });
+
+            const bSel = document.getElementById("branchSelect");
+            (opts.branches || []).forEach(b => {
+                const opt = document.createElement("option");
+                opt.value = b.branch_id;
+                opt.textContent = `${b.branch_code} - ${b.branch_name}`;
+                bSel.appendChild(opt);
+            });
+        }
+
+        function renderFunnelStages(stages) {
+            const container = document.getElementById("funnelStagesContainer");
+            if (!stages.length) {
+                container.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; padding: 20px; color: var(--text-muted);">No stage records found.</div>`;
+                return;
+            }
+
+            const colors = ['#6366f1', '#3b82f6', '#0d9488', '#8b5cf6', '#ec4899', '#10b981'];
+
+            container.innerHTML = stages.map((stg, idx) => {
+                const color = colors[idx % colors.length];
+                return `
+                    <div class="funnel-card" style="border-top: 4px solid ${color};">
+                        <div class="funnel-card-header">${escapeHtml(stg.stage_name)}</div>
+                        <div class="funnel-card-val" style="color: ${color};">${stg.count}</div>
+
+                        <div class="funnel-metric-row">
+                            <span style="color: var(--text-muted);">Conversion:</span>
+                            <strong style="color: ${stg.conversion_rate >= 50 ? 'var(--success)' : 'var(--text-main)'};">${stg.conversion_rate}%</strong>
+                        </div>
+
+                        <div class="funnel-metric-row">
+                            <span style="color: var(--text-muted);">Drop-off:</span>
+                            <strong style="color: ${stg.drop_count > 0 ? 'var(--danger)' : 'var(--text-muted)'};">${stg.drop_count} (${stg.drop_rate}%)</strong>
+                        </div>
+
+                        <div class="funnel-metric-row">
+                            <span style="color: var(--text-muted);">Net Retention:</span>
+                            <strong>${stg.retention_rate}%</strong>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function renderDriveFunnels(drives) {
+            const tbody = document.getElementById("driveFunnelsTableBody");
+            if (!drives.length) {
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 20px; color: var(--text-muted);">No drive funnel data found.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = drives.map(df => `
+                <tr>
+                    <td>
+                        <div style="font-weight: 700; color: var(--text-main);">${escapeHtml(df.drive_name)}</div>
+                    </td>
+                    <td><strong>${escapeHtml(df.company_name)}</strong></td>
+                    <td>${escapeHtml(df.job_role)}</td>
+                    <td><strong>${df.applicants}</strong></td>
+                    <td><span class="badge badge-secondary">${df.shortlisted}</span></td>
+                    <td><strong style="color: var(--success);">${df.placed}</strong></td>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <div style="flex: 1; height: 6px; background: var(--bg-base); border-radius: 4px; overflow: hidden; min-width: 60px;">
+                                <div style="width: ${Math.min(100, df.conversion_rate)}%; height: 100%; background: var(--success);"></div>
+                            </div>
+                            <span style="font-size: 12px; font-weight: 700;">${df.conversion_rate}%</span>
+                        </div>
+                    </td>
+                    <td style="text-align: right;">
+                        <a href="/authority/placement-drives/${df.drive_id}" class="btn btn-secondary btn-sm">
+                            <i class="fa-solid fa-users-viewfinder"></i> Inspect
+                        </a>
+                    </td>
+                </tr>
+            `).join("");
+        }
+    </script>
+</body>
+</html>

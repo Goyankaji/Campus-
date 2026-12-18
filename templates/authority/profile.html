@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Executive Profile | Higher Authority - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/authority/authority-common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    {% include "authority/components/sidebar.html" %}
+
+    <div class="authority-main">
+        {% set page_title = "Higher Authority Account Profile" %}
+        {% include "authority/components/topbar.html" %}
+
+        <main class="authority-content">
+            <div style="margin-bottom: 24px;">
+                <h2 style="font-size: 20px; font-weight: 800; color: var(--text-main);">Higher Authority Profile</h2>
+                <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Manage executive account information, institutional designation, and credentials.</p>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px;">
+                <!-- User Profile Card -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-id-badge" style="color: var(--primary);"></i>
+                            Executive Account Details
+                        </div>
+                    </div>
+                    <div style="text-align: center; padding: 24px 20px;">
+                        <div style="width: 72px; height: 72px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 28px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
+                            {{ (session.get('username', 'H')[0]) | upper }}
+                        </div>
+                        <h3 style="font-size: 18px; font-weight: 800; color: var(--text-main);">{{ session.get('username', 'Higher Authority') }}</h3>
+                        <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">{{ user.campus_name or 'Poornima College of Engineering' }}</p>
+                        <div style="margin-top: 10px;">
+                            <span class="badge badge-approved">Institutional Higher Authority</span>
+                        </div>
+
+                        <div style="margin-top: 24px; text-align: left; font-size: 13px; display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+                            <div><strong style="color: var(--text-main);">Username:</strong> {{ user.username }}</div>
+                            <div><strong style="color: var(--text-main);">Registered Email:</strong> <span id="displayedEmail">{{ user.email }}</span></div>
+                            <div><strong style="color: var(--text-main);">Role Designation:</strong> {{ user.role_name or 'HIGHER_AUTHORITY' }}</div>
+                            <div><strong style="color: var(--text-main);">Dual-Approval Tier:</strong> Level-2 Final Authority (Co-Equal Signatory)</div>
+                            <div><strong style="color: var(--text-main);">Campus Affiliation:</strong> {{ user.campus_code or 'PCE' }} ({{ user.campus_name or 'Poornima College of Engineering' }})</div>
+                            <div><strong style="color: var(--text-main);">Last Login:</strong> {{ user.last_login_at or 'Active Session' }}</div>
+                        </div>
+
+                        <div style="margin-top: 24px;">
+                            <a href="/change-password" class="btn btn-secondary" style="width: 100%; justify-content: center;">
+                                <i class="fa-solid fa-key"></i> Change Password
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Update Contact Profile Card -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-user-pen" style="color: var(--info);"></i>
+                            Update Official Liaison Email
+                        </div>
+                    </div>
+                    <form onsubmit="handleUpdateProfile(event)" style="padding: 10px 0;">
+                        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.5;">
+                            Update the primary official institutional email where decision notifications and dual-approval escalation notices are directed.
+                        </p>
+
+                        <div class="form-group">
+                            <label>Official Institutional Email *</label>
+                            <input type="email" id="profileEmail" class="form-control" style="width: 100%;" value="{{ user.email or '' }}" required>
+                        </div>
+
+                        <div style="margin-top: 24px;">
+                            <button type="submit" class="btn btn-primary" id="btnSaveProfile">
+                                <i class="fa-solid fa-floppy-disk"></i> Save Profile Details
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/authority/authority-common.js') }}"></script>
+    <script>
+        async function handleUpdateProfile(e) {
+            e.preventDefault();
+            const email = document.getElementById("profileEmail").value.trim();
+            const btn = document.getElementById("btnSaveProfile");
+
+            if (!email) return;
+
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Updating...`;
+
+            try {
+                const res = await fetch("/api/authority/profile", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email })
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || "Failed to update");
+
+                showToast("Profile email updated successfully!", "success");
+                document.getElementById("displayedEmail").textContent = email;
+            } catch (err) {
+                console.error(err);
+                showToast(err.message || "Update failed", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Save Profile Details`;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Announcements | Student Portal - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/student-common.css') }}">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <div class="student-layout">
+        {% include "student/components/sidebar.html" %}
+        <div class="student-main-content">
+            {% include "student/components/topbar.html" %}
+            <main class="student-page-body">
+
+<div style="margin-bottom: 24px;">
+    <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Campus Announcements &amp; Notices</h1>
+    <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 4px;">Important circulars, placement policy updates, and drive alerts from the college administration.</p>
+</div>
+
+<div id="announcementsList">
+    <!-- Populated via script -->
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    var c = document.getElementById("announcementsList");
+    c.innerHTML = '<div style="text-align: center; padding: 40px; color: var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Loading announcements...</div>';
+
+    fetch("/api/student/announcements")
+        .then(function(r){ return r.json(); })
+        .then(function(res){
+            if (!res.success) return;
+            var anns = res.data || [];
+            if (anns.length === 0) {
+                c.innerHTML = '<div style="text-align: center; padding: 48px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); color: var(--text-muted);"><i class="fa-solid fa-bullhorn" style="font-size: 36px; margin-bottom: 12px; opacity: 0.5;"></i><br>No active announcements found.</div>';
+                return;
+            }
+            c.innerHTML = anns.map(function(a){
+                return '<div class="student-card" style="margin-bottom: 16px;">' +
+                    '<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">' +
+                        '<h3 style="font-size: 16px; font-weight: 700; color: var(--text-main);">' + escapeHtml(a.title) + '</h3>' +
+                        '<span style="font-size: 11.5px; color: var(--text-dim); white-space: nowrap;"><i class="fa-regular fa-calendar"></i> ' + escapeHtml(a.publish_from_formatted || '') + '</span>' +
+                    '</div>' +
+                    '<div style="font-size: 13.5px; color: var(--text-muted); margin-top: 10px; line-height: 1.6; white-space: pre-line;">' + escapeHtml(a.description) + '</div>' +
+                    '<div style="font-size: 12px; color: var(--text-dim); margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-color);">' +
+                        'Published by: <strong>' + escapeHtml(a.author_name || 'Placement Cell') + '</strong>' +
+                    '</div>' +
+                '</div>';
+            }).join("");
+        });
+});
+</script>
+
+            </main>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/student/student-common.js') }}"></script>
+    
+</body>
+</html>

@@ -1,0 +1,330 @@
+<!-- =========================================================
+     CAMPUS ADMIN PORTAL
+     ADMIN TOPBAR
+========================================================= -->
+
+<header class="admin-topbar">
+
+
+    <!-- =====================================================
+         LEFT SIDE
+    ====================================================== -->
+
+    <div class="admin-topbar-left">
+
+        <!-- Mobile Menu -->
+
+        <button
+            type="button"
+            class="admin-mobile-menu-btn"
+            id="mobileMenuBtn"
+            aria-label="Open menu"
+        >
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+
+        <!-- Context -->
+
+        <div class="admin-topbar-context">
+
+            <span class="admin-topbar-context-label">
+                ADMINISTRATION
+            </span>
+
+            <span class="admin-topbar-context-title">
+                Campus Placement Management
+            </span>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- =====================================================
+         GLOBAL SEARCH
+    ====================================================== -->
+
+    <div class="admin-global-search">
+
+        <div class="admin-search-wrapper">
+
+            <i
+                class="fa-solid fa-magnifying-glass admin-search-icon"
+            ></i>
+
+
+            <input
+                type="text"
+                id="globalSearch"
+                placeholder="Search modules..."
+                autocomplete="off"
+            >
+
+
+            <span class="admin-search-shortcut">
+                Ctrl K
+            </span>
+
+
+            <div
+                class="admin-search-results"
+                id="globalSearchResults"
+            ></div>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- =====================================================
+         RIGHT SIDE
+    ====================================================== -->
+
+    <div class="admin-topbar-right">
+
+
+        <!-- =================================================
+             THEME BUTTON
+        ================================================== -->
+
+        <button
+            type="button"
+            class="admin-topbar-icon-btn"
+            id="themeToggle"
+            title="Light mode"
+            aria-label="Switch theme"
+        >
+
+            <i class="fa-solid fa-sun"></i>
+
+        </button>
+
+
+
+        <!-- =================================================
+             NOTIFICATION
+        ================================================== -->
+
+        <div class="admin-notification-wrapper">
+
+            <button
+                type="button"
+                class="admin-topbar-icon-btn"
+                id="notificationBtn"
+                aria-label="Notifications"
+                title="Notifications"
+            >
+
+                <i class="fa-solid fa-bell"></i>
+
+
+                <span
+                    class="admin-notification-badge"
+                    id="notificationBadge"
+                >
+                    0
+                </span>
+
+            </button>
+
+
+            <!-- Notification Dropdown -->
+
+            <div
+                class="admin-dropdown admin-notification-dropdown"
+                id="notificationDropdown"
+            >
+
+                <div class="admin-dropdown-header">
+
+                    <span class="admin-dropdown-header-title">
+                        Notifications
+                    </span>
+
+                    <button
+                        type="button"
+                        class="admin-dropdown-header-action"
+                        id="markAllNotifications"
+                    >
+                        Mark all read
+                    </button>
+
+                </div>
+
+
+                <div
+                    class="admin-notification-list"
+                    id="notificationList"
+                >
+
+                    <div class="admin-notification-empty">
+
+                        <i class="fa-regular fa-bell-slash"></i>
+
+                        <span>
+                            No new notifications
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- =================================================
+             DIVIDER
+        ================================================== -->
+
+        <div class="admin-topbar-divider"></div>
+
+
+
+        <!-- =================================================
+             PROFILE
+        ================================================== -->
+
+        <div class="admin-profile-wrapper">
+
+
+            <button
+                type="button"
+                class="admin-profile-btn"
+                id="profileBtn"
+                aria-label="Admin profile"
+            >
+
+
+                <!-- Avatar -->
+
+                <div class="admin-profile-avatar">
+
+                    <span>
+                        {{ session.get('username', 'A')[0]|upper }}
+                    </span>
+
+                </div>
+
+
+                <!-- User Info -->
+
+                <div class="admin-profile-info">
+
+                    <span class="admin-profile-name">
+                        {{ session.get('username', 'Admin') }}
+                    </span>
+
+                    <span class="admin-profile-role">
+                        Administrator
+                    </span>
+
+                </div>
+
+
+                <!-- Arrow -->
+
+                <i
+                    class="fa-solid fa-chevron-down admin-profile-arrow"
+                ></i>
+
+
+            </button>
+
+
+
+            <!-- =================================================
+                 PROFILE DROPDOWN
+            ================================================== -->
+
+            <div
+                class="admin-dropdown admin-profile-dropdown"
+                id="profileDropdown"
+            >
+
+
+                <!-- User Information -->
+
+                <div class="admin-profile-dropdown-user">
+
+                    <div class="admin-profile-dropdown-name">
+                        {{ session.get('username', 'Admin') }}
+                    </div>
+
+                    <div class="admin-profile-dropdown-email">
+                        {{ session.get('email', 'admin@poornima.org') }}
+                    </div>
+
+                </div>
+
+
+
+                <!-- Settings -->
+
+                <a
+                    href="/admin/settings"
+                    class="admin-dropdown-item"
+                >
+
+                    <i class="fa-solid fa-gear"></i>
+
+                    <span>
+                        Settings
+                    </span>
+
+                </a>
+
+
+
+                <!-- User Management -->
+
+                <a
+                    href="/admin/users"
+                    class="admin-dropdown-item"
+                >
+
+                    <i class="fa-solid fa-users"></i>
+
+                    <span>
+                        User Management
+                    </span>
+
+                </a>
+
+
+
+                <!-- Divider -->
+
+                <div class="admin-dropdown-separator"></div>
+
+
+
+                <!-- Logout -->
+
+                <a
+                    href="/logout"
+                    class="admin-dropdown-item danger"
+                >
+
+                    <i class="fa-solid fa-right-from-bracket"></i>
+
+                    <span>
+                        Logout
+                    </span>
+
+                </a>
+
+
+            </div>
+
+        </div>
+
+
+    </div>
+
+</header>

@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Request Dossier &amp; Review | Higher Authority - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/authority/authority-common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        .dossier-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 1024px) {
+            .dossier-grid { grid-template-columns: 1fr; }
+        }
+        .info-group {
+            margin-bottom: 16px;
+        }
+        .info-label {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+        .info-val {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+        .timeline {
+            position: relative;
+            padding-left: 28px;
+            margin-top: 16px;
+        }
+        .timeline::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 10px;
+            width: 2px;
+            background: var(--border-color);
+        }
+        .timeline-item {
+            position: relative;
+            margin-bottom: 20px;
+        }
+        .timeline-dot {
+            position: absolute;
+            left: -28px;
+            top: 4px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--primary);
+            border: 3px solid var(--bg-card);
+        }
+        .timeline-item.approved .timeline-dot { background: var(--success); }
+        .timeline-item.rejected .timeline-dot { background: var(--danger); }
+        .timeline-item.submitted .timeline-dot { background: var(--info); }
+    </style>
+</head>
+<body>
+    {% include "authority/components/sidebar.html" %}
+
+    <div class="authority-main">
+        {% set page_title = "Request Review Dossier" %}
+        {% include "authority/components/topbar.html" %}
+
+        <main class="authority-content">
+            <div style="margin-bottom: 20px;">
+                <a href="/authority/requests" class="btn btn-secondary btn-sm">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Requests List
+                </a>
+            </div>
+
+            <div id="loadingBox" style="text-align: center; padding: 60px; color: var(--text-muted);">
+                <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+                <div style="margin-top: 12px; font-weight: 600;">Loading candidate request dossier...</div>
+            </div>
+
+            <div id="dossierContent" style="display: none;">
+                <div class="dossier-grid">
+                    <!-- Left: Request & Student Details -->
+                    <div>
+                        <!-- Header Card -->
+                        <div class="card">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+                                <div>
+                                    <span class="badge badge-info" id="reqTypeBadge">-</span>
+                                    <h2 style="font-size: 20px; font-weight: 800; color: var(--text-main); margin-top: 8px;" id="reqTitle">-</h2>
+                                    <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;" id="reqSubtitle">-</div>
+                                </div>
+                                <div id="finalStatusPill">
+                                    <!-- Populated dynamically -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Request Parameters -->
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title"><i class="fa-solid fa-file-invoice" style="color: var(--primary);"></i> Request Information</div>
+                            </div>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+                                <div class="info-group">
+                                    <div class="info-label">Company / Entity</div>
+                                    <div class="info-val" id="dossierCompany">-</div>
+                                </div>
+                                <div class="info-group">
+                                    <div class="info-label">Designation / Role</div>
+                                    <div class="info-val" id="dossierRole">-</div>
+                                </div>
+                                <div class="info-group">
+                                    <div class="info-label">Offered Package</div>
+                                    <div class="info-val" id="dossierPackage">-</div>
+                                </div>
+                                <div class="info-group">
+                                    <div class="info-label">Location</div>
+                                    <div class="info-val" id="dossierLocation">-</div>
+                                </div>
+                                <div class="info-group">
+                                    <div class="info-label">Start Date</div>
+                                    <div class="info-val" id="dossierStartDate">-</div>
+                                </div>
+                                <div class="info-group">
+                                    <div class="info-label">End Date</div>
+                                    <div class="info-val" id="dossierEndDate">-</div>
+                                </div>
+                            </div>
+                            <div class="info-group" style="margin-top: 8px;">
+                                <div class="info-label">Description / Work Scope</div>
+                                <div class="info-val" style="font-weight: 400; line-height: 1.5;" id="dossierDescription">-</div>
+                            </div>
+                        </div>
+
+                        <!-- Verification Documents -->
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title"><i class="fa-solid fa-paperclip" style="color: var(--primary);"></i> Submitted Verification Document</div>
+                            </div>
+                            <div id="docViewerBox">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- Audit Trail / History -->
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title"><i class="fa-solid fa-timeline" style="color: var(--primary);"></i> 3-Stage Approval History Timeline</div>
+                            </div>
+                            <div class="timeline" id="historyTimeline">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Decision Cards & Student Profile -->
+                    <div>
+                        <!-- Authority Action Card -->
+                        <div class="card" id="authorityActionCard" style="border: 2px solid var(--primary); display: none;">
+                            <div class="card-header">
+                                <div class="card-title"><i class="fa-solid fa-gavel" style="color: var(--primary);"></i> Higher Authority Decision</div>
+                            </div>
+                            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+                                Review the proposal and verification documents. Choose to officially sanction or reject this submission.
+                            </p>
+                            <div class="form-group">
+                                <label>Decision</label>
+                                <div style="display: flex; gap: 12px; margin-top: 6px;">
+                                    <label style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); cursor: pointer;" id="approveLabel">
+                                        <input type="radio" name="authDecisionRadio" value="APPROVE" checked onchange="handleDecisionChange()">
+                                        <span style="font-weight: 700; color: var(--success);"><i class="fa-solid fa-check"></i> Approve</span>
+                                    </label>
+                                    <label style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); cursor: pointer;" id="rejectLabel">
+                                        <input type="radio" name="authDecisionRadio" value="REJECT" onchange="handleDecisionChange()">
+                                        <span style="font-weight: 700; color: var(--danger);"><i class="fa-solid fa-xmark"></i> Reject</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label id="dossierRemarksLabel">Authority Remarks <span style="color: var(--danger); display: none;" id="reqMarker">*</span></label>
+                                <textarea class="form-control" id="dossierRemarksInput" rows="3" placeholder="Provide justification or executive remarks..."></textarea>
+                            </div>
+                            <button type="button" class="btn btn-primary" style="width: 100%;" id="executeDecisionBtn" onclick="submitDossierAction()">
+                                <i class="fa-solid fa-stamp"></i> Record Authority Decision
+                            </button>
+                        </div>
+
+                        <!-- Multi-Stage Approval Summary -->
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title"><i class="fa-solid fa-shield-halved" style="color: var(--primary);"></i> Approval Status</div>
+                            </div>
+                            
+                            <!-- HOD Stage (visible for NOC) -->
+                            <div id="hodStageBox" style="display: none; margin-bottom: 16px; padding: 14px; background: var(--bg-base); border-radius: 10px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span style="font-weight: 700; font-size: 13px;">1. Department HOD (Stage 1)</span>
+                                    <span id="hodStatusPill">-</span>
+                                </div>
+                                <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;" id="hodDecisionMeta">-</div>
+                                <div style="font-size: 12.5px; color: var(--text-main); margin-top: 6px; font-style: italic;" id="hodRemarksBox">-</div>
+                            </div>
+
+                            <!-- Authority Stage -->
+                            <div style="margin-bottom: 16px; padding: 14px; background: var(--bg-base); border-radius: 10px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span style="font-weight: 700; font-size: 13px;" id="authorityStageLabel">2. Higher Authority Sanction</span>
+                                    <span id="authorityStatusPill">-</span>
+                                </div>
+                                <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;" id="authorityDecisionMeta">-</div>
+                                <div style="font-size: 12.5px; color: var(--text-main); margin-top: 6px; font-style: italic;" id="authorityRemarksBox">-</div>
+                            </div>
+
+                            <!-- TPO Stage -->
+                            <div style="padding: 14px; background: var(--bg-base); border-radius: 10px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span style="font-weight: 700; font-size: 13px;" id="tpoStageLabel">1. TPO Decision</span>
+                                    <span id="tpoStatusPill">-</span>
+                                </div>
+                                <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;" id="tpoDecisionMeta">-</div>
+                                <div style="font-size: 12.5px; color: var(--text-main); margin-top: 6px; font-style: italic;" id="tpoRemarksBox">-</div>
+                            </div>
+                        </div>
+
+                        <!-- Student Dossier Card -->
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title"><i class="fa-solid fa-user-graduate" style="color: var(--primary);"></i> Candidate Profile</div>
+                            </div>
+                            <div class="info-group">
+                                <div class="info-label">Student Name</div>
+                                <div class="info-val" id="dossierStuName">-</div>
+                            </div>
+                            <div class="info-group">
+                                <div class="info-label">Enrollment No</div>
+                                <div class="info-val" id="dossierStuEnrollment">-</div>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                <div class="info-group">
+                                    <div class="info-label">Branch</div>
+                                    <div class="info-val" id="dossierStuBranch">-</div>
+                                </div>
+                                <div class="info-group">
+                                    <div class="info-label">CGPA</div>
+                                    <div class="info-val" id="dossierStuCGPA">-</div>
+                                </div>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                <div class="info-group">
+                                    <div class="info-label">Active Backlogs</div>
+                                    <div class="info-val" id="dossierStuBacklogs">-</div>
+                                </div>
+                                <div class="info-group">
+                                    <div class="info-label">Phone</div>
+                                    <div class="info-val" id="dossierStuPhone">-</div>
+                                </div>
+                            </div>
+                            <div class="info-group">
+                                <div class="info-label">Email</div>
+                                <div class="info-val" id="dossierStuEmail" style="word-break: break-all;">-</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/authority/authority-common.js') }}"></script>
+    <script>
+        const requestId = "{{ request_id }}";
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadRequestDossier();
+        });
+
+        function handleDecisionChange() {
+            const isReject = document.querySelector("input[name='authDecisionRadio']:checked").value === "REJECT";
+            document.getElementById("reqMarker").style.display = isReject ? "inline" : "none";
+        }
+
+        async function loadRequestDossier() {
+            try {
+                const res = await fetch(`/api/authority/requests/${requestId}`);
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || "Failed to load request");
+
+                const r = data.request || {};
+                const stu = data.student || {};
+                const history = data.history || [];
+
+                document.getElementById("reqTypeBadge").textContent = (r.request_type || '').replace(/_/g, ' ');
+                document.getElementById("reqTitle").textContent = r.title || 'Untitled Request';
+                document.getElementById("reqSubtitle").textContent = `Submitted on ${r.submitted_at_formatted || 'N/A'}`;
+
+                // Final pill
+                const finalEl = document.getElementById("finalStatusPill");
+                const finalSt = String(r.final_status || 'PENDING').toUpperCase();
+                if (finalSt === 'FINAL_APPROVED' || finalSt === 'APPROVED') {
+                    finalEl.innerHTML = `<span class="badge badge-approved" style="font-size: 13px; padding: 6px 14px;"><i class="fa-solid fa-circle-check"></i> FINAL APPROVED</span>`;
+                } else if (finalSt.includes('REJECTED')) {
+                    finalEl.innerHTML = `<span class="badge badge-rejected" style="font-size: 13px; padding: 6px 14px;"><i class="fa-solid fa-circle-xmark"></i> ${escapeHtml(finalSt.replace(/_/g, ' '))}</span>`;
+                } else {
+                    finalEl.innerHTML = `<span class="badge badge-pending" style="font-size: 13px; padding: 6px 14px;"><i class="fa-solid fa-clock"></i> ${escapeHtml(finalSt.replace(/_/g, ' '))}</span>`;
+                }
+
+                // Request parameters
+                document.getElementById("dossierCompany").textContent = r.company_name || '-';
+                document.getElementById("dossierRole").textContent = r.job_role || '-';
+                document.getElementById("dossierPackage").textContent = r.package_lpa ? `${r.package_lpa} LPA` : '-';
+                document.getElementById("dossierLocation").textContent = r.location || '-';
+                document.getElementById("dossierStartDate").textContent = r.start_date || '-';
+                document.getElementById("dossierEndDate").textContent = r.end_date || '-';
+                document.getElementById("dossierDescription").textContent = r.description || 'No description provided.';
+
+                // Student
+                document.getElementById("dossierStuName").textContent = stu.student_name || r.student_name || '-';
+                document.getElementById("dossierStuEnrollment").textContent = stu.enrollment_no || r.enrollment_no || '-';
+                document.getElementById("dossierStuBranch").textContent = stu.branch_name || stu.branch_code || '-';
+                document.getElementById("dossierStuCGPA").textContent = stu.cgpa || 'N/A';
+                document.getElementById("dossierStuBacklogs").textContent = stu.backlogs != null ? stu.backlogs : '0';
+                document.getElementById("dossierStuPhone").textContent = stu.phone || '-';
+                document.getElementById("dossierStuEmail").textContent = stu.email || '-';
+
+                // Dual status
+                const getStatusPill = (st) => {
+                    if (st === 'APPROVED') return `<span class="badge badge-approved">APPROVED</span>`;
+                    if (st === 'REJECTED') return `<span class="badge badge-rejected">REJECTED</span>`;
+                    return `<span class="badge badge-pending">PENDING</span>`;
+                };
+
+                document.getElementById("hodStageBox").style.display = "block";
+                document.getElementById("hodStatusPill").innerHTML = getStatusPill(r.hod_status);
+                document.getElementById("hodDecisionMeta").textContent = r.hod_action_at_formatted ? `Reviewed on ${r.hod_action_at_formatted}` : 'Pending HOD review';
+                document.getElementById("hodRemarksBox").textContent = r.hod_remarks ? `"${r.hod_remarks}"` : 'No remarks recorded.';
+
+                document.getElementById("authorityStageLabel").textContent = "2. Higher Authority Sanction (Stage 2)";
+                document.getElementById("tpoStageLabel").textContent = "3. TPO Final Approval (Stage 3)";
+
+                document.getElementById("tpoStatusPill").innerHTML = getStatusPill(r.tpo_status);
+                document.getElementById("tpoDecisionMeta").textContent = r.tpo_action_at_formatted ? `Reviewed on ${r.tpo_action_at_formatted}` : 'Awaiting prior stages';
+                document.getElementById("tpoRemarksBox").textContent = r.tpo_remarks ? `"${r.tpo_remarks}"` : 'No remarks recorded.';
+
+                document.getElementById("authorityStatusPill").innerHTML = getStatusPill(r.authority_status);
+                document.getElementById("authorityDecisionMeta").textContent = r.authority_action_at_formatted ? `Sanctioned on ${r.authority_action_at_formatted}` : (r.hod_status === 'APPROVED' ? 'Awaiting your action' : 'Awaiting Stage 1 HOD review');
+                document.getElementById("authorityRemarksBox").textContent = r.authority_remarks ? `"${r.authority_remarks}"` : 'No remarks recorded.';
+
+                // Action Card visibility
+                if (data.can_act) {
+                    document.getElementById("authorityActionCard").style.display = "block";
+                } else {
+                    document.getElementById("authorityActionCard").style.display = "none";
+                }
+
+                // Documents
+                const docBox = document.getElementById("docViewerBox");
+                if (r.document_path) {
+                    docBox.innerHTML = `
+                        <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px; background: var(--bg-base); border-radius: 8px; border: 1px solid var(--border-color);">
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <i class="fa-solid fa-file-pdf" style="font-size: 24px; color: var(--danger);"></i>
+                                <div>
+                                    <div style="font-weight: 600; font-size: 13.5px;">Verification Document Proof</div>
+                                    <div style="font-size: 11.5px; color: var(--text-muted);">${r.document_path.split('/').pop()}</div>
+                                </div>
+                            </div>
+                            <a href="/api/requests/document/${requestId}" target="_blank" class="btn btn-secondary btn-sm">
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i> View / Download
+                            </a>
+                        </div>
+                    `;
+                } else {
+                    docBox.innerHTML = `<div style="font-size: 13px; color: var(--text-muted);">No documents attached to this request.</div>`;
+                }
+
+                // Timeline
+                const timelineBox = document.getElementById("historyTimeline");
+                if (!history.length) {
+                    timelineBox.innerHTML = `<div style="font-size: 13px; color: var(--text-muted);">No approval events recorded yet.</div>`;
+                } else {
+                    timelineBox.innerHTML = history.map(h => {
+                        let itemClass = "timeline-item";
+                        if (h.action.includes('APPROVED')) itemClass += " approved";
+                        else if (h.action.includes('REJECTED')) itemClass += " rejected";
+                        else if (h.action.includes('SUBMITTED')) itemClass += " submitted";
+
+                        return `
+                            <div class="${itemClass}">
+                                <div class="timeline-dot"></div>
+                                <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                                    <div style="font-weight: 700; font-size: 13px; color: var(--text-main);">${escapeHtml(h.action)}</div>
+                                    <span style="font-size: 11px; color: var(--text-dim);">${h.created_at_formatted || ''}</span>
+                                </div>
+                                <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Actor: <strong>${escapeHtml(h.actor_role)}</strong> (${escapeHtml(h.actor_username || 'System')})</div>
+                                ${h.remarks ? `<div style="font-size: 12.5px; margin-top: 4px; color: var(--text-main); background: var(--bg-base); padding: 6px 10px; border-radius: 6px;">${escapeHtml(h.remarks)}</div>` : ''}
+                            </div>
+                        `;
+                    }).join("");
+                }
+
+                document.getElementById("loadingBox").style.display = "none";
+                document.getElementById("dossierContent").style.display = "block";
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById("loadingBox").innerHTML = `
+                    <div style="color: var(--danger); font-weight: 700;">
+                        <i class="fa-solid fa-triangle-exclamation fa-2x"></i>
+                        <div style="margin-top: 8px;">${escapeHtml(err.message || 'Error loading request dossier')}</div>
+                    </div>
+                `;
+            }
+        }
+
+        async function submitDossierAction() {
+            const action = document.querySelector("input[name='authDecisionRadio']:checked").value;
+            const remarks = document.getElementById("dossierRemarksInput").value.trim();
+
+            if (action === "REJECT" && !remarks) {
+                showToast("Please provide mandatory remarks explaining the rejection reason.", "error");
+                document.getElementById("dossierRemarksInput").focus();
+                return;
+            }
+
+            const btn = document.getElementById("executeDecisionBtn");
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Submitting decision...`;
+
+            try {
+                const res = await fetch(`/api/authority/requests/${requestId}/action`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action, remarks })
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || "Failed to record decision");
+
+                showToast(data.message, "success");
+                setTimeout(() => {
+                    window.location.reload();
+                }, 800);
+            } catch (err) {
+                console.error(err);
+                showToast(err.message || "Action failed", "error");
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-stamp"></i> Record Authority Decision`;
+            }
+        }
+    </script>
+</body>
+</html>

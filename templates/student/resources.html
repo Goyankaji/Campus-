@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resources & Blogs | Student Portal - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/student-common.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/resources.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <div class="student-layout">
+        {% include "student/components/sidebar.html" %}
+        <div class="student-main-content">
+            {% include "student/components/topbar.html" %}
+            <main class="student-page-body">
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
+    <div>
+        <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Resources &amp; Placement Experiences</h1>
+        <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 4px;">Read verified interview experiences, technical preparation roadmaps, and tips shared by peers and alumni.</p>
+    </div>
+    <button type="button" class="btn-student btn-student-primary" id="openNewPostModalBtn">
+        <i class="fa-solid fa-pen-to-square"></i> Share Your Experience
+    </button>
+</div>
+
+<!-- Category Filters -->
+<div style="display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 4px;">
+    <button type="button" class="btn-student btn-student-primary" onclick="loadCommunityPosts('ALL')">All Topics</button>
+    <button type="button" class="btn-student btn-student-outline" onclick="loadCommunityPosts('PLACEMENT')">Placement Experiences</button>
+    <button type="button" class="btn-student btn-student-outline" onclick="loadCommunityPosts('CAREER')">Career Advice</button>
+    <button type="button" class="btn-student btn-student-outline" onclick="loadCommunityPosts('ACADEMIC')">Study Materials</button>
+    <button type="button" class="btn-student btn-student-outline" onclick="loadCommunityPosts('GENERAL')">General</button>
+</div>
+
+<!-- Feed Container -->
+<div class="community-feed" id="communityFeed">
+    <!-- Populated via resources.js -->
+</div>
+
+<!-- Create Post Modal -->
+<div class="student-modal-overlay" id="newPostModal">
+    <div class="student-modal">
+        <div class="student-modal-header">
+            <h3 style="font-size: 16px; font-weight: 700; color: var(--text-main);">Share Placement Experience / Guide</h3>
+            <button type="button" onclick="document.getElementById('newPostModal').classList.remove('show')" style="color: var(--text-muted); font-size: 18px;"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form id="newPostForm">
+            <div class="student-modal-body">
+                <div class="form-group">
+                    <label class="form-label" for="postTitleInput">Article Title</label>
+                    <input type="text" class="form-control" id="postTitleInput" placeholder="e.g. How I prepared for TCS Digital Interview" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="postCategorySelect">Category</label>
+                    <select class="form-control" id="postCategorySelect">
+                        <option value="PLACEMENT">Placement Experience</option>
+                        <option value="CAREER">Career Advice</option>
+                        <option value="ACADEMIC">Study Notes &amp; Coding</option>
+                        <option value="GENERAL">General Discussion</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="postContentInput">Details / Experience Narrative</label>
+                    <textarea class="form-control" id="postContentInput" rows="6" placeholder="Share your interview questions, rounds format, tips, and key takeaways..." required></textarea>
+                </div>
+            </div>
+            <div class="student-modal-footer">
+                <button type="button" class="btn-student btn-student-outline" onclick="document.getElementById('newPostModal').classList.remove('show')">Cancel</button>
+                <button type="submit" class="btn-student btn-student-primary">
+                    <i class="fa-solid fa-paper-plane"></i> Publish Experience
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+            </main>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/student/student-common.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/student/resources.js') }}"></script>
+</body>
+</html>

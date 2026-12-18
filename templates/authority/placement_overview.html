@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placement Overview &amp; Analytics | Higher Authority - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/authority/authority-common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    {% include "authority/components/sidebar.html" %}
+
+    <div class="authority-main">
+        {% set page_title = "Placement Overview & Analytics" %}
+        {% include "authority/components/topbar.html" %}
+
+        <main class="authority-content">
+            <!-- Institutional Macro KPIs -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-icon primary">
+                        <i class="fa-solid fa-user-graduate"></i>
+                    </div>
+                    <div>
+                        <div class="kpi-val" id="kpiTotalStudents">-</div>
+                        <div class="kpi-label">Active Batch Size</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon info">
+                        <i class="fa-solid fa-user-check"></i>
+                    </div>
+                    <div>
+                        <div class="kpi-val" id="kpiEligible">-</div>
+                        <div class="kpi-label">Eligible Candidates</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon success">
+                        <i class="fa-solid fa-award"></i>
+                    </div>
+                    <div>
+                        <div class="kpi-val" id="kpiPlaced">-</div>
+                        <div class="kpi-label">Placed Students</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon warning">
+                        <i class="fa-solid fa-percent"></i>
+                    </div>
+                    <div>
+                        <div class="kpi-val" id="kpiPlacementRate">-</div>
+                        <div class="kpi-label">Placement Rate</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon success">
+                        <i class="fa-solid fa-sack-dollar"></i>
+                    </div>
+                    <div>
+                        <div class="kpi-val" id="kpiAvgPackage">-</div>
+                        <div class="kpi-label">Average CTC</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon primary">
+                        <i class="fa-solid fa-trophy"></i>
+                    </div>
+                    <div>
+                        <div class="kpi-val" id="kpiMaxPackage">-</div>
+                        <div class="kpi-label">Highest CTC</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tier Distribution & Charts Grid -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; margin-bottom: 24px;">
+                <!-- Salary Tier Cards & Chart -->
+                <div class="card" style="margin-bottom: 0;">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-layer-group" style="color: var(--primary);"></i>
+                            Compensation Tier Breakdown
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px;">
+                        <div style="padding: 10px; background: var(--bg-base); border-radius: 8px; text-align: center;">
+                            <span style="font-size: 10.5px; font-weight: 700; color: #8b5cf6; text-transform: uppercase;">Tier 1 (&gt;10 LPA)</span>
+                            <div style="font-size: 18px; font-weight: 800; color: var(--text-main); margin-top: 2px;" id="statTier1">0</div>
+                        </div>
+                        <div style="padding: 10px; background: var(--bg-base); border-radius: 8px; text-align: center;">
+                            <span style="font-size: 10.5px; font-weight: 700; color: #0d9488; text-transform: uppercase;">Tier 2 (5-10 LPA)</span>
+                            <div style="font-size: 18px; font-weight: 800; color: var(--text-main); margin-top: 2px;" id="statTier2">0</div>
+                        </div>
+                        <div style="padding: 10px; background: var(--bg-base); border-radius: 8px; text-align: center;">
+                            <span style="font-size: 10.5px; font-weight: 700; color: #f59e0b; text-transform: uppercase;">Tier 3 (&lt;5 LPA)</span>
+                            <div style="font-size: 18px; font-weight: 800; color: var(--text-main); margin-top: 2px;" id="statTier3">0</div>
+                        </div>
+                    </div>
+                    <div style="position: relative; height: 200px;">
+                        <canvas id="tierDoughnutChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Top Corporate Recruiters Leaderboard -->
+                <div class="card" style="margin-bottom: 0;">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-crown" style="color: #f59e0b;"></i>
+                            Top Hiring Partners Leaderboard
+                        </div>
+                        <a href="/authority/companies" class="btn btn-secondary btn-sm">All Partners</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Recruiter</th>
+                                    <th>Industry</th>
+                                    <th>Selections</th>
+                                    <th style="text-align: right;">Max Package</th>
+                                </tr>
+                            </thead>
+                            <tbody id="topRecruitersTableBody">
+                                <tr><td colspan="4" style="text-align: center; padding: 20px; color: var(--text-muted);">Loading recruiters...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Branch-by-Branch Comprehensive Performance Table -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i class="fa-solid fa-graduation-cap" style="color: var(--primary);"></i>
+                        Academic Branch Placement Yield Matrix
+                    </div>
+                    <a href="/authority/reports/branches" class="btn btn-secondary btn-sm">
+                        <i class="fa-solid fa-chart-pie"></i> Branch Reports
+                    </a>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Branch Code</th>
+                                <th>Branch Name</th>
+                                <th>Enrolled</th>
+                                <th>Eligible</th>
+                                <th>Registered</th>
+                                <th>Placed</th>
+                                <th>Placement %</th>
+                                <th>Average Package</th>
+                                <th style="text-align: right;">Highest Package</th>
+                            </tr>
+                        </thead>
+                        <tbody id="branchesTableBody">
+                            <tr><td colspan="9" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading branch analytics...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/authority/authority-common.js') }}"></script>
+    <script>
+        let tierChartInstance = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadOverview();
+        });
+
+        async function loadOverview() {
+            try {
+                const res = await fetch("/api/authority/placement-overview");
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || "Failed to load overview");
+
+                const k = data.kpis || {};
+                document.getElementById("kpiTotalStudents").textContent = k.total_students || 0;
+                document.getElementById("kpiEligible").textContent = k.eligible_students || 0;
+                document.getElementById("kpiPlaced").textContent = k.placed_students || 0;
+                document.getElementById("kpiPlacementRate").textContent = (k.placement_rate || 0) + "%";
+                document.getElementById("kpiAvgPackage").textContent = (k.avg_package ? k.avg_package.toFixed(2) : "0.0") + " LPA";
+                document.getElementById("kpiMaxPackage").textContent = (k.max_package ? k.max_package.toFixed(2) : "0.0") + " LPA";
+
+                // Tiers
+                const t = data.tiers || {};
+                document.getElementById("statTier1").textContent = t.tier_1 || 0;
+                document.getElementById("statTier2").textContent = t.tier_2 || 0;
+                document.getElementById("statTier3").textContent = t.tier_3 || 0;
+
+                renderTierChart([t.tier_1 || 0, t.tier_2 || 0, t.tier_3 || 0]);
+
+                // Top Recruiters
+                const recs = data.top_recruiters || [];
+                const recsTbody = document.getElementById("topRecruitersTableBody");
+                if (!recs.length) {
+                    recsTbody.innerHTML = `<tr><td colspan="4" style="text-align: center; padding: 20px; color: var(--text-muted);">No recruiter data available.</td></tr>`;
+                } else {
+                    recsTbody.innerHTML = recs.map(r => `
+                        <tr>
+                            <td><strong style="color: var(--text-main);">${escapeHtml(r.company_name)}</strong></td>
+                            <td><span class="badge badge-secondary">${escapeHtml(r.industry || 'Tech')}</span></td>
+                            <td><strong style="color: var(--success);">${r.offers_count} Selections</strong></td>
+                            <td style="text-align: right;"><span style="font-weight: 700; color: var(--primary);">${r.max_package.toFixed(2)} LPA</span></td>
+                        </tr>
+                    `).join("");
+                }
+
+                // Branches
+                const branches = data.branches || [];
+                const brTbody = document.getElementById("branchesTableBody");
+                if (!branches.length) {
+                    brTbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 24px; color: var(--text-muted);">No branch placement data available.</td></tr>`;
+                } else {
+                    brTbody.innerHTML = branches.map(b => `
+                        <tr>
+                            <td><span class="badge badge-secondary" style="font-weight: 700;">${escapeHtml(b.branch_code)}</span></td>
+                            <td><strong>${escapeHtml(b.branch_name)}</strong></td>
+                            <td>${b.total_students}</td>
+                            <td>${b.eligible_students}</td>
+                            <td>${b.registered_students}</td>
+                            <td><strong style="color: var(--success);">${b.placed_students}</strong></td>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <div style="flex: 1; height: 6px; background: var(--bg-base); border-radius: 4px; overflow: hidden; min-width: 60px;">
+                                        <div style="width: ${Math.min(100, b.placement_percentage)}%; height: 100%; background: var(--primary);"></div>
+                                    </div>
+                                    <span style="font-size: 12px; font-weight: 700;">${b.placement_percentage}%</span>
+                                </div>
+                            </td>
+                            <td><span style="font-weight: 600;">${b.avg_package > 0 ? b.avg_package.toFixed(2) + ' LPA' : '-'}</span></td>
+                            <td style="text-align: right;"><strong style="color: var(--success);">${b.max_package > 0 ? b.max_package.toFixed(2) + ' LPA' : '-'}</strong></td>
+                        </tr>
+                    `).join("");
+                }
+
+            } catch (err) {
+                console.error(err);
+                showToast("Failed to load placement overview", "error");
+            }
+        }
+
+        function renderTierChart(tierData) {
+            const ctx = document.getElementById('tierDoughnutChart');
+            if (!ctx) return;
+            if (tierChartInstance) tierChartInstance.destroy();
+
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const textColor = isDark ? '#94a3b8' : '#64748b';
+
+            tierChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Tier 1 (>10 LPA)', 'Tier 2 (5-10 LPA)', 'Tier 3 (<5 LPA)'],
+                    datasets: [{
+                        data: tierData,
+                        backgroundColor: ['#8b5cf6', '#0d9488', '#f59e0b'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: textColor, boxWidth: 10, font: { size: 10 } } }
+                    },
+                    cutout: '65%'
+                }
+            });
+        }
+    </script>
+</body>
+</html>

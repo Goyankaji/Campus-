@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pre-Placement Offer (PPO) Request | Student Portal - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/student-common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        .form-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-sm);
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 18px;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .form-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+        .form-group label span.req { color: #ef4444; }
+        .form-control {
+            background: var(--bg-surface-elevated);
+            border: 1px solid var(--border-color-strong);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 13.5px;
+            color: var(--text-main);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .form-control:focus { border-color: #3b82f6; }
+        .info-box {
+            background: var(--info-bg);
+            border-left: 4px solid #3b82f6;
+            padding: 14px 18px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: var(--text-main);
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="student-layout">
+        {% include "student/components/sidebar.html" %}
+        <div class="student-main-content">
+            {% include "student/components/topbar.html" %}
+            <main class="student-page-body">
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+                    <div>
+                        <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Pre-Placement Offer (PPO) Request</h1>
+                        <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 4px;">Register and verify pre-placement offers received via internships, campus hackathons, or early conversions.</p>
+                    </div>
+                    <a href="/student/requests" class="btn-student btn-student-outline">
+                        <i class="fa-solid fa-arrow-left"></i> Back to All Requests
+                    </a>
+                </div>
+
+                <div class="info-box">
+                    <i class="fa-solid fa-circle-info" style="color: #3b82f6; margin-right: 6px;"></i>
+                    <strong>3-Stage Sequential Approval:</strong> Pre-Placement Offer (PPO) requests are verified sequentially by your <strong>Department HOD (Stage 1)</strong>, <strong>Higher Authority (Stage 2)</strong>, and the <strong>Training &amp; Placement Officer (TPO - Stage 3)</strong>.
+                </div>
+
+                <div class="form-card">
+                    <form id="ppoForm" enctype="multipart/form-data">
+                        <input type="hidden" name="request_type" value="PRE_PLACEMENT">
+
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Company Name <span class="req">*</span></label>
+                                <input type="text" name="company_name" class="form-control" placeholder="e.g. Amazon, Cisco, TCS Digital" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Job Role / Designation <span class="req">*</span></label>
+                                <input type="text" name="job_role" class="form-control" placeholder="e.g. SDE-1 / Associate Consultant" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Offered Package (LPA)</label>
+                                <input type="number" step="0.01" name="package_lpa" class="form-control" placeholder="e.g. 14.00">
+                            </div>
+
+                            <div class="form-group">
+                                <label>PPO Conversion Source</label>
+                                <select name="category" class="form-control">
+                                    <option value="Summer Internship Conversion">Summer Internship Conversion</option>
+                                    <option value="6-Month Industrial Internship">6-Month Industrial Internship</option>
+                                    <option value="Corporate Hackathon / Contest">Corporate Hackathon / Contest</option>
+                                    <option value="Direct Recruitment Drive">Direct Recruitment Drive</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Expected Joining Date</label>
+                                <input type="date" name="start_date" class="form-control">
+                            </div>
+
+                            <div class="form-group">
+                                <label>PPO Letter / Offer Letter (PDF, DOCX)</label>
+                                <input type="file" name="document" class="form-control" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg">
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 24px;">
+                            <label>Description / Internship Performance Details</label>
+                            <textarea name="description" class="form-control" rows="4" placeholder="Mention project completed during internship, mentor recommendations, or special recognition..."></textarea>
+                        </div>
+
+                        <div style="display: flex; justify-content: flex-end; gap: 12px;">
+                            <button type="reset" class="btn-student btn-student-outline">Reset</button>
+                            <button type="submit" id="btnSubmit" class="btn-student btn-student-primary">
+                                <i class="fa-solid fa-paper-plane"></i> Submit PPO Request
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/student/student-common.js') }}"></script>
+    <script>
+        document.getElementById("ppoForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById("btnSubmit");
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Submitting...';
+
+            const formData = new FormData(e.target);
+
+            try {
+                const res = await fetch("/api/student/requests/submit", {
+                    method: "POST",
+                    body: formData
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    alert(data.message || "Pre-Placement request submitted successfully!");
+                    window.location.href = "/student/requests";
+                } else {
+                    alert(data.message || "Failed to submit request.");
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit PPO Request';
+                }
+            } catch (err) {
+                alert("Network error submitting request.");
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit PPO Request';
+            }
+        });
+    </script>
+</body>
+</html>

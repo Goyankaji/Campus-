@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drive Details | Student Portal - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/student-common.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/placements.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <div class="student-layout">
+        {% include "student/components/sidebar.html" %}
+        <div class="student-main-content">
+            {% include "student/components/topbar.html" %}
+            <main class="student-page-body">
+
+<div style="margin-bottom: 20px;">
+    <a href="/student/placements" style="font-size: 13.5px; color: var(--primary); font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+        <i class="fa-solid fa-arrow-left"></i> Back to Drives Directory
+    </a>
+</div>
+
+<div class="dashboard-main-grid">
+    <!-- Left Column: Drive Dossier & Eligibility -->
+    <div>
+        <div class="student-card">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;">
+                <div>
+                    <span class="badge-pill" style="background: var(--bg-hover); color: var(--primary); margin-bottom: 8px;">{{ drive.company_name }}</span>
+                    <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main);">{{ drive.job_role }}</h1>
+                    <div style="font-size: 13.5px; color: var(--text-muted); margin-top: 4px;">
+                        <i class="fa-solid fa-location-dot" style="color: var(--danger);"></i> {{ drive.work_location or 'Not specified' }} &bull; Industry: {{ drive.industry or 'Technology' }}
+                    </div>
+                </div>
+                <div>
+                    {% if existing_app %}
+                        <span class="badge-pill badge-applied" style="font-size: 13px; padding: 8px 16px;">
+                            <i class="fa-solid fa-check"></i> Applied ({{ existing_app.application_status }})
+                        </span>
+                    {% elif is_eligible and drive.drive_status == 'OPEN' %}
+                        <button type="button" class="btn-student btn-student-primary" onclick="openApplyModal('{{ drive.drive_id }}', '{{ drive.drive_name }}')" style="padding: 10px 24px; font-size: 14px;">
+                            <i class="fa-solid fa-paper-plane"></i> Apply for this Drive
+                        </button>
+                    {% else %}
+                        <span class="badge-pill badge-ineligible" style="font-size: 13px; padding: 8px 16px;">
+                            <i class="fa-solid fa-ban"></i> Ineligible to Apply
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Highlights Row -->
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 24px 0; padding: 18px; background: var(--bg-surface-elevated); border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+                <div>
+                    <div style="font-size: 12px; color: var(--text-dim); text-transform: uppercase; font-weight: 600;">Package (CTC)</div>
+                    <div style="font-size: 18px; font-weight: 700; color: var(--success); margin-top: 2px;">
+                        {{ drive.package_lpa ~ ' LPA' if drive.package_lpa else 'Competitive' }}
+                    </div>
+                </div>
+                <div>
+                    <div style="font-size: 12px; color: var(--text-dim); text-transform: uppercase; font-weight: 600;">Application Deadline</div>
+                    <div style="font-size: 14px; font-weight: 600; color: var(--text-main); margin-top: 4px;">
+                        {{ drive.application_deadline.strftime('%d %b %Y, %I:%M %p') if drive.application_deadline else 'Open' }}
+                    </div>
+                </div>
+                <div>
+                    <div style="font-size: 12px; color: var(--text-dim); text-transform: uppercase; font-weight: 600;">Drive Date</div>
+                    <div style="font-size: 14px; font-weight: 600; color: var(--text-main); margin-top: 4px;">
+                        {{ drive.drive_date.strftime('%d %b %Y') if drive.drive_date else 'To be announced' }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Job Description -->
+            <div>
+                <h3 style="font-size: 16px; font-weight: 700; color: var(--text-main); margin-bottom: 10px;">Job Description &amp; Requirements</h3>
+                <div style="font-size: 14px; color: var(--text-muted); line-height: 1.7; white-space: pre-line;">
+                    {{ drive.job_description or 'No detailed description provided by the recruiter.' }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Hiring Process & Rounds -->
+        <div class="student-card" style="margin-top: 24px;">
+            <div class="student-card-header">
+                <div class="student-card-title">
+                    <i class="fa-solid fa-diagram-project" style="color: var(--primary);"></i>
+                    <span>Hiring Process Stages</span>
+                </div>
+            </div>
+            {% if rounds %}
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    {% for r in rounds %}
+                        <div style="display: flex; gap: 16px; padding: 14px 18px; background: var(--bg-surface-elevated); border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+                            <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--primary-glow); color: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 700;">
+                                {{ r.round_number }}
+                            </div>
+                            <div>
+                                <div style="font-size: 14px; font-weight: 700; color: var(--text-main);">{{ r.round_name }}</div>
+                                <div style="font-size: 12.5px; color: var(--text-muted); margin-top: 2px;">{{ r.description or 'Assessment / interview stage.' }}</div>
+                                {% if r.scheduled_at %}
+                                    <div style="font-size: 11.5px; color: var(--primary); font-weight: 600; margin-top: 4px;">
+                                        <i class="fa-regular fa-clock"></i> Scheduled: {{ r.scheduled_at.strftime('%d %b %Y, %I:%M %p') }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div style="text-align: center; color: var(--text-muted); padding: 20px;">Rounds schedule will be published by the placement cell shortly.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right Column: Eligibility Checklist & Resume Status -->
+    <div>
+        <!-- Eligibility Checklist Card -->
+        <div class="student-card">
+            <div class="student-card-header">
+                <div class="student-card-title">
+                    <i class="fa-solid fa-list-check" style="color: {{ 'var(--success)' if is_eligible else 'var(--danger)' }};"></i>
+                    <span>Eligibility Status</span>
+                </div>
+                {% if is_eligible %}
+                    <span class="badge-pill badge-eligible"><i class="fa-solid fa-circle-check"></i> Eligible</span>
+                {% else %}
+                    <span class="badge-pill badge-ineligible"><i class="fa-solid fa-circle-xmark"></i> Ineligible</span>
+                {% endif %}
+            </div>
+
+            {% if not is_eligible %}
+                <div style="background: var(--danger-bg); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 16px;">
+                    <div style="font-size: 12.5px; font-weight: 700; color: var(--danger);">Criteria Missing:</div>
+                    <ul style="font-size: 12.5px; color: var(--danger); margin-left: 18px; margin-top: 4px;">
+                        {% for reason in failure_reasons %}
+                            <li>{{ reason }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+
+            <div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px;">
+                <div style="display: flex; justify-content: space-between; gap: 12px;">
+                    <span style="color: var(--text-muted);">Eligible Courses:</span>
+                    <strong style="color: var(--text-main); text-align: right;">{% if eligible_courses %}{{ eligible_courses | map(attribute='course_name') | join(', ') }}{% else %}No course mapping recorded{% endif %}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; gap: 12px;">
+                    <span style="color: var(--text-muted);">Eligible Branches:</span>
+                    <strong style="color: var(--text-main); text-align: right;">{% if eligible_branches %}{{ eligible_branches | map(attribute='branch_name') | join(', ') }}{% else %}No branch mapping recorded{% endif %}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-muted);">Required Min CGPA:</span>
+                    <strong style="color: var(--text-main);">{% if drive.minimum_cgpa is defined and drive.minimum_cgpa is not none and drive.minimum_cgpa > 0 %}{{ '%.2f' | format(drive.minimum_cgpa) }}{% else %}No minimum configured{% endif %} (Yours: {{ student.cgpa if student.cgpa is defined and student.cgpa is not none else 'Not recorded' }})</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-muted);">Max Backlogs Allowed:</span>
+                    <strong style="color: var(--text-main);">{{ drive.minimum_backlogs if drive.minimum_backlogs is defined and drive.minimum_backlogs is not none else 'No maximum recorded' }} (Yours: {{ student.backlogs if student.backlogs is defined and student.backlogs is not none else 'Not recorded' }})</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-muted);">Min 10th % (yours):</span>
+                    <strong style="color: var(--text-main);">{% if drive.minimum_tenth_percentage is defined and drive.minimum_tenth_percentage is not none and drive.minimum_tenth_percentage > 0 %}{{ drive.minimum_tenth_percentage }}%{% else %}No minimum configured{% endif %} ({{ student.tenth_percentage ~ '%' if student.tenth_percentage is defined and student.tenth_percentage is not none else 'Not recorded' }})</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-muted);">Min 12th % (yours):</span>
+                    <strong style="color: var(--text-main);">{% if drive.minimum_twelfth_percentage is defined and drive.minimum_twelfth_percentage is not none and drive.minimum_twelfth_percentage > 0 %}{{ drive.minimum_twelfth_percentage }}%{% else %}No minimum configured{% endif %} ({{ student.twelfth_percentage ~ '%' if student.twelfth_percentage is defined and student.twelfth_percentage is not none else 'Not recorded' }})</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Resume Check Card -->
+        <div class="student-card" style="margin-top: 24px;">
+            <div class="student-card-header">
+                <div class="student-card-title">
+                    <i class="fa-solid fa-file-pdf" style="color: var(--danger);"></i>
+                    <span>Attached Resume</span>
+                </div>
+            </div>
+            {% if resume %}
+                <div style="padding: 14px; background: var(--bg-surface-elevated); border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+                    <div style="font-weight: 700; font-size: 13.5px; color: var(--text-main); word-break: break-all;">{{ resume.title }}</div>
+                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Version {{ resume.version }} &bull; Current Active</div>
+                    <div style="margin-top: 10px;">
+                        <a href="/api/student/resume/download/{{ resume.document_id }}" target="_blank" class="btn-student btn-student-outline" style="padding: 6px 12px; font-size: 12px;">
+                            <i class="fa-solid fa-eye"></i> Preview Resume
+                        </a>
+                    </div>
+                </div>
+            {% else %}
+                <div style="text-align: center; padding: 16px; background: var(--warning-bg); border-radius: var(--radius-md); color: var(--warning); font-size: 13px;">
+                    <i class="fa-solid fa-triangle-exclamation" style="font-size: 20px; margin-bottom: 6px;"></i>
+                    <div>No active resume found on your profile.</div>
+                    <a href="/student/profile" style="color: var(--primary); font-weight: 700; text-decoration: underline; margin-top: 6px; display: inline-block;">Upload Resume Now</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="student-modal-overlay" id="applyModal">
+    <div class="student-modal">
+        <div class="student-modal-header">
+            <h3 style="font-size: 16px; font-weight: 700; color: var(--text-main);">Confirm Placement Application</h3>
+            <button type="button" onclick="closeApplyModal()" style="color: var(--text-muted); font-size: 18px;"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="student-modal-body">
+            <input type="hidden" id="applyModalDriveId" value="{{ drive.drive_id }}">
+            <p style="font-size: 14px; color: var(--text-main);">Submit application for <strong>{{ drive.drive_name }}</strong>?</p>
+        </div>
+        <div class="student-modal-footer">
+            <button type="button" class="btn-student btn-student-outline" onclick="closeApplyModal()">Cancel</button>
+            <button type="button" class="btn-student btn-student-primary" id="confirmApplyBtn" onclick="confirmSubmitApplication()">
+                <i class="fa-solid fa-paper-plane"></i> Confirm &amp; Apply
+            </button>
+        </div>
+    </div>
+</div>
+
+            </main>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/student/student-common.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/student/placements.js') }}"></script>
+</body>
+</html>

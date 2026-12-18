@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Announcements | HOD Portal - Poornima</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/hod/hod-common.css') }}">
+</head>
+<body>
+    <div class="hod-sidebar">
+        {% include 'hod/components/sidebar.html' %}
+    </div>
+
+    <div class="hod-main">
+        {% set page_title = "Placement & Institutional Announcements" %}
+        {% include 'hod/components/topbar.html' %}
+
+        <main class="hod-content">
+            <div style="margin-bottom: 24px;">
+                <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Institutional &amp; Placement Circulars</h1>
+                <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 2px;">Official placement cell notices, executive directives, and department circulars.</p>
+            </div>
+
+            <!-- Announcements Feed -->
+            <div id="announcementsFeed" style="display: flex; flex-direction: column; gap: 16px;">
+                <div style="text-align: center; padding: 40px; color: var(--text-dim);">
+                    <i class="fa-solid fa-spinner fa-spin"></i> Loading announcements...
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/hod/hod-common.js') }}"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            loadAnnouncements();
+        });
+
+        async function loadAnnouncements() {
+            try {
+                const res = await fetch("/api/hod/announcements");
+                const data = await res.json();
+                if (!data.success) return;
+
+                renderAnnouncements(data.announcements || []);
+            } catch (e) {
+                console.error("Error loading announcements:", e);
+            }
+        }
+
+        function renderAnnouncements(list) {
+            const feed = document.getElementById("announcementsFeed");
+            if (!list.length) {
+                feed.innerHTML = `<div class="card-panel" style="text-align: center; padding: 40px; color: var(--text-dim);">No published announcements at this time.</div>`;
+                return;
+            }
+
+            feed.innerHTML = list.map(a => `
+                <div class="card-panel" style="margin-bottom: 0;">
+                    <div class="card-panel-header">
+                        <div>
+                            <div class="card-panel-title">
+                                <i class="fa-solid fa-bullhorn" style="color: var(--primary);"></i> ${escapeHtml(a.title)}
+                            </div>
+                            <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
+                                Published by <strong>${escapeHtml(a.author_name || 'TPO Office')}</strong> &bull; ${a.created_at_formatted || ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-panel-body" style="font-size: 14px; line-height: 1.6; color: var(--text-main); white-space: pre-wrap;">${escapeHtml(a.description || '')}</div>
+                </div>
+            `).join("");
+        }
+    </script>
+</body>
+</html>

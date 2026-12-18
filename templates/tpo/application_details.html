@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Applicant Dossier | TPO Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tpo/tpo-common.css') }}">
+</head>
+<body>
+    <div class="tpo-layout">
+        {% include 'tpo/components/sidebar.html' %}
+
+        <main class="tpo-main">
+            {% include 'tpo/components/topbar.html' %}
+
+            <div class="tpo-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+                    <div>
+                        <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Applicant Dossier</h1>
+                        <p style="font-size: 13.5px; color: var(--text-muted);">Comprehensive candidate profile, academic records, and stage evaluation.</p>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <a href="/tpo/applications" class="btn btn-secondary">
+                            <i class="fa-solid fa-arrow-left"></i> Back to Applications
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Main Grid: Candidate info & Actions -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 24px; margin-bottom: 24px;">
+                    <!-- Student Profile Card -->
+                    <div class="card-panel" style="margin-bottom: 0;">
+                        <div class="card-panel-header">
+                            <div class="card-panel-title">
+                                <i class="fa-solid fa-user-graduate" style="color: var(--primary);"></i> Student Details
+                            </div>
+                            <span class="badge badge-info" id="appStatusBadge">APPLIED</span>
+                        </div>
+                        <div class="card-panel-body">
+                            <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 20px;">
+                                <div class="tpo-profile-avatar" style="width: 52px; height: 52px; font-size: 20px;" id="stuAvatar">S</div>
+                                <div>
+                                    <h3 style="font-size: 18px; font-weight: 800; color: var(--text-main);" id="stuName">--</h3>
+                                    <p style="font-size: 12.5px; color: var(--text-muted);" id="stuEnrollment">--</p>
+                                    <div style="margin-top: 4px;" id="stuBranchBadge">
+                                        <span class="badge badge-secondary">--</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; flex-direction: column; gap: 12px; font-size: 13.5px;">
+                                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                                    <span style="color: var(--text-muted);"><i class="fa-solid fa-envelope"></i> Email:</span>
+                                    <strong id="stuEmail">--</strong>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                                    <span style="color: var(--text-muted);"><i class="fa-solid fa-phone"></i> Phone:</span>
+                                    <strong id="stuPhone">--</strong>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                                    <span style="color: var(--text-muted);">Current CGPA:</span>
+                                    <strong id="stuCgpa" style="color: var(--primary); font-size: 15px;">--</strong>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                                    <span style="color: var(--text-muted);">Active Backlogs:</span>
+                                    <strong id="stuBacklogs">0</strong>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                                    <span style="color: var(--text-muted);">10th Percentage:</span>
+                                    <strong id="stu10th">--%</strong>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                                    <span style="color: var(--text-muted);">12th Percentage:</span>
+                                    <strong id="stu12th">--%</strong>
+                                </div>
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span style="color: var(--text-muted);">Applied At:</span>
+                                    <strong id="appAppliedAt">--</strong>
+                                </div>
+                            </div>
+
+                            <!-- Resume Link -->
+                            <div style="margin-top: 20px; padding: 14px; background: var(--bg-surface-elevated); border: 1px solid var(--border-color); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: space-between;">
+                                <div>
+                                    <div style="font-weight: 700; font-size: 13.5px;"><i class="fa-solid fa-file-pdf" style="color: var(--danger);"></i> Student Resume</div>
+                                    <span style="font-size: 11.5px; color: var(--text-dim);" id="resumeStatus">Checking resume...</span>
+                                </div>
+                                <div id="resumeBtnContainer">
+                                    <button type="button" class="btn btn-outline btn-sm" disabled>No Resume</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Drive Overview & Actions -->
+                    <div style="display: flex; flex-direction: column; gap: 24px;">
+                        <div class="card-panel" style="margin-bottom: 0;">
+                            <div class="card-panel-header">
+                                <div class="card-panel-title">
+                                    <i class="fa-solid fa-briefcase" style="color: var(--secondary);"></i> Placement Drive Details
+                                </div>
+                            </div>
+                            <div class="card-panel-body" style="display: flex; flex-direction: column; gap: 12px; font-size: 13.5px;">
+                                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                                    <span style="color: var(--text-muted);">Drive Name:</span>
+                                    <strong id="drvName">--</strong>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                                    <span style="color: var(--text-muted);">Recruiting Company:</span>
+                                    <strong id="drvCompany">--</strong>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                                    <span style="color: var(--text-muted);">Role:</span>
+                                    <strong id="drvRole">--</strong>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                                    <span style="color: var(--text-muted);">Offered CTC:</span>
+                                    <strong id="drvPackage" style="color: var(--success); font-size: 15px;">-- LPA</strong>
+                                </div>
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span style="color: var(--text-muted);">Location:</span>
+                                    <strong id="drvLocation">--</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Controls Box -->
+                        <div class="card-panel" style="margin-bottom: 0;">
+                            <div class="card-panel-header">
+                                <div class="card-panel-title">
+                                    <i class="fa-solid fa-gavel" style="color: var(--warning);"></i> TPO Evaluation &amp; Decision
+                                </div>
+                            </div>
+                            <div class="card-panel-body">
+                                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px;">
+                                    Take recruitment actions for this candidate. Actions will instantly update applicant status, notify the student, and reflect on dashboards.
+                                </p>
+
+                                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                                    <button type="button" class="btn btn-success" onclick="openDecisionModal('shortlist')">
+                                        <i class="fa-solid fa-check"></i> Shortlist Candidate
+                                    </button>
+                                    <button type="button" class="btn btn-primary" onclick="openSelectionModal()">
+                                        <i class="fa-solid fa-award"></i> Final Select &amp; Offer
+                                    </button>
+                                    <button type="button" class="btn btn-danger" onclick="openDecisionModal('reject')">
+                                        <i class="fa-solid fa-xmark"></i> Reject Application
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interview Rounds History -->
+                <div class="card-panel">
+                    <div class="card-panel-header">
+                        <div class="card-panel-title">
+                            <i class="fa-solid fa-calendar-check" style="color: var(--primary);"></i> Interview &amp; Round Progression History
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Round #</th>
+                                    <th>Round Name</th>
+                                    <th>Scheduled Date</th>
+                                    <th>Score</th>
+                                    <th>Result Status</th>
+                                    <th>Evaluator Remarks</th>
+                                </tr>
+                            </thead>
+                            <tbody id="roundResultsBody">
+                                <tr>
+                                    <td colspan="6" style="text-align: center; padding: 24px; color: var(--text-dim);">
+                                        No round evaluations recorded for this candidate yet.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Decision Modal (Shortlist / Reject) -->
+    <div class="modal-overlay" id="decisionModal">
+        <div class="modal-card" style="max-width: 480px;">
+            <div class="modal-header">
+                <div class="modal-title" id="decisionModalTitle">Shortlist Candidate</div>
+                <div class="modal-close" onclick="closeDecisionModal()">&times;</div>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="decisionAction">
+                <div class="form-group">
+                    <label class="form-label">Remarks / Feedback for Student</label>
+                    <textarea id="decisionRemarks" rows="3" class="form-control" style="width: 100%;" placeholder="Provide feedback or next round details..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeDecisionModal()">Cancel</button>
+                <button type="button" class="btn btn-primary" id="btnConfirmDecision" onclick="submitDecision()">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Final Selection & Offer Modal -->
+    <div class="modal-overlay" id="selectionModal">
+        <div class="modal-card" style="max-width: 500px;">
+            <div class="modal-header">
+                <div class="modal-title">Confirm Final Selection &amp; Issue Offer</div>
+                <div class="modal-close" onclick="closeSelectionModal()">&times;</div>
+            </div>
+            <div class="modal-body">
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+                    This will register a confirmed placement in the Placements registry and issue a selection notification to the student.
+                </p>
+                <div class="form-group">
+                    <label class="form-label">Confirmed Package (CTC in LPA) *</label>
+                    <input type="number" step="0.01" id="offerPackage" class="form-control" style="width: 100%;" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Anticipated Joining Date</label>
+                    <input type="date" id="offerJoiningDate" class="form-control" style="width: 100%;">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeSelectionModal()">Cancel</button>
+                <button type="button" class="btn btn-success" id="btnConfirmSelection" onclick="submitSelection()">
+                    <i class="fa-solid fa-award"></i> Confirm Placement
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tpo/tpo-common.js') }}"></script>
+    <script>
+        const applicationId = "{{ application_id }}";
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadApplication();
+        });
+
+        async function loadApplication() {
+            try {
+                const res = await fetch(`/api/tpo/applications/${applicationId}`);
+                const data = await res.json();
+                if (!data.success) {
+                    showToast("Application not found", "danger");
+                    return;
+                }
+
+                const app = data.application;
+                document.getElementById("stuName").innerText = app.student_name;
+                document.getElementById("stuEnrollment").innerText = app.enrollment_no;
+                document.getElementById("stuAvatar").innerText = (app.student_name[0] || 'S').toUpperCase();
+                document.getElementById("stuBranchBadge").innerHTML = `<span class="badge badge-secondary">${escapeHtml(app.branch_name || 'B.Tech')} (${escapeHtml(app.branch_code || 'GEN')})</span>`;
+
+                document.getElementById("stuEmail").innerText = app.email || "N/A";
+                document.getElementById("stuPhone").innerText = app.phone || "N/A";
+                document.getElementById("stuCgpa").innerText = app.cgpa ? `${app.cgpa} CGPA` : "N/A";
+                document.getElementById("stuBacklogs").innerText = app.backlogs != null ? app.backlogs : 0;
+                document.getElementById("stu10th").innerText = app.tenth_percentage ? `${app.tenth_percentage}%` : "N/A";
+                document.getElementById("stu12th").innerText = app.twelfth_percentage ? `${app.twelfth_percentage}%` : "N/A";
+                document.getElementById("appAppliedAt").innerText = app.applied_at_formatted || "N/A";
+
+                const badge = document.getElementById("appStatusBadge");
+                badge.innerText = app.application_status;
+                badge.className = `badge ${app.application_status === 'SHORTLISTED' ? 'badge-success' : (app.application_status === 'REJECTED' ? 'badge-danger' : 'badge-info')}`;
+
+                document.getElementById("drvName").innerText = app.drive_name;
+                document.getElementById("drvCompany").innerText = app.company_name;
+                document.getElementById("drvRole").innerText = app.job_role;
+                document.getElementById("drvPackage").innerText = app.package_lpa ? `${app.package_lpa} LPA` : "N/A";
+                document.getElementById("drvLocation").innerText = app.work_location || "Pan-India";
+                document.getElementById("offerPackage").value = app.package_lpa || "";
+
+                // Resume
+                const resBtnBox = document.getElementById("resumeBtnContainer");
+                const resStatus = document.getElementById("resumeStatus");
+                if (data.resume && data.resume.file_path) {
+                    resStatus.innerText = "Verified resume document on file";
+                    resBtnBox.innerHTML = `
+                        <a href="/uploads/${data.resume.file_path}" target="_blank" class="btn btn-primary btn-sm">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Resume
+                        </a>
+                    `;
+                } else {
+                    resStatus.innerText = "No uploaded resume found.";
+                    resBtnBox.innerHTML = `<button class="btn btn-outline btn-sm" disabled>No Resume</button>`;
+                }
+
+                // Rounds
+                renderRoundResults(data.round_results || []);
+
+            } catch (err) {
+                console.error("Error loading application:", err);
+            }
+        }
+
+        function renderRoundResults(rounds) {
+            const tbody = document.getElementById("roundResultsBody");
+            if (!rounds.length) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 24px; color: var(--text-dim);">No round evaluations recorded for this candidate yet.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = rounds.map(r => `
+                <tr>
+                    <td><strong>Round ${r.round_number}</strong></td>
+                    <td>${escapeHtml(r.round_name)}</td>
+                    <td>${r.scheduled_at_formatted || 'TBD'}</td>
+                    <td><strong>${r.score != null ? r.score : 'N/A'}</strong></td>
+                    <td><span class="badge ${r.status === 'QUALIFIED' ? 'badge-success' : (r.status === 'DISQUALIFIED' ? 'badge-danger' : 'badge-warning')}">${r.status}</span></td>
+                    <td>${escapeHtml(r.remarks || 'None')}</td>
+                </tr>
+            `).join("");
+        }
+
+        function openDecisionModal(action) {
+            document.getElementById("decisionAction").value = action;
+            document.getElementById("decisionModalTitle").innerText = action === 'shortlist' ? "Shortlist Candidate" : "Reject Candidate";
+            document.getElementById("decisionRemarks").value = "";
+            document.getElementById("btnConfirmDecision").className = `btn ${action === 'shortlist' ? 'btn-success' : 'btn-danger'}`;
+            document.getElementById("decisionModal").classList.add("show");
+        }
+        function closeDecisionModal() {
+            document.getElementById("decisionModal").classList.remove("show");
+        }
+
+        async function submitDecision() {
+            const action = document.getElementById("decisionAction").value;
+            const remarks = document.getElementById("decisionRemarks").value.trim();
+            const btn = document.getElementById("btnConfirmDecision");
+            btn.disabled = true;
+
+            const endpoint = `/api/tpo/applications/${applicationId}/${action}`;
+
+            try {
+                const res = await fetch(endpoint, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ remarks: remarks })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message, "success");
+                    closeDecisionModal();
+                    loadApplication();
+                } else {
+                    showToast(data.message || "Failed to update decision", "danger");
+                }
+            } catch (e) {
+                showToast("Network error", "danger");
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function openSelectionModal() {
+            document.getElementById("selectionModal").classList.add("show");
+        }
+        function closeSelectionModal() {
+            document.getElementById("selectionModal").classList.remove("show");
+        }
+
+        async function submitSelection() {
+            const packageLpa = parseFloat(document.getElementById("offerPackage").value);
+            const joiningDate = document.getElementById("offerJoiningDate").value || null;
+            const btn = document.getElementById("btnConfirmSelection");
+            btn.disabled = true;
+
+            try {
+                const res = await fetch("/api/tpo/selections/confirm", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        application_id: applicationId,
+                        package_lpa: packageLpa,
+                        joining_date: joiningDate
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message, "success");
+                    closeSelectionModal();
+                    loadApplication();
+                } else {
+                    showToast(data.message || "Failed to confirm selection", "danger");
+                }
+            } catch (e) {
+                showToast("Network error", "danger");
+            } finally {
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

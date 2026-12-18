@@ -1,0 +1,98 @@
+<!-- TUTOR SIDEBAR -->
+<aside class="tutor-sidebar">
+    <div class="tutor-brand">
+        <div class="tutor-brand-logo">
+            <i class="fa-solid fa-chalkboard-user"></i>
+        </div>
+        <div>
+            <div class="tutor-brand-text">TUTOR PORTAL</div>
+            <div class="tutor-brand-sub">Class Mentorship &amp; Placement</div>
+        </div>
+    </div>
+
+    <nav class="tutor-nav" style="overflow-y: auto; flex: 1; padding: 12px 10px 24px;">
+        <!-- Dashboard -->
+        <a href="/tutor/dashboard" class="tutor-nav-link {% if request.path == '/tutor/dashboard' %}active{% endif %}">
+            <i class="fa-solid fa-chart-line"></i>
+            <span>Dashboard</span>
+        </a>
+
+        <!-- Students Section -->
+        <div class="tutor-nav-category">Students</div>
+        <a href="/tutor/students" class="tutor-nav-link {% if request.path == '/tutor/students' or request.path.startswith('/tutor/students/') %}active{% endif %}">
+            <i class="fa-solid fa-user-graduate"></i>
+            <span>Assigned Students</span>
+        </a>
+        <a href="/tutor/academic-progress" class="tutor-nav-link {% if request.path == '/tutor/academic-progress' %}active{% endif %}">
+            <i class="fa-solid fa-graduation-cap"></i>
+            <span>Academic Progress</span>
+        </a>
+
+        <!-- Placement Section -->
+        <div class="tutor-nav-category">Placement</div>
+        <a href="/tutor/placement-drives" class="tutor-nav-link {% if request.path.startswith('/tutor/placement-drives') %}active{% endif %}">
+            <i class="fa-solid fa-building-columns"></i>
+            <span>Placement Drives</span>
+        </a>
+        <a href="/tutor/placement-progress" class="tutor-nav-link {% if request.path == '/tutor/placement-progress' %}active{% endif %}">
+            <i class="fa-solid fa-filter-circle-dollar"></i>
+            <span>Placement Progress</span>
+        </a>
+        <a href="/tutor/placement-records" class="tutor-nav-link {% if request.path == '/tutor/placement-records' or request.path == '/tutor/placements' %}active{% endif %}">
+            <i class="fa-solid fa-briefcase"></i>
+            <span>Placement Records</span>
+        </a>
+
+        <!-- Requests Section -->
+        <div class="tutor-nav-category">Requests</div>
+        <a href="/tutor/requests" class="tutor-nav-link {% if request.path == '/tutor/requests' %}active{% endif %}">
+            <i class="fa-solid fa-clipboard-list"></i>
+            <span>All Requests</span>
+        </a>
+        <a href="/tutor/requests/off-campus" class="tutor-nav-link {% if request.path == '/tutor/requests/off-campus' %}active{% endif %}">
+            <i class="fa-solid fa-earth-americas"></i>
+            <span>Off-Campus</span>
+        </a>
+        <a href="/tutor/requests/noc" class="tutor-nav-link {% if request.path == '/tutor/requests/noc' %}active{% endif %}">
+            <i class="fa-solid fa-certificate"></i>
+            <span>NOC</span>
+        </a>
+        <a href="/tutor/requests/pre-placement" class="tutor-nav-link {% if request.path == '/tutor/requests/pre-placement' %}active{% endif %}">
+            <i class="fa-solid fa-award"></i>
+            <span>Pre-Placement</span>
+        </a>
+        <a href="/tutor/requests/startup" class="tutor-nav-link {% if request.path == '/tutor/requests/startup' %}active{% endif %}">
+            <i class="fa-solid fa-rocket"></i>
+            <span>Startup</span>
+        </a>
+
+        <!-- Communication Section -->
+        <div class="tutor-nav-category">Communication</div>
+        <a href="/tutor/announcements" class="tutor-nav-link {% if request.path.startswith('/tutor/announcements') %}active{% endif %}">
+            <i class="fa-solid fa-bullhorn"></i>
+            <span>Announcements</span>
+        </a>
+        <a href="/tutor/notifications" class="tutor-nav-link {% if request.path.startswith('/tutor/notifications') %}active{% endif %}">
+            <i class="fa-solid fa-bell"></i>
+            <span>Notifications</span>
+        </a>
+
+        <!-- Account Section -->
+        <div class="tutor-nav-category">Account</div>
+        <a href="/tutor/profile" class="tutor-nav-link {% if request.path == '/tutor/profile' %}active{% endif %}">
+            <i class="fa-solid fa-id-badge"></i>
+            <span>Profile</span>
+        </a>
+        <a href="/tutor/settings" class="tutor-nav-link {% if request.path == '/tutor/settings' %}active{% endif %}">
+            <i class="fa-solid fa-gear"></i>
+            <span>Settings</span>
+        </a>
+
+        <div style="margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--border-color);">
+            <a href="/logout" class="tutor-nav-link" style="color: var(--danger);">
+                <i class="fa-solid fa-arrow-right-from-bracket" style="color: var(--danger);"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </nav>
+</aside>

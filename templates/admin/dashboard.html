@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Admin Dashboard | Campus</title>
+
+
+    <!-- =====================================================
+         ADMIN CSS
+    ====================================================== -->
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/admin/sidebar.css') }}"
+    >
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/admin/topbar.css') }}"
+    >
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/admin/dashboard.css') }}"
+    >
+
+
+    <!-- =====================================================
+         FONT AWESOME
+    ====================================================== -->
+
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    >
+
+</head>
+
+
+<body>
+
+
+    <!-- =====================================================
+         SIDEBAR
+    ====================================================== -->
+
+    {% include "admin/components/sidebar.html" %}
+
+
+
+    <!-- =====================================================
+         MAIN AREA
+    ====================================================== -->
+
+    <main class="admin-main">
+
+
+        <!-- =================================================
+             TOPBAR
+        ================================================== -->
+
+        {% include "admin/components/topbar.html" %}
+
+
+
+        <!-- =================================================
+             DASHBOARD CONTENT
+        ================================================== -->
+
+        <section class="dashboard-content">
+
+
+            <!-- =================================================
+                 PAGE HEADER
+            ================================================== -->
+
+            <div class="page-header">
+
+                <div>
+
+                    <span class="page-eyebrow">
+                        CAMPUS ADMINISTRATION
+                    </span>
+
+                    <h1>
+                        Admin Dashboard
+                    </h1>
+
+                    <p>
+                        Welcome back,
+                        {{ session.get('username', 'Admin') }}.
+                        All figures are synced from the authoritative PCE placement workbook.
+                    </p>
+
+                </div>
+
+
+                <div class="header-actions">
+
+
+                    <!-- REFRESH -->
+
+                    <button
+                        type="button"
+                        class="outline-button"
+                        id="dashboardRefreshBtn"
+                    >
+
+                        <span>
+                            ↻
+                        </span>
+
+                        Refresh
+
+                    </button>
+
+
+
+                    <!-- PLACEMENT OVERVIEW -->
+
+                    <a
+                        href="/admin/placement-overview"
+                        class="primary-button"
+                    >
+
+                        <span>
+                            +
+                        </span>
+
+                        Placement Overview
+
+                    </a>
+
+
+                </div>
+
+            </div>
+
+
+
+            <!-- =================================================
+                 STAT CARDS
+            ================================================== -->
+
+            <div class="stats-grid">
+
+
+                <!-- =================================================
+                     STUDENTS
+                ================================================== -->
+
+                <div class="stat-card">
+
+                    <div class="stat-card-top">
+
+                        <div class="stat-icon students-icon">
+                            👨‍🎓
+                        </div>
+
+                        <span class="stat-trend positive">
+                            ↗ Active
+                        </span>
+
+                    </div>
+
+
+                    <div
+                        class="stat-value"
+                        id="totalStudents"
+                    >
+                        —
+                    </div>
+
+
+                    <div class="stat-label">
+                        Total Students
+                    </div>
+
+
+                    <div class="stat-footer">
+                        Student Detail sheet
+                    </div>
+
+                </div>
+
+
+
+                <!-- =================================================
+                     COMPANIES
+                ================================================== -->
+
+                <div class="stat-card">
+
+                    <div class="stat-card-top">
+
+                        <div class="stat-icon companies-icon">
+                            🏢
+                        </div>
+
+                        <span class="stat-trend positive">
+                            ↗ Active
+                        </span>
+
+                    </div>
+
+
+                    <div
+                        class="stat-value"
+                        id="totalCompanies"
+                    >
+                        —
+                    </div>
+
+
+                    <div class="stat-label">
+                        Companies
+                    </div>
+
+
+                    <div class="stat-footer">
+                        Placement Tracker 2027 sheet
+                    </div>
+
+                </div>
+
+
+
+                <!-- =================================================
+                     DRIVES
+                ================================================== -->
+
+                <div class="stat-card">
+
+                    <div class="stat-card-top">
+
+                        <div class="stat-icon drives-icon">
+                            💼
+                        </div>
+
+                        <span class="stat-trend">
+                            Current
+                        </span>
+
+                    </div>
+
+
+                    <div
+                        class="stat-value"
+                        id="totalDrives"
+                    >
+                        —
+                    </div>
+
+
+                    <div class="stat-label">
+                        Placement Drives
+                    </div>
+
+
+                    <div class="stat-footer">
+                        Numbered company drive entries
+                    </div>
+
+                </div>
+
+
+
+                <!-- =================================================
+                     PLACED STUDENTS
+                ================================================== -->
+
+                <div class="stat-card">
+
+                    <div class="stat-card-top">
+
+                        <div class="stat-icon placements-icon">
+                            🎯
+                        </div>
+
+                        <span class="stat-trend positive">
+                            ↗ Placed
+                        </span>
+
+                    </div>
+
+
+                    <div
+                        class="stat-value"
+                        id="placedStudents"
+                    >
+                        —
+                    </div>
+
+
+                    <div class="stat-label">
+                        Students Placed
+                    </div>
+
+
+                    <div class="stat-footer">
+                        Placed Students Details sheet
+                    </div>
+
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-card-top"><div class="stat-icon drives-icon">🚗</div></div>
+                    <div class="stat-value" id="offCampusStudents">—</div>
+                    <div class="stat-label">Off Campus</div>
+                    <div class="stat-footer">Off Campus sheet records</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-card-top"><div class="stat-icon companies-icon">📄</div></div>
+                    <div class="stat-value" id="nocIssued">—</div>
+                    <div class="stat-label">NOC Issued</div>
+                    <div class="stat-footer">NOC Issued sheet records</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-card-top"><div class="stat-icon placements-icon">🎓</div></div>
+                    <div class="stat-value" id="prePlacedStudents">—</div>
+                    <div class="stat-label">Pre-Placed</div>
+                    <div class="stat-footer">Pre-Placed sheet records</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-card-top"><div class="stat-icon students-icon">🚀</div></div>
+                    <div class="stat-value" id="studentStartups">—</div>
+                    <div class="stat-label">Student Startups</div>
+                    <div class="stat-footer">Students Startup sheet records</div>
+                </div>
+
+            </div>
+
+
+
+            <!-- =================================================
+                 MAIN DASHBOARD GRID
+            ================================================== -->
+
+            <div class="dashboard-grid">
+
+
+                <!-- =================================================
+                     YEAR-WISE PLACEMENTS
+                ================================================== -->
+
+                <div class="dashboard-card placement-chart-card">
+
+
+                    <div class="card-header">
+
+                        <div>
+
+                            <span class="card-eyebrow">
+                                PLACEMENT PERFORMANCE
+                            </span>
+
+                            <h2>
+                                PCE Selections by Drive Year
+                            </h2>
+
+                            <p>
+                                PCE Placed figures recorded in the Placement Tracker sheet
+                            </p>
+
+                        </div>
+
+
+                        <div class="card-filter">
+
+                            <select
+                                id="dashboardYearFilter"
+                            >
+
+                                <option value="">
+                                    All Years
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <div class="chart-container">
+
+                        <canvas
+                            id="yearWisePlacementChart"
+                        ></canvas>
+
+
+                        <div
+                            class="chart-empty"
+                            id="placementChartEmpty"
+                        >
+                            No placement data available yet.
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- =================================================
+                     PLACEMENT STATUS
+                ================================================== -->
+
+                <div class="dashboard-card status-card">
+
+
+                    <div class="card-header">
+
+                        <div>
+
+                            <span class="card-eyebrow">
+                                CURRENT OVERVIEW
+                            </span>
+
+                            <h2>
+                                Placement Status
+                            </h2>
+
+                            <p>
+                                Student placement distribution
+                            </p>
+
+                        </div>
+
+
+                        <a
+                            href="/admin/placement-overview"
+                            class="card-link"
+                        >
+                            View Details →
+                        </a>
+
+                    </div>
+
+
+
+                    <!-- STATUS CHART -->
+
+                    <div class="status-chart-wrapper">
+
+                        <canvas
+                            id="placementStatusChart"
+                        ></canvas>
+
+
+                        <div
+                            class="status-center"
+                            id="placementStatusCenter"
+                        >
+
+                            <strong>
+                                —
+                            </strong>
+
+                            <span>
+                                Students
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- STATUS LEGEND -->
+
+                    <div
+                        class="status-legend"
+                        id="placementStatusLegend"
+                    >
+
+
+                        <!-- PLACED -->
+
+                        <div class="legend-item">
+
+                            <span
+                                class="legend-dot placed"
+                            ></span>
+
+                            <div>
+
+                                <strong id="placedCount">
+                                    —
+                                </strong>
+
+                                <span>
+                                    Placed
+                                </span>
+
+                            </div>
+
+                        </div>
+
+
+
+                        <!-- ONGOING -->
+
+                        <div class="legend-item">
+
+                            <span
+                                class="legend-dot ongoing"
+                            ></span>
+
+                            <div>
+
+                                <strong id="ongoingCount">
+                                    —
+                                </strong>
+
+                                <span>
+                                    Placement Ongoing
+                                </span>
+
+                            </div>
+
+                        </div>
+
+
+
+                        <!-- UNPLACED -->
+
+                        <div class="legend-item">
+
+                            <span
+                                class="legend-dot unplaced"
+                            ></span>
+
+                            <div>
+
+                                <strong id="unplacedCount">
+                                    —
+                                </strong>
+
+                                <span>
+                                    Yet to Place
+                                </span>
+
+                            </div>
+
+                        </div>
+
+
+                    </div>
+
+                </div>
+
+
+            </div>
+
+
+
+            <!-- =================================================
+                 SECOND ROW
+            ================================================== -->
+
+            <div class="dashboard-grid secondary-grid">
+
+
+                <!-- =================================================
+                     RECENT PLACEMENT DRIVES
+                ================================================== -->
+
+                <div class="dashboard-card recent-drives-card">
+
+
+                    <div class="card-header">
+
+                        <div>
+
+                            <span class="card-eyebrow">
+                                RECRUITMENT
+                            </span>
+
+                            <h2>
+                                Recent Placement Drives
+                            </h2>
+
+                        </div>
+
+
+                        <a
+                            href="/admin/placement-drives"
+                            class="card-link"
+                        >
+                            View All →
+                        </a>
+
+                    </div>
+
+
+
+                    <div
+                        class="drives-list"
+                        id="recentDrivesContainer"
+                    >
+
+                        <div class="loading-state">
+                            Loading placement drives...
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- =================================================
+                     TOP COMPANIES
+                ================================================== -->
+
+                <div class="dashboard-card companies-card">
+
+
+                    <div class="card-header">
+
+                        <div>
+
+                            <span class="card-eyebrow">
+                                INDUSTRY
+                            </span>
+
+                            <h2>
+                                Top Recruiting Companies
+                            </h2>
+
+                        </div>
+
+
+                        <a
+                            href="/admin/companies"
+                            class="card-link"
+                        >
+                            View All →
+                        </a>
+
+                    </div>
+
+
+
+                    <div
+                        class="companies-list"
+                        id="topCompaniesContainer"
+                    >
+
+                        <div class="loading-state">
+                            Loading companies...
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+            </div>
+
+
+
+            <!-- =================================================
+                 QUICK MANAGEMENT
+            ================================================== -->
+
+            <div class="dashboard-card quick-actions-card">
+
+
+                <div class="card-header">
+
+                    <div>
+
+                        <span class="card-eyebrow">
+                            MANAGEMENT
+                        </span>
+
+                        <h2>
+                            Quick Management
+                        </h2>
+
+                        <p>
+                            Access frequently used
+                            administration modules.
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="quick-actions-grid">
+
+
+                    <!-- STUDENTS -->
+
+                    <a
+                        href="/admin/students"
+                        class="quick-action dashboard-quick-link"
+                    >
+
+                        <div class="quick-icon">
+                            👨‍🎓
+                        </div>
+
+                        <div>
+
+                            <strong>
+                                Student Management
+                            </strong>
+
+                            <span>
+                                Manage students and sections
+                            </span>
+
+                        </div>
+
+                        <span class="quick-arrow">
+                            →
+                        </span>
+
+                    </a>
+
+
+
+                    <!-- COMPANIES -->
+
+                    <a
+                        href="/admin/companies"
+                        class="quick-action dashboard-quick-link"
+                    >
+
+                        <div class="quick-icon">
+                            🏢
+                        </div>
+
+                        <div>
+
+                            <strong>
+                                Companies
+                            </strong>
+
+                            <span>
+                                Manage recruiting companies
+                            </span>
+
+                        </div>
+
+                        <span class="quick-arrow">
+                            →
+                        </span>
+
+                    </a>
+
+
+
+                    <!-- USERS -->
+
+                    <a
+                        href="/admin/users"
+                        class="quick-action dashboard-quick-link"
+                    >
+
+                        <div class="quick-icon">
+                            👥
+                        </div>
+
+                        <div>
+
+                            <strong>
+                                User Management
+                            </strong>
+
+                            <span>
+                                Manage system users
+                            </span>
+
+                        </div>
+
+                        <span class="quick-arrow">
+                            →
+                        </span>
+
+                    </a>
+
+
+
+                    <!-- ROLES -->
+
+                    <a
+                        href="/admin/roles"
+                        class="quick-action dashboard-quick-link"
+                    >
+
+                        <div class="quick-icon">
+                            🔐
+                        </div>
+
+                        <div>
+
+                            <strong>
+                                Role Management
+                            </strong>
+
+                            <span>
+                                Manage roles and permissions
+                            </span>
+
+                        </div>
+
+                        <span class="quick-arrow">
+                            →
+                        </span>
+
+                    </a>
+
+
+
+                    <!-- NOTIFICATIONS -->
+
+                    <a
+                        href="/admin/notifications"
+                        class="quick-action dashboard-quick-link"
+                    >
+
+                        <div class="quick-icon">
+                            🔔
+                        </div>
+
+                        <div>
+
+                            <strong>
+                                Notifications
+                            </strong>
+
+                            <span>
+                                System notifications
+                            </span>
+
+                        </div>
+
+                        <span class="quick-arrow">
+                            →
+                        </span>
+
+                    </a>
+
+
+
+                    <!-- FEEDBACK -->
+
+                    <a
+                        href="/admin/feedback"
+                        class="quick-action dashboard-quick-link"
+                    >
+
+                        <div class="quick-icon">
+                            💬
+                        </div>
+
+                        <div>
+
+                            <strong>
+                                Feedback
+                            </strong>
+
+                            <span>
+                                Review user feedback
+                            </span>
+
+                        </div>
+
+                        <span class="quick-arrow">
+                            →
+                        </span>
+
+                    </a>
+
+
+                </div>
+
+            </div>
+
+
+
+            <!-- =================================================
+                 ADMIN MODULE OVERVIEW
+            ================================================== -->
+
+            <div class="module-section">
+
+
+                <div class="section-heading">
+
+                    <div>
+
+                        <span class="card-eyebrow">
+                            CAMPUS OPERATIONS
+                        </span>
+
+                        <h2>
+                            Administration Modules
+                        </h2>
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="module-grid">
+
+
+                    <!-- OFF CAMPUS -->
+
+                    <a
+                        href="/admin/off-campus"
+                        class="module-card"
+                    >
+
+                        <span class="module-icon">
+                            🌐
+                        </span>
+
+                        <strong>
+                            Off-Campus
+                        </strong>
+
+                        <span>
+                            Manage off-campus placements
+                        </span>
+
+                    </a>
+
+
+
+                    <!-- NOC -->
+
+                    <a
+                        href="/admin/noc"
+                        class="module-card"
+                    >
+
+                        <span class="module-icon">
+                            📄
+                        </span>
+
+                        <strong>
+                            NOC Management
+                        </strong>
+
+                        <span>
+                            Review NOC requests
+                        </span>
+
+                    </a>
+
+
+
+                    <!-- PRE PLACED -->
+
+                    <a
+                        href="/admin/pre-placed"
+                        class="module-card"
+                    >
+
+                        <span class="module-icon">
+                            ✅
+                        </span>
+
+                        <strong>
+                            Pre-Placed Students
+                        </strong>
+
+                        <span>
+                            Manage pre-placed records
+                        </span>
+
+                    </a>
+
+
+
+                    <!-- STARTUP -->
+
+                    <a
+                        href="/admin/startup-students"
+                        class="module-card"
+                    >
+
+                        <span class="module-icon">
+                            🚀
+                        </span>
+
+                        <strong>
+                            Startup Students
+                        </strong>
+
+                        <span>
+                            Manage startup students
+                        </span>
+
+                    </a>
+
+
+
+                    <!-- PLACEMENT ANALYTICS -->
+
+                    <a
+                        href="/admin/analytics/placement"
+                        class="module-card"
+                    >
+
+                        <span class="module-icon">
+                            📊
+                        </span>
+
+                        <strong>
+                            Placement Analytics
+                        </strong>
+
+                        <span>
+                            Placement performance insights
+                        </span>
+
+                    </a>
+
+
+
+                    <!-- COMPANY ANALYTICS -->
+
+                    <a
+                        href="/admin/analytics/company"
+                        class="module-card"
+                    >
+
+                        <span class="module-icon">
+                            📈
+                        </span>
+
+                        <strong>
+                            Company Analytics
+                        </strong>
+
+                        <span>
+                            Recruiting company insights
+                        </span>
+
+                    </a>
+
+
+
+                    <!-- COLLEGE ANALYTICS -->
+
+                    <a
+                        href="/admin/analytics/college"
+                        class="module-card"
+                    >
+
+                        <span class="module-icon">
+                            🏫
+                        </span>
+
+                        <strong>
+                            College Analytics
+                        </strong>
+
+                        <span>
+                            Campus-wise performance
+                        </span>
+
+                    </a>
+
+
+
+                    <!-- ANNOUNCEMENTS -->
+
+                    <a
+                        href="/admin/announcements"
+                        class="module-card"
+                    >
+
+                        <span class="module-icon">
+                            📢
+                        </span>
+
+                        <strong>
+                            Announcements
+                        </strong>
+
+                        <span>
+                            Manage campus announcements
+                        </span>
+
+                    </a>
+
+
+                </div>
+
+            </div>
+
+
+
+        </section>
+
+    </main>
+
+
+
+    <!-- =====================================================
+         CHART.JS
+         LOAD ONLY ONCE
+    ====================================================== -->
+
+    <script
+        src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"
+    ></script>
+
+
+
+    <!-- =====================================================
+         SIDEBAR JS
+    ====================================================== -->
+
+    <script
+        src="{{ url_for('static', filename='js/admin/sidebar.js') }}"
+    ></script>
+
+
+
+    <!-- =====================================================
+         TOPBAR JS
+    ====================================================== -->
+
+    <script
+        src="{{ url_for('static', filename='js/admin/topbar.js') }}"
+    ></script>
+
+
+
+    <!-- =====================================================
+         DASHBOARD JS
+    ====================================================== -->
+
+    <script
+        src="{{ url_for('static', filename='js/admin/dashboard.js') }}"
+    ></script>
+
+
+</body>
+
+</html>

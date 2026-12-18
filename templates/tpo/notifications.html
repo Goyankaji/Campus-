@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications | TPO Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tpo/tpo-common.css') }}">
+</head>
+<body>
+    <div class="tpo-layout">
+        {% include 'tpo/components/sidebar.html' %}
+
+        <main class="tpo-main">
+            {% include 'tpo/components/topbar.html' %}
+
+            <div class="tpo-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+                    <div>
+                        <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Placement Notifications</h1>
+                        <p style="font-size: 13.5px; color: var(--text-muted);">Real-time alerts for student applications, dual-approval requests, and system actions.</p>
+                    </div>
+                    <button type="button" class="btn btn-secondary" onclick="markAllAsRead()">
+                        <i class="fa-solid fa-envelope-open"></i> Mark All as Read
+                    </button>
+                </div>
+
+                <!-- Notifications List -->
+                <div class="card-panel">
+                    <div id="notificationsList" style="display: flex; flex-direction: column;">
+                        <div style="text-align: center; padding: 40px; color: var(--text-dim);">
+                            <i class="fa-solid fa-spinner fa-spin"></i> Loading notifications...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tpo/tpo-common.js') }}"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            loadNotifications();
+        });
+
+        async function loadNotifications() {
+            try {
+                const res = await fetch("/api/tpo/notifications");
+                const data = await res.json();
+                if (!data.success) return;
+
+                renderNotifications(data.notifications || []);
+            } catch (e) {
+                console.error("Error loading notifications:", e);
+            }
+        }
+
+        function renderNotifications(list) {
+            const container = document.getElementById("notificationsList");
+            if (!list.length) {
+                container.innerHTML = `<div style="text-align: center; padding: 40px; color: var(--text-dim);">No notifications at this time.</div>`;
+                return;
+            }
+
+            container.innerHTML = list.map(n => `
+                <div style="padding: 16px 20px; border-bottom: 1px solid var(--border-color); display: flex; align-items: flex-start; gap: 14px; ${!n.is_read ? 'background: rgba(59,130,246,0.05);' : ''}">
+                    <div style="width: 38px; height: 38px; border-radius: 50%; background: ${!n.is_read ? 'rgba(59,130,246,0.15)' : 'var(--bg-surface-elevated)'}; color: ${!n.is_read ? 'var(--primary)' : 'var(--text-dim)'}; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0;">
+                        <i class="fa-solid ${getNotifIcon(n.notification_type)}"></i>
+                    </div>
+                    <div style="flex: 1;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <strong style="font-size: 14px; color: var(--text-main);">${escapeHtml(n.title)}</strong>
+                            <span style="font-size: 11.5px; color: var(--text-dim);">${n.created_at_formatted || ''}</span>
+                        </div>
+                        <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px; line-height: 1.5;">
+                            ${escapeHtml(n.message)}
+                        </div>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function getNotifIcon(type) {
+            if (type === 'PLACEMENT') return 'fa-briefcase';
+            if (type === 'INTERVIEW') return 'fa-calendar-check';
+            if (type === 'REQUEST') return 'fa-clipboard-check';
+            return 'fa-bell';
+        }
+
+        async function markAllAsRead() {
+            try {
+                const res = await fetch("/api/tpo/notifications/read-all", { method: "POST" });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message, "success");
+                    loadNotifications();
+                    fetchNotificationBadge();
+                }
+            } catch (e) {
+                showToast("Network error", "danger");
+            }
+        }
+    </script>
+</body>
+</html>

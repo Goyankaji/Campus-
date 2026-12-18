@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academic Progress | Tutor Portal - Poornima</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tutor/tutor-common.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="tutor-sidebar">
+        {% include 'tutor/components/sidebar.html' %}
+    </div>
+
+    <div class="tutor-main">
+        {% set page_title = "Mentee Academic Progress & Risk Assessment" %}
+        {% include 'tutor/components/topbar.html' %}
+
+        <main class="tutor-content">
+            <!-- Header -->
+            <div style="margin-bottom: 24px;">
+                <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Mentee Academic Progression &amp; Risk Tracker</h1>
+                <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 2px;">Evaluate semester scorecards, CGPA distributions, active backlogs, and identify students requiring academic remedial support.</p>
+            </div>
+
+            <!-- Monitoring Notice Banner -->
+            <div style="background: rgba(99, 102, 241, 0.08); border-left: 4px solid var(--primary); padding: 14px 18px; border-radius: var(--radius-md); font-size: 13px; margin-bottom: 24px; display: flex; align-items: flex-start; gap: 12px;">
+                <i class="fa-solid fa-graduation-cap" style="color: var(--primary); font-size: 18px; margin-top: 2px;"></i>
+                <div style="line-height: 1.5;">
+                    <strong style="color: var(--text-main);">Academic Advising Role:</strong>
+                    <span style="color: var(--text-muted);"> Tutors track academic progress to ensure students satisfy minimum drive eligibility cutoffs (typically CGPA &ge; 6.5 with 0 active backlogs). Early identification of at-risk students helps coordinate peer tutoring and remedial instruction.</span>
+                </div>
+            </div>
+
+            <!-- Academic Overview KPIs -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Average Batch CGPA</div>
+                        <div class="kpi-value" id="kpiAvgCgpa">-</div>
+                        <div class="kpi-sub">Across assigned cohort</div>
+                    </div>
+                    <div class="kpi-icon" style="background: rgba(99, 102, 241, 0.15); color: var(--primary);">
+                        <i class="fa-solid fa-chart-line"></i>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Clear Record (% Clean)</div>
+                        <div class="kpi-value" id="kpiClearPct">-</div>
+                        <div class="kpi-sub">Zero active backlogs</div>
+                    </div>
+                    <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.15); color: var(--success);">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">High Distinctions</div>
+                        <div class="kpi-value" id="kpiDistinction">-</div>
+                        <div class="kpi-sub">CGPA &ge; 8.5</div>
+                    </div>
+                    <div class="kpi-icon" style="background: rgba(14, 165, 233, 0.15); color: var(--secondary);">
+                        <i class="fa-solid fa-medal"></i>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Academic Risk Cohort</div>
+                        <div class="kpi-value" id="kpiAtRisk">-</div>
+                        <div class="kpi-sub">Backlogs or CGPA &lt; 6.0</div>
+                    </div>
+                    <div class="kpi-icon" style="background: rgba(239, 68, 68, 0.15); color: var(--danger);">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visual Charts -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; margin-bottom: 24px;">
+                <div class="card-panel" style="margin-bottom: 0;">
+                    <div class="card-panel-header">
+                        <div class="card-panel-title">
+                            <i class="fa-solid fa-chart-pie" style="color: var(--primary);"></i> CGPA Grade Distribution
+                        </div>
+                    </div>
+                    <div style="position: relative; height: 240px; display: flex; align-items: center; justify-content: center; padding: 10px;">
+                        <canvas id="acadCgpaChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card-panel" style="margin-bottom: 0;">
+                    <div class="card-panel-header">
+                        <div class="card-panel-title">
+                            <i class="fa-solid fa-chart-column" style="color: var(--danger);"></i> Backlog Distribution Profile
+                        </div>
+                    </div>
+                    <div style="position: relative; height: 240px; display: flex; align-items: center; justify-content: center; padding: 10px;">
+                        <canvas id="acadBacklogChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Complete Academic Roster Table -->
+            <div class="card-panel">
+                <div class="card-panel-header">
+                    <div class="card-panel-title">
+                        <i class="fa-solid fa-users" style="color: var(--primary);"></i> Mentee Academic Performance Roster
+                    </div>
+                    <div style="display: flex; gap: 12px; align-items: center;">
+                        <input type="text" id="acadSearch" class="form-control" placeholder="Search student..." style="width: 220px;" oninput="filterRoster()">
+                        <select id="acadRiskFilter" class="form-control" style="width: 170px;" onchange="filterRoster()">
+                            <option value="ALL">All Risk Levels</option>
+                            <option value="Good Standing">Good Standing</option>
+                            <option value="Watchlist">Watchlist</option>
+                            <option value="High Risk">High Risk</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Branch</th>
+                                <th>10th %</th>
+                                <th>12th %</th>
+                                <th>Current CGPA</th>
+                                <th>Active Backlogs</th>
+                                <th>Standing</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="acadRosterTbody">
+                            <tr><td colspan="8" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading academic roster...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tutor/tutor-common.js') }}"></script>
+    <script>
+        let fullRoster = [];
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadAcademicProgress();
+        });
+
+        async function loadAcademicProgress() {
+            try {
+                const res = await fetch("/api/tutor/academic-progress");
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || "Failed to load metrics");
+
+                const sum = data.summary || {};
+                document.getElementById("kpiAvgCgpa").textContent = sum.avg_cgpa ? Number(sum.avg_cgpa).toFixed(2) : "0.0";
+                document.getElementById("kpiClearPct").textContent = `${sum.clear_pct || 0}%`;
+                document.getElementById("kpiDistinction").textContent = sum.distinction_count || 0;
+                document.getElementById("kpiAtRisk").textContent = sum.at_risk_count || 0;
+
+                renderAcadCharts(data.cgpa_distribution, data.backlog_distribution);
+
+                fullRoster = data.roster || [];
+                renderRoster(fullRoster);
+
+            } catch (err) {
+                console.error(err);
+                showToast("Failed to load academic progress", "danger");
+            }
+        }
+
+        function filterRoster() {
+            const query = document.getElementById("acadSearch").value.toLowerCase().trim();
+            const risk = document.getElementById("acadRiskFilter").value;
+
+            const filtered = fullRoster.filter(r => {
+                const matchQuery = !query || r.student_name.toLowerCase().includes(query) || r.enrollment_no.toLowerCase().includes(query);
+                const matchRisk = risk === "ALL" || r.risk_level === risk;
+                return matchQuery && matchRisk;
+            });
+
+            renderRoster(filtered);
+        }
+
+        function renderRoster(list) {
+            const tbody = document.getElementById("acadRosterTbody");
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 24px; color: var(--text-muted);">No students found matching your criteria.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(r => {
+                let riskBadge = '<span class="badge badge-approved">Good Standing</span>';
+                if (r.risk_level === 'High Risk') {
+                    riskBadge = '<span class="badge badge-rejected"><i class="fa-solid fa-triangle-exclamation"></i> High Risk</span>';
+                } else if (r.risk_level === 'Watchlist') {
+                    riskBadge = '<span class="badge badge-pending"><i class="fa-solid fa-eye"></i> Watchlist</span>';
+                }
+
+                return `
+                    <tr>
+                        <td>
+                            <div style="font-weight: 700;">${escapeHtml(r.student_name)}</div>
+                            <div style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(r.enrollment_no)}</div>
+                        </td>
+                        <td><span class="badge badge-secondary">${escapeHtml(r.branch_code || 'B.Tech')}</span></td>
+                        <td>${r.tenth_percentage ? r.tenth_percentage + '%' : '-'}</td>
+                        <td>${r.twelfth_percentage ? r.twelfth_percentage + '%' : '-'}</td>
+                        <td><strong style="color: var(--primary); font-size: 14px;">${r.cgpa !== null ? Number(r.cgpa).toFixed(2) : '-'}</strong></td>
+                        <td>
+                            ${r.backlogs > 0 
+                                ? `<span style="color: var(--danger); font-weight: 700;">${r.backlogs} Active</span>` 
+                                : `<span style="color: var(--success);"><i class="fa-solid fa-check"></i> Clear</span>`}
+                        </td>
+                        <td>${riskBadge}</td>
+                        <td>
+                            <a href="/tutor/students/${r.student_id}" class="btn btn-secondary btn-sm" title="View Full Dossier">
+                                <i class="fa-solid fa-id-card"></i> View Profile
+                            </a>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        let acadCgpaChartInstance = null;
+        let acadBacklogChartInstance = null;
+
+        function renderAcadCharts(cgpaDist, blDist) {
+            const cardBg = getComputedStyle(document.documentElement).getPropertyValue('--bg-card').trim() || '#1e293b';
+            const textMain = getComputedStyle(document.documentElement).getPropertyValue('--text-main').trim() || '#f8fafc';
+            const textMuted = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim() || '#94a3b8';
+
+            const ctxCgpa = document.getElementById("acadCgpaChart");
+            if (ctxCgpa) {
+                if (acadCgpaChartInstance) acadCgpaChartInstance.destroy();
+                const d = cgpaDist || {};
+                acadCgpaChartInstance = new Chart(ctxCgpa, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Distinction (>= 8.5)', 'First Div (7.0 - 8.49)', 'Second Div (6.0 - 6.99)', 'At Risk (< 6.0)'],
+                        datasets: [{
+                            data: [d.distinction || 0, d.first_div || 0, d.second_div || 0, d.at_risk || 0],
+                            backgroundColor: ['#10b981', '#6366f1', '#f59e0b', '#ef4444'],
+                            borderColor: cardBg,
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12, color: textMain } }
+                        }
+                    }
+                });
+            }
+
+            const ctxBl = document.getElementById("acadBacklogChart");
+            if (ctxBl) {
+                if (acadBacklogChartInstance) acadBacklogChartInstance.destroy();
+                const b = blDist || {};
+                acadBacklogChartInstance = new Chart(ctxBl, {
+                    type: 'bar',
+                    data: {
+                        labels: ['0 Backlogs (Clear)', '1 Backlog', '2+ Backlogs'],
+                        datasets: [{
+                            label: 'Students',
+                            data: [b.zero || 0, b.one || 0, b.two_plus || 0],
+                            backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, ticks: { stepSize: 1, color: textMuted }, grid: { color: 'rgba(148, 163, 184, 0.15)' } },
+                            x: { ticks: { color: textMuted }, grid: { display: false } }
+                        }
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>

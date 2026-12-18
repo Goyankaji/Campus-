@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placement Drives | Student Portal - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/student-common.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/placements.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <div class="student-layout">
+        {% include "student/components/sidebar.html" %}
+        <div class="student-main-content">
+            {% include "student/components/topbar.html" %}
+            <main class="student-page-body">
+
+<!-- Filter & Search Bar -->
+<div class="drive-filter-bar">
+    <div class="drive-search-box">
+        <i class="fa-solid fa-magnifying-glass" style="color: var(--text-dim);"></i>
+        <input type="text" id="driveSearchInput" placeholder="Search by company, job title, or keyword...">
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px;">
+        <select id="driveEligibilityFilter" class="form-control" style="width: auto; padding: 8px 14px;">
+            <option value="ALL" selected>All Drives</option>
+            <option value="ELIGIBLE">Eligible Only</option>
+            <option value="INELIGIBLE">Ineligible Only</option>
+        </select>
+        <button type="button" class="btn-student btn-student-outline" onclick="loadDrives()" title="Refresh">
+            <i class="fa-solid fa-rotate"></i>
+        </button>
+    </div>
+</div>
+
+<!-- Drives Directory Grid -->
+<div class="drives-grid" id="drivesGrid">
+    <!-- Populated dynamically via JS -->
+</div>
+
+<!-- Apply Confirmation Modal -->
+<div class="student-modal-overlay" id="applyModal">
+    <div class="student-modal">
+        <div class="student-modal-header">
+            <h3 style="font-size: 16px; font-weight: 700; color: var(--text-main);">Confirm Placement Application</h3>
+            <button type="button" onclick="closeApplyModal()" style="color: var(--text-muted); font-size: 18px;"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="student-modal-body">
+            <input type="hidden" id="applyModalDriveId">
+            <p style="font-size: 14px; color: var(--text-main);">
+                You are submitting your application for:
+            </p>
+            <div style="background: var(--bg-surface-elevated); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px 18px; margin: 14px 0;">
+                <div style="font-size: 16px; font-weight: 700; color: var(--primary);" id="applyModalDriveName">Placement Drive</div>
+                <div style="font-size: 12.5px; color: var(--text-muted); margin-top: 4px;">Candidate: {{ student.first_name }} {{ student.last_name }} ({{ student.enrollment_no }})</div>
+            </div>
+            <p style="font-size: 13px; color: var(--text-dim);">
+                By submitting, your academic profile, verified resume, and contact details will be shared with the recruiting organization.
+            </p>
+        </div>
+        <div class="student-modal-footer">
+            <button type="button" class="btn-student btn-student-outline" onclick="closeApplyModal()">Cancel</button>
+            <button type="button" class="btn-student btn-student-primary" id="confirmApplyBtn" onclick="confirmSubmitApplication()">
+                <i class="fa-solid fa-paper-plane"></i> Confirm &amp; Apply
+            </button>
+        </div>
+    </div>
+</div>
+
+            </main>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/student/student-common.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/student/placements.js') }}"></script>
+</body>
+</html>

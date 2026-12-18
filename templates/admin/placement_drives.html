@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placement Drives | Campus Admin Portal</title>
+
+    <!-- COMMON ADMIN CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/sidebar.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/topbar.css') }}">
+
+    <!-- PLACEMENT DRIVES ENTERPRISE CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/placement_drives.css') }}">
+
+    <!-- FONT AWESOME -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+    {% include "admin/components/sidebar.html" %}
+
+    <main class="admin-main">
+
+        <!-- TOPBAR -->
+        {% include "admin/components/topbar.html" %}
+
+        <!-- PLACEMENT DRIVES SECTION -->
+        <section class="drives-page">
+
+            <!-- PAGE HEADER -->
+            <div class="drives-page-header">
+                <div class="drives-page-title">
+                    <span class="page-eyebrow">
+                        <i class="fa-solid fa-file-excel"></i> PLACEMENT TRACKER BATCH 2027
+                    </span>
+                    <h1>Placement Drives</h1>
+                    <p>Excel-verified placement drives, multi-phase schedules, eligibility criteria, and campus
+                        selection statistics.</p>
+                </div>
+
+                <div class="drives-header-actions">
+                    <div class="excel-source-badge"
+                        title="Data sourced directly from Placement Tracker Batch 2027.xlsx">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>Excel Verified Source</span>
+                    </div>
+                    <button class="drives-refresh-btn" id="refreshDrivesBtn" title="Reload from Excel">
+                        <i class="fa-solid fa-rotate"></i>
+                        <span>Refresh</span>
+                    </button>
+                    <button type="button" class="excel-sync-btn" id="openExcelSyncBtn" title="Upload an updated Excel workbook to refresh drives">
+                        <i class="fa-solid fa-file-arrow-up"></i>
+                        <span>Update via Excel</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- SUMMARY STATS (4 CARDS) -->
+            <div class="drives-stats-grid">
+                <!-- CARD 1: Held Placement Drives -->
+                <div class="drive-stat-card">
+                    <div class="drive-stat-icon purple">
+                        <i class="fa-solid fa-briefcase"></i>
+                    </div>
+                    <div class="drive-stat-content">
+                        <span class="stat-label">Held Placement Drives</span>
+                        <strong class="stat-value" id="heldDrivesCount">—</strong>
+                        <span class="stat-meta">Conducted drives (numbered S.No.)</span>
+                    </div>
+                </div>
+
+                <!-- CARD 2: Listed / Pending Drives -->
+                <div class="drive-stat-card">
+                    <div class="drive-stat-icon blue">
+                        <i class="fa-solid fa-calendar-days"></i>
+                    </div>
+                    <div class="drive-stat-content">
+                        <span class="stat-label">Listed / Pending Drives</span>
+                        <strong class="stat-value" id="pendingDrivesCount">—</strong>
+                        <span class="stat-meta">Upcoming &amp; pending schedules</span>
+                    </div>
+                </div>
+
+                <!-- CARD 3: Total Drive Entries -->
+                <div class="drive-stat-card">
+                    <div class="drive-stat-icon amber">
+                        <i class="fa-solid fa-building"></i>
+                    </div>
+                    <div class="drive-stat-content">
+                        <span class="stat-label">Total Drive Entries</span>
+                        <strong class="stat-value" id="totalDrivesCount">—</strong>
+                        <span class="stat-meta">All non-summary drive rows</span>
+                    </div>
+                </div>
+
+                <!-- CARD 4: PCE Placed Selections -->
+                <div class="drive-stat-card">
+                    <div class="drive-stat-icon green">
+                        <i class="fa-solid fa-award"></i>
+                    </div>
+                    <div class="drive-stat-content">
+                        <span class="stat-label">PCE Selections</span>
+                        <strong class="stat-value" id="totalPceSelectionsCount">—</strong>
+                        <span class="stat-meta">Verified Col Q (index 16)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FILTER CONTROLS CARD -->
+            <div class="drives-filter-card">
+                <div class="drives-filter-inner">
+                    <!-- Search Input with Clear Button -->
+                    <div class="drives-search-wrapper">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="driveSearch"
+                            placeholder="Search by company, phase, job profile, or emp code..." autocomplete="off">
+                        <button type="button" id="clearDriveSearch" class="btn-clear-search" title="Clear search (Esc)"
+                            style="display: none;">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <!-- Status Filter -->
+                    <div class="drives-select-group">
+                        <label for="driveStatusFilter" class="select-label">Status</label>
+                        <select id="driveStatusFilter">
+                            <option value="">All Statuses</option>
+                            <option value="Held">Held Drives</option>
+                            <option value="Pending">Listed / Pending</option>
+                            <option value="Zero Nomination">Zero Nomination</option>
+                            <option value="Postponed">Postponed</option>
+                        </select>
+                    </div>
+
+                    <!-- Sort Filter -->
+                    <div class="drives-select-group">
+                        <label for="driveSortBy" class="select-label">Sort By</label>
+                        <select id="driveSortBy">
+                            <option value="sno_asc" selected>S.No. (1 to 105)</option>
+                            <option value="sno_desc">S.No. (Highest first)</option>
+                            <option value="name_asc">Company Name (A–Z)</option>
+                            <option value="date_desc">Drive Date (Newest first)</option>
+                            <option value="row_asc">Excel Sheet Order (Row 6–285)</option>
+                        </select>
+                    </div>
+
+                    <!-- Rows Per Page -->
+                    <div class="drives-select-group">
+                        <label for="drivesPerPage" class="select-label">Per Page</label>
+                        <select id="drivesPerPage">
+                            <option value="10">10 per page</option>
+                            <option value="25" selected>25 per page</option>
+                            <option value="50">50 per page</option>
+                            <option value="162">All (162)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DRIVES TABLE CARD -->
+            <div class="drives-table-card">
+                <div class="drives-table-header">
+                    <div>
+                        <h2>Placement Drive Directory</h2>
+                        <p id="driveDirectorySub">Excel-verified record of all campus placement drives.</p>
+                    </div>
+                </div>
+
+                <div class="drives-table-responsive">
+                    <table class="drives-table">
+                        <thead>
+                            <tr>
+                                <th class="th-sno" style="width: 70px;">S.No.</th>
+                                <th class="th-company" style="min-width: 220px;">Company Name / Phase</th>
+                                <th class="th-profiles" style="min-width: 200px;">Job Profiles</th>
+                                <th class="th-emp" style="width: 100px;">Emp Code</th>
+                                <th class="th-date" style="width: 120px;">Drive Date</th>
+                                <th class="th-deadline" style="width: 140px;">Form Deadline</th>
+                                <th class="th-package" style="width: 130px;">Package</th>
+                                <th class="th-status" style="width: 130px;">Drive Status</th>
+                                <th class="th-action" style="width: 110px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="drivesTableBody">
+                            <tr>
+                                <td colspan="9" class="table-loading">
+                                    <div class="spinner-inline"></div>
+                                    <span>Loading placement drives from Excel source...</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- TABLE FOOTER -->
+                <div class="drives-table-footer">
+                    <span class="drives-table-count" id="driveCount">Showing 0 drives</span>
+                    <nav class="drives-pagination" id="drivePagination" aria-label="Drive pagination"></nav>
+                </div>
+            </div>
+
+            <!-- =========================================================
+                 DRIVE DETAIL MODAL
+            ========================================================== -->
+            <div class="drive-detail-modal" id="driveDetailModal" aria-hidden="true" role="dialog"
+                aria-labelledby="detailDriveTitle">
+                <div class="drive-modal-overlay" data-close-detail></div>
+
+                <div class="drive-detail-box" role="document">
+                    <!-- MODAL HEADER -->
+                    <div class="drive-modal-header">
+                        <div class="drive-modal-header-left">
+                            <div class="drive-avatar" id="detailMonogram">C</div>
+                            <div class="drive-modal-titles">
+                                <div class="drive-badges-row">
+                                    <span class="modal-drive-status-pill" id="detailDriveStatusPill">Held</span>
+                                    <span class="modal-sno-badge" id="detailSnoBadge">Excel S.No: 1</span>
+                                    <span class="modal-row-badge" id="detailRowBadge">Excel Row: 6</span>
+                                    <span class="modal-parent-badge" id="detailParentBadge">Parent: —</span>
+                                </div>
+                                <h2 id="detailDriveTitle">Placement Drive Details</h2>
+                            </div>
+                        </div>
+                        <button type="button" class="drive-modal-close" data-close-detail aria-label="Close modal">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <!-- MODAL TAB NAVIGATION -->
+                    <div class="drive-modal-tabs">
+                        <button type="button" class="drive-modal-tab active" data-tab="overview" id="btnTabOverview">
+                            <i class="fa-solid fa-circle-info"></i>
+                            <span>Drive Overview &amp; Eligibility</span>
+                        </button>
+                        <button type="button" class="drive-modal-tab" data-tab="stats" id="btnTabStats">
+                            <i class="fa-solid fa-chart-column"></i>
+                            <span>Job Profiles &amp; Campus Statistics</span>
+                        </button>
+                    </div>
+
+                    <!-- MODAL BODY -->
+                    <div class="drive-modal-body">
+                        <!-- TAB 1: OVERVIEW & ELIGIBILITY -->
+                        <div class="drive-tab-panel active" id="tabOverview">
+                            <!-- Quick Meta Grid -->
+                            <div class="drive-quick-grid">
+                                <div class="quick-meta-item">
+                                    <span class="q-label"><i class="fa-regular fa-calendar"></i> Drive Date</span>
+                                    <strong class="q-val" id="detailDriveDate">—</strong>
+                                </div>
+                                <div class="quick-meta-item">
+                                    <span class="q-label"><i class="fa-regular fa-clock"></i> Form Deadline</span>
+                                    <strong class="q-val" id="detailDeadline">—</strong>
+                                </div>
+                                <div class="quick-meta-item">
+                                    <span class="q-label"><i class="fa-solid fa-sack-dollar"></i> Package Offered</span>
+                                    <strong class="q-val" id="detailPackage">—</strong>
+                                </div>
+                                <div class="quick-meta-item">
+                                    <span class="q-label"><i class="fa-solid fa-id-badge"></i> Coordinator Emp
+                                        Code</span>
+                                    <strong class="q-val" id="detailEmpCode">—</strong>
+                                </div>
+                                <div class="quick-meta-item">
+                                    <span class="q-label"><i class="fa-solid fa-building"></i> Parent Company</span>
+                                    <strong class="q-val" id="detailParentCompany">—</strong>
+                                </div>
+                                <div class="quick-meta-item highlight-purple">
+                                    <span class="q-label"><i class="fa-solid fa-users"></i> PCE Selections (Col
+                                        Q)</span>
+                                    <strong class="q-val" id="detailPceSelections">—</strong>
+                                </div>
+                            </div>
+
+                            <!-- Eligible Courses & Branches -->
+                            <div class="drive-info-section">
+                                <h3 class="section-title">
+                                    <i class="fa-solid fa-graduation-cap"></i> Eligible Course &amp; Branches
+                                </h3>
+                                <div class="criteria-content-box" id="detailEligibleCourses">—</div>
+                            </div>
+
+                            <!-- Student Eligibility Criteria -->
+                            <div class="drive-info-section">
+                                <h3 class="section-title">
+                                    <i class="fa-solid fa-list-check"></i> Student Eligibility Criteria
+                                </h3>
+                                <div class="criteria-content-box" id="detailEligibilityCriteria">—</div>
+                            </div>
+
+                            <!-- Round / PG Nomination Stats -->
+                            <div class="drive-info-section" id="detailRoundStatsSection" style="display: none;">
+                                <h3 class="section-title">
+                                    <i class="fa-solid fa-chart-line"></i> Poornima Group Participation &amp; Round
+                                    Progression
+                                </h3>
+                                <div class="round-stats-grid" id="detailRoundStatsGrid"></div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 2: JOB PROFILES & CAMPUS STATISTICS -->
+                        <div class="drive-tab-panel" id="tabStats">
+                            <div class="drive-info-section">
+                                <h3 class="section-title">
+                                    <i class="fa-solid fa-id-card-clip"></i> Job Profiles &amp; Roles
+                                </h3>
+                                <div class="profiles-cards-container" id="detailJobProfilesList"></div>
+                            </div>
+
+                            <div class="drive-info-section">
+                                <h3 class="section-title">
+                                    <i class="fa-solid fa-building-columns"></i> Campus-wise Placement Selections
+                                    Breakdown
+                                </h3>
+                                <p class="section-sub">Preserved exactly from Excel columns P through T. Blank values
+                                    display as em dashes (—).</p>
+
+                                <div class="campus-table-wrapper">
+                                    <table class="campus-stat-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="min-width: 180px;">Job Profile</th>
+                                                <th style="width: 140px;" title="Excel Column P (Index 15)">PG + JIET
+                                                    Placed</th>
+                                                <th style="width: 130px;" class="th-pce-highlight"
+                                                    title="Excel Column Q (Index 16)">PCE Placed</th>
+                                                <th style="width: 110px;" title="Excel Column R (Index 17)">PIET Placed
+                                                </th>
+                                                <th style="width: 110px;" title="Excel Column S (Index 18)">PU Placed
+                                                </th>
+                                                <th style="width: 110px;" title="Excel Column T (Index 19)">JIET Placed
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="detailCampusTableBody">
+                                            <tr>
+                                                <td colspan="6" class="table-loading">Loading campus statistics...</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MODAL FOOTER -->
+                    <div class="drive-modal-footer">
+                        <div class="modal-footer-source">
+                            <i class="fa-solid fa-shield-halved"></i>
+                            <span>Excel Read-Only Source · PCE Placed from Excel Column Q (Index 16) ·
+                                Non-destructive</span>
+                        </div>
+                        <button type="button" class="modal-footer-btn" data-close-detail>
+                            Close
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- SCRIPTS -->
+    <script src="{{ url_for('static', filename='js/admin/sidebar.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/admin/topbar.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/admin/excel_sync_modal.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/admin/placement_drives.js') }}"></script>
+
+</body>
+
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Executive Notifications | Higher Authority - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/authority/authority-common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    {% include "authority/components/sidebar.html" %}
+
+    <div class="authority-main">
+        {% set page_title = "Executive Notifications Center" %}
+        {% include "authority/components/topbar.html" %}
+
+        <main class="authority-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+                <div>
+                    <h2 style="font-size: 20px; font-weight: 800; color: var(--text-main);">Executive Alerts &amp; Audit Logs</h2>
+                    <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Real-time alerts for student dual-approval requests, institutional milestones, and placement activities.</p>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="markAllAsRead()">
+                    <i class="fa-solid fa-envelope-open"></i> Mark All as Read
+                </button>
+            </div>
+
+            <!-- Notifications Feed Card -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i class="fa-solid fa-bell" style="color: var(--primary);"></i>
+                        Recent Alerts Feed
+                    </div>
+                    <span class="badge badge-info" id="notifBadgeCount">Loading...</span>
+                </div>
+                <div id="notificationsList" style="display: flex; flex-direction: column;">
+                    <div style="text-align: center; padding: 40px; color: var(--text-muted);">
+                        <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+                        <div style="margin-top: 8px;">Loading notifications...</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/authority/authority-common.js') }}"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            loadNotifications();
+        });
+
+        async function loadNotifications() {
+            try {
+                const res = await fetch("/api/authority/notifications");
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || "Failed to load");
+
+                renderNotifications(data.notifications || []);
+            } catch (e) {
+                console.error("Error loading notifications:", e);
+                document.getElementById("notificationsList").innerHTML = `<div style="text-align: center; padding: 30px; color: var(--danger);">Failed to load notifications.</div>`;
+            }
+        }
+
+        function renderNotifications(list) {
+            const container = document.getElementById("notificationsList");
+            document.getElementById("notifBadgeCount").textContent = `${list.length} Notifications`;
+
+            if (!list.length) {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 48px; color: var(--text-muted);">
+                        <i class="fa-solid fa-bell-slash fa-2x" style="margin-bottom: 8px; display: block;"></i>
+                        No alerts or notifications at this time.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = list.map(n => `
+                <div style="padding: 16px 20px; border-bottom: 1px solid var(--border-color); display: flex; gap: 14px; align-items: flex-start; background: ${n.is_read ? 'transparent' : 'rgba(99, 102, 241, 0.04)'};">
+                    <div style="width: 36px; height: 36px; border-radius: 50%; background: ${n.is_read ? 'var(--bg-base)' : 'var(--primary-light)'}; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: ${n.is_read ? 'var(--text-muted)' : 'var(--primary)'}; font-size: 15px;">
+                        <i class="fa-solid ${n.notification_type === 'REQUEST' ? 'fa-stamp' : 'fa-bell'}"></i>
+                    </div>
+                    <div style="flex: 1;">
+                        <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                            <div style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">${escapeHtml(n.title)}</div>
+                            <span style="font-size: 11px; color: var(--text-muted);">${n.created_at_formatted || ''}</span>
+                        </div>
+                        <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px; line-height: 1.5;">
+                            ${escapeHtml(n.message)}
+                        </div>
+                    </div>
+                    ${!n.is_read ? '<span style="width: 8px; height: 8px; border-radius: 50%; background: var(--primary); margin-top: 6px; flex-shrink: 0;"></span>' : ''}
+                </div>
+            `).join("");
+        }
+
+        async function markAllAsRead() {
+            try {
+                const res = await fetch("/api/authority/notifications/read-all", { method: "POST" });
+                const data = await res.json();
+                if (data.success) {
+                    showToast("All notifications marked as read", "success");
+                    loadNotifications();
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Failed to mark notifications read", "error");
+            }
+        }
+    </script>
+</body>
+</html>

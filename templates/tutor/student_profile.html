@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Profile | Tutor Portal - Poornima</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tutor/tutor-common.css') }}">
+    <style>
+        .profile-grid {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 1024px) {
+            .profile-grid { grid-template-columns: 1fr; }
+        }
+        .profile-sidebar-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            text-align: center;
+        }
+        .profile-avatar-large {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: 800;
+            margin-bottom: 16px;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 13px;
+        }
+        .info-row:last-child { border-bottom: none; }
+        .info-label { color: var(--text-muted); font-weight: 600; text-align: left; }
+        .info-value { color: var(--text-main); font-weight: 700; text-align: right; }
+        .sgpa-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+            gap: 12px;
+            margin-top: 14px;
+        }
+        .sgpa-card {
+            background: var(--bg-base);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 12px;
+            text-align: center;
+        }
+        .sgpa-sem { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+        .sgpa-score { font-size: 18px; font-weight: 800; color: var(--text-main); margin-top: 4px; }
+    </style>
+</head>
+<body>
+    <div class="tutor-sidebar">
+        {% include 'tutor/components/sidebar.html' %}
+    </div>
+
+    <div class="tutor-main">
+        {% set page_title = "Mentee Student Profile Dossier" %}
+        {% include 'tutor/components/topbar.html' %}
+
+        <main class="tutor-content">
+            <div style="margin-bottom: 20px;">
+                <a href="/tutor/students" class="btn btn-secondary btn-sm">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Mentee Directory
+                </a>
+            </div>
+
+            <!-- Monitoring Notice Banner -->
+            <div style="background: rgba(99, 102, 241, 0.08); border-left: 4px solid var(--primary); padding: 14px 18px; border-radius: var(--radius-md); font-size: 13px; margin-bottom: 24px; display: flex; align-items: flex-start; gap: 12px;">
+                <i class="fa-solid fa-chalkboard-user" style="color: var(--primary); font-size: 18px; margin-top: 2px;"></i>
+                <div style="line-height: 1.5;">
+                    <strong style="color: var(--text-main);">Mentorship Advisory Mode:</strong>
+                    <span style="color: var(--text-muted);"> This student profile is displayed for mentorship, academic advising, and placement preparation oversight. All operational modifications are managed centrally by the Placement Cell.</span>
+                </div>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loadingBox" style="text-align: center; padding: 60px; color: var(--text-muted);">
+                <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+                <div style="margin-top: 12px; font-weight: 600;">Loading student academic &amp; placement dossier...</div>
+            </div>
+
+            <!-- Profile Content -->
+            <div id="profileContent" style="display: none;">
+                <div class="profile-grid">
+                    <!-- Left Column: Student Bio & Contact -->
+                    <div>
+                        <div class="profile-sidebar-card">
+                            <div class="profile-avatar-large" id="avatarInitial">-</div>
+                            <h2 style="font-size: 18px; font-weight: 800; color: var(--text-main);" id="profileName">-</h2>
+                            <div style="font-size: 12.5px; color: var(--text-muted);" id="profileEnrollment">-</div>
+                            <div style="margin-top: 10px;" id="profilePlacementBadge"></div>
+
+                            <div style="margin-top: 24px; text-align: left;">
+                                <div class="info-row">
+                                    <span class="info-label">Branch</span>
+                                    <span class="info-value" id="profileBranch">-</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">Roll Number</span>
+                                    <span class="info-value" id="profileRoll">-</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">Current CGPA</span>
+                                    <span class="info-value" id="profileCgpa">-</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">Active Backlogs</span>
+                                    <span class="info-value" id="profileBacklogs">-</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">Email</span>
+                                    <span class="info-value" id="profileEmail" style="font-size: 11.5px; word-break: break-all;">-</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">Phone</span>
+                                    <span class="info-value" id="profilePhone">-</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">Father's Name</span>
+                                    <span class="info-value" id="profileFather">-</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">Campus</span>
+                                    <span class="info-value" id="profileCampus">-</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Academics, Placements, Drives, Requests -->
+                    <div>
+                        <!-- Academic Standing Card -->
+                        <div class="card-panel">
+                            <div class="card-panel-header">
+                                <div class="card-panel-title">
+                                    <i class="fa-solid fa-graduation-cap" style="color: var(--primary);"></i> Academic Standing &amp; Scorecard
+                                </div>
+                                <div id="academicRiskBadge"></div>
+                            </div>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; margin-bottom: 20px;">
+                                <div style="background: var(--bg-base); padding: 14px; border-radius: var(--radius-md); border: 1px solid var(--border-color); text-align: center;">
+                                    <div style="font-size: 11px; font-weight: 700; color: var(--text-muted);">10TH BOARD</div>
+                                    <div style="font-size: 18px; font-weight: 800; color: var(--text-main); margin-top: 4px;" id="tenthPct">-</div>
+                                </div>
+                                <div style="background: var(--bg-base); padding: 14px; border-radius: var(--radius-md); border: 1px solid var(--border-color); text-align: center;">
+                                    <div style="font-size: 11px; font-weight: 700; color: var(--text-muted);">12TH BOARD</div>
+                                    <div style="font-size: 18px; font-weight: 800; color: var(--text-main); margin-top: 4px;" id="twelfthPct">-</div>
+                                </div>
+                                <div style="background: var(--bg-base); padding: 14px; border-radius: var(--radius-md); border: 1px solid var(--border-color); text-align: center;">
+                                    <div style="font-size: 11px; font-weight: 700; color: var(--text-muted);">CURRENT CGPA</div>
+                                    <div style="font-size: 18px; font-weight: 800; color: var(--primary); margin-top: 4px;" id="cgpaVal">-</div>
+                                </div>
+                                <div style="background: var(--bg-base); padding: 14px; border-radius: var(--radius-md); border: 1px solid var(--border-color); text-align: center;">
+                                    <div style="font-size: 11px; font-weight: 700; color: var(--text-muted);">BACKLOGS</div>
+                                    <div style="font-size: 18px; font-weight: 800; color: var(--danger); margin-top: 4px;" id="backlogsVal">-</div>
+                                </div>
+                            </div>
+
+                            <div style="font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;">Semester Progression (SGPA)</div>
+                            <div class="sgpa-grid" id="sgpaGrid"></div>
+                        </div>
+
+                        <!-- Confirmed Placements -->
+                        <div class="card-panel">
+                            <div class="card-panel-header">
+                                <div class="card-panel-title">
+                                    <i class="fa-solid fa-briefcase" style="color: var(--success);"></i> Confirmed Placement Offers
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table-custom">
+                                    <thead>
+                                        <tr>
+                                            <th>Company</th>
+                                            <th>Designation</th>
+                                            <th>Package (LPA)</th>
+                                            <th>Placement Type</th>
+                                            <th>Joining / Selection Date</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="placementsTbody">
+                                        <tr><td colspan="5" style="text-align: center; padding: 16px; color: var(--text-muted);">No confirmed offers recorded.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Drive Applications -->
+                        <div class="card-panel">
+                            <div class="card-panel-header">
+                                <div class="card-panel-title">
+                                    <i class="fa-solid fa-building-columns" style="color: var(--secondary);"></i> Placement Drive Participation
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table-custom">
+                                    <thead>
+                                        <tr>
+                                            <th>Drive</th>
+                                            <th>Company</th>
+                                            <th>Role</th>
+                                            <th>Package</th>
+                                            <th>Applied Date</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="applicationsTbody">
+                                        <tr><td colspan="6" style="text-align: center; padding: 16px; color: var(--text-muted);">No applications found.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Student Requests -->
+                        <div class="card-panel">
+                            <div class="card-panel-header">
+                                <div class="card-panel-title">
+                                    <i class="fa-solid fa-clipboard-list" style="color: var(--warning);"></i> Dual-Approval Student Requests
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table-custom">
+                                    <thead>
+                                        <tr>
+                                            <th>Type</th>
+                                            <th>Company / Entity</th>
+                                            <th>Submitted</th>
+                                            <th>TPO</th>
+                                            <th>Authority</th>
+                                            <th>Final Status</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="requestsTbody">
+                                        <tr><td colspan="7" style="text-align: center; padding: 16px; color: var(--text-muted);">No student requests submitted.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tutor/tutor-common.js') }}"></script>
+    <script>
+        const studentId = "{{ student_id }}";
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadStudentProfile();
+        });
+
+        async function loadStudentProfile() {
+            try {
+                const res = await fetch(`/api/tutor/students/${studentId}`);
+                const data = await res.json();
+
+                if (!data.success) {
+                    throw new Error(data.message || "Failed to load student profile");
+                }
+
+                document.getElementById("loadingBox").style.display = "none";
+                document.getElementById("profileContent").style.display = "block";
+
+                const s = data.student || {};
+                renderBio(s);
+                renderAcademics(s);
+                renderPlacements(data.placements || []);
+                renderApplications(data.applications || []);
+                renderRequests(data.requests || []);
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById("loadingBox").innerHTML = `
+                    <div style="color: var(--danger);">
+                        <i class="fa-solid fa-circle-exclamation fa-2x"></i>
+                        <div style="margin-top: 12px; font-weight: 700;">${escapeHtml(err.message)}</div>
+                        <a href="/tutor/students" class="btn btn-secondary btn-sm" style="margin-top: 16px;">Back to Directory</a>
+                    </div>
+                `;
+            }
+        }
+
+        function renderBio(s) {
+            document.getElementById("avatarInitial").textContent = (s.student_name ? s.student_name[0] : 'S').toUpperCase();
+            document.getElementById("profileName").textContent = s.student_name || "-";
+            document.getElementById("profileEnrollment").textContent = s.enrollment_no || "-";
+            document.getElementById("profileBranch").textContent = s.branch_code || s.branch_name || "-";
+            document.getElementById("profileRoll").textContent = s.roll_no || "-";
+            document.getElementById("profileCgpa").textContent = s.cgpa !== null ? Number(s.cgpa).toFixed(2) : "-";
+            document.getElementById("profileBacklogs").textContent = s.backlogs || 0;
+            document.getElementById("profileEmail").textContent = s.email || "-";
+            document.getElementById("profilePhone").textContent = s.phone || "-";
+            document.getElementById("profileFather").textContent = s.father_name || "-";
+            document.getElementById("profileCampus").textContent = s.campus_name || "-";
+
+            const badgeContainer = document.getElementById("profilePlacementBadge");
+            if (s.is_placed) {
+                badgeContainer.innerHTML = `<span class="badge badge-approved"><i class="fa-solid fa-check"></i> Placed Student</span>`;
+            } else {
+                badgeContainer.innerHTML = `<span class="badge badge-secondary">Seeking Placement</span>`;
+            }
+        }
+
+        function renderAcademics(s) {
+            document.getElementById("tenthPct").textContent = s.tenth_percentage ? `${s.tenth_percentage}%` : "-";
+            document.getElementById("twelfthPct").textContent = s.twelfth_percentage ? `${s.twelfth_percentage}%` : "-";
+            document.getElementById("cgpaVal").textContent = s.cgpa !== null ? Number(s.cgpa).toFixed(2) : "-";
+            document.getElementById("backlogsVal").textContent = s.backlogs || 0;
+
+            const riskContainer = document.getElementById("academicRiskBadge");
+            const cgpa = s.cgpa !== null ? Number(s.cgpa) : null;
+            const bl = s.backlogs || 0;
+
+            if (bl > 0 || (cgpa !== null && cgpa < 6.0)) {
+                riskContainer.innerHTML = `<span class="badge badge-rejected"><i class="fa-solid fa-triangle-exclamation"></i> High Risk</span>`;
+            } else if (cgpa !== null && cgpa < 7.0) {
+                riskContainer.innerHTML = `<span class="badge badge-pending"><i class="fa-solid fa-eye"></i> Watchlist</span>`;
+            } else {
+                riskContainer.innerHTML = `<span class="badge badge-approved"><i class="fa-solid fa-circle-check"></i> Good Standing</span>`;
+            }
+
+            // SGPA Grid
+            const sgpaGrid = document.getElementById("sgpaGrid");
+            const sgpas = s.sgpas || {};
+            let html = "";
+            for (let i = 1; i <= 8; i++) {
+                const val = sgpas[`sem_${i}`];
+                html += `
+                    <div class="sgpa-card">
+                        <div class="sgpa-sem">Sem ${i}</div>
+                        <div class="sgpa-score">${val !== null && val !== undefined ? Number(val).toFixed(2) : '-'}</div>
+                    </div>
+                `;
+            }
+            sgpaGrid.innerHTML = html;
+        }
+
+        function renderPlacements(list) {
+            const tbody = document.getElementById("placementsTbody");
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 20px; color: var(--text-muted);">No confirmed placement selections recorded.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(p => `
+                <tr>
+                    <td><strong>${escapeHtml(p.company_name)}</strong></td>
+                    <td>${escapeHtml(p.designation)}</td>
+                    <td><span class="badge badge-approved">${p.package_lpa ? p.package_lpa + ' LPA' : '-'}</span></td>
+                    <td><span class="badge badge-secondary">${escapeHtml(p.placement_type)}</span></td>
+                    <td>${escapeHtml(p.joining_date_formatted || '-')}</td>
+                </tr>
+            `).join("");
+        }
+
+        function renderApplications(list) {
+            const tbody = document.getElementById("applicationsTbody");
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 20px; color: var(--text-muted);">No campus drive applications submitted yet.</td></tr>`;
+                return;
+            }
+
+            const getAppBadge = (status) => {
+                if (status === 'SHORTLISTED') return `<span class="badge badge-pending"><i class="fa-solid fa-clock"></i> Shortlisted</span>`;
+                if (status === 'REJECTED') return `<span class="badge badge-rejected"><i class="fa-solid fa-xmark"></i> Rejected</span>`;
+                return `<span class="badge badge-secondary"><i class="fa-solid fa-paper-plane"></i> Applied</span>`;
+            };
+
+            tbody.innerHTML = list.map(a => `
+                <tr>
+                    <td><strong>${escapeHtml(a.drive_name)}</strong></td>
+                    <td>${escapeHtml(a.company_name)}</td>
+                    <td>${escapeHtml(a.job_role)}</td>
+                    <td>${a.package_lpa ? a.package_lpa + ' LPA' : '-'}</td>
+                    <td>${escapeHtml(a.applied_at_formatted)}</td>
+                    <td>${getAppBadge(a.application_status)}</td>
+                </tr>
+            `).join("");
+        }
+
+        function renderRequests(list) {
+            const tbody = document.getElementById("requestsTbody");
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 20px; color: var(--text-muted);">No dual-approval requests submitted by this student.</td></tr>`;
+                return;
+            }
+
+            const getPill = (status) => {
+                if (status === 'APPROVED') return `<span class="badge badge-approved">Approved</span>`;
+                if (status === 'REJECTED') return `<span class="badge badge-rejected">Rejected</span>`;
+                return `<span class="badge badge-pending">Pending</span>`;
+            };
+
+            tbody.innerHTML = list.map(r => `
+                <tr>
+                    <td><strong>${escapeHtml(r.request_type ? r.request_type.replace(/_/g, ' ') : '')}</strong></td>
+                    <td>${escapeHtml(r.company_name || r.title || '-')}</td>
+                    <td>${escapeHtml(r.submitted_at_formatted)}</td>
+                    <td>${getPill(r.tpo_status)}</td>
+                    <td>${getPill(r.authority_status)}</td>
+                    <td>${getPill(r.final_status)}</td>
+                    <td>
+                        <a href="/tutor/requests/${r.request_id}" class="btn btn-secondary btn-sm" title="View Dossier">
+                            <i class="fa-solid fa-eye"></i> View
+                        </a>
+                    </td>
+                </tr>
+            `).join("");
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mentee Student Requests | Tutor Portal - Poornima</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tutor/tutor-common.css') }}">
+    <style>
+        .filter-tabs {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+        .filter-tab {
+            padding: 10px 18px;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+        .filter-tab:hover {
+            color: var(--text-main);
+        }
+        .filter-tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+    <div class="tutor-sidebar">
+        {% include 'tutor/components/sidebar.html' %}
+    </div>
+
+    <div class="tutor-main">
+        {% set page_title = "Mentee Student Approval Requests Monitoring" %}
+        {% include 'tutor/components/topbar.html' %}
+
+        <main class="tutor-content">
+            <div style="margin-bottom: 24px;">
+                <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Mentee Student Requests (Dual-Approval Tracking)</h1>
+                <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 2px;">Track your assigned students' applications for Off-Campus verification, NOC issuance, Pre-Placement (PPO) sanctioning, and Startup approvals.</p>
+            </div>
+
+            <!-- Monitoring Notice Banner -->
+            <div style="background: rgba(99, 102, 241, 0.08); border-left: 4px solid var(--primary); padding: 14px 18px; border-radius: var(--radius-md); font-size: 13px; margin-bottom: 24px; display: flex; align-items: flex-start; gap: 12px;">
+                <i class="fa-solid fa-clipboard-check" style="color: var(--primary); font-size: 18px; margin-top: 2px;"></i>
+                <div style="line-height: 1.5;">
+                    <strong style="color: var(--text-main);">Mentorship Oversight Notice:</strong>
+                    <span style="color: var(--text-muted);"> Tutors monitor their assigned students' requests to support attendance clearance and syllabus coordination. In accordance with university policy, approval actions are handled exclusively by the TPO and Higher Authority.</span>
+                </div>
+            </div>
+
+            <!-- Filter Tabs matching Sidebar sub-routes -->
+            <div class="filter-tabs">
+                <a href="/tutor/requests" class="filter-tab {% if not initial_type or initial_type == 'ALL' %}active{% endif %}" id="tabALL">All Requests</a>
+                <a href="/tutor/requests/off-campus" class="filter-tab {% if initial_type == 'OFF_CAMPUS' %}active{% endif %}" id="tabOFF_CAMPUS">Off-Campus</a>
+                <a href="/tutor/requests/noc" class="filter-tab {% if initial_type == 'NOC' %}active{% endif %}" id="tabNOC">NOC Certificate</a>
+                <a href="/tutor/requests/pre-placement" class="filter-tab {% if initial_type == 'PRE_PLACEMENT' %}active{% endif %}" id="tabPRE_PLACEMENT">Pre-Placement Offers</a>
+                <a href="/tutor/requests/startup" class="filter-tab {% if initial_type == 'STARTUP' %}active{% endif %}" id="tabSTARTUP">Startup Ventures</a>
+            </div>
+
+            <!-- Search and Controls -->
+            <div class="card-panel">
+                <div class="card-panel-body" style="padding: 18px 24px;">
+                    <div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+                        <div style="display: flex; gap: 14px; flex: 1; min-width: 280px; flex-wrap: wrap;">
+                            <input type="text" id="searchInput" class="form-control" placeholder="Search by student name, enrollment, company..." style="max-width: 320px;" oninput="debounceSearch()">
+                            
+                            <select id="statusFilter" class="form-control" style="width: auto; min-width: 170px;" onchange="loadRequests()">
+                                <option value="ALL">All Statuses</option>
+                                <option value="PENDING">Pending Dual-Approval</option>
+                                <option value="APPROVED">Final Approved</option>
+                                <option value="REJECTED">Rejected</option>
+                            </select>
+
+                            <select id="branchFilter" class="form-control" style="width: auto; min-width: 200px;" onchange="loadRequests()">
+                                <option value="ALL">All Mentee Batches</option>
+                            </select>
+                        </div>
+                        <div id="reqCountBadge" style="font-size: 13px; font-weight: 700; color: var(--text-muted);">
+                            Showing - requests
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Branch</th>
+                                <th>Type</th>
+                                <th>Entity / Title</th>
+                                <th>Submitted</th>
+                                <th>TPO Status</th>
+                                <th>Authority Status</th>
+                                <th>Final Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="requestsTbody">
+                            <tr><td colspan="9" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading requests...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tutor/tutor-common.js') }}"></script>
+    <script>
+        const initialType = "{{ initial_type or 'ALL' }}";
+        let activeType = initialType;
+        let searchTimer = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadBranches();
+            loadRequests();
+        });
+
+        async function loadBranches() {
+            try {
+                const res = await fetch("/api/tutor/branches");
+                const data = await res.json();
+                if (!data.success) return;
+
+                const sel = document.getElementById("branchFilter");
+                data.branches.forEach(b => {
+                    const opt = document.createElement("option");
+                    opt.value = b.branch_id;
+                    opt.textContent = `${b.branch_name} (${b.branch_code})`;
+                    sel.appendChild(opt);
+                });
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function debounceSearch() {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(loadRequests, 300);
+        }
+
+        async function loadRequests() {
+            const search = document.getElementById("searchInput").value.trim();
+            const status = document.getElementById("statusFilter").value;
+            const branch = document.getElementById("branchFilter").value;
+            const tbody = document.getElementById("requestsTbody");
+
+            tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 24px; color: var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Loading requests...</td></tr>`;
+
+            try {
+                const url = `/api/tutor/requests?type=${encodeURIComponent(activeType)}&status=${encodeURIComponent(status)}&branch_id=${encodeURIComponent(branch)}&search=${encodeURIComponent(search)}`;
+                const res = await fetch(url);
+                const data = await res.json();
+
+                if (!data.success) throw new Error(data.message || "Failed to load requests");
+
+                const list = data.data || [];
+                document.getElementById("reqCountBadge").textContent = `Showing ${list.length} requests`;
+
+                if (!list.length) {
+                    tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 32px; color: var(--text-muted);">No student requests found for this filter.</td></tr>`;
+                    return;
+                }
+
+                const getPill = (st) => {
+                    if (st === 'APPROVED') return `<span class="badge badge-approved"><i class="fa-solid fa-check"></i> Approved</span>`;
+                    if (st === 'REJECTED') return `<span class="badge badge-rejected"><i class="fa-solid fa-xmark"></i> Rejected</span>`;
+                    return `<span class="badge badge-pending"><i class="fa-solid fa-clock"></i> Pending</span>`;
+                };
+
+                tbody.innerHTML = list.map(r => `
+                    <tr>
+                        <td>
+                            <div style="font-weight: 700; color: var(--text-main);">${escapeHtml(r.student_name)}</div>
+                            <div style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(r.enrollment_no)}</div>
+                        </td>
+                        <td><span class="badge badge-secondary">${escapeHtml(r.branch_code || 'B.Tech')}</span></td>
+                        <td><strong>${escapeHtml(r.request_type ? r.request_type.replace(/_/g, ' ') : '')}</strong></td>
+                        <td>
+                            <div style="font-weight: 600;">${escapeHtml(r.company_name || r.title || '-')}</div>
+                            ${r.package_lpa ? `<span style="font-size: 11px; color: var(--primary); font-weight: 700;">${r.package_lpa} LPA</span>` : ''}
+                        </td>
+                        <td><span style="font-size: 12px; color: var(--text-muted);">${escapeHtml(r.submitted_at_formatted)}</span></td>
+                        <td>${getPill(r.tpo_status)}</td>
+                        <td>${getPill(r.authority_status)}</td>
+                        <td>${getPill(r.final_status)}</td>
+                        <td>
+                            <a href="/tutor/requests/${r.request_id}" class="btn btn-secondary btn-sm" title="Inspect Full Dossier">
+                                <i class="fa-solid fa-eye"></i> View Dossier
+                            </a>
+                        </td>
+                    </tr>
+                `).join("");
+
+            } catch (err) {
+                console.error(err);
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 24px; color: var(--danger);">Failed to load requests. Please retry.</td></tr>`;
+                showToast("Failed to load requests", "danger");
+            }
+        }
+    </script>
+</body>
+</html>

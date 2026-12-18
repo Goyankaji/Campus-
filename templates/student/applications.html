@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Applications | Student Portal - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/student-common.css') }}">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <div class="student-layout">
+        {% include "student/components/sidebar.html" %}
+        <div class="student-main-content">
+            {% include "student/components/topbar.html" %}
+            <main class="student-page-body">
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
+    <div>
+        <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">My Placement Applications</h1>
+        <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 4px;">Track live progress, interview rounds, and selection outcomes across all your applied drives.</p>
+    </div>
+    <a href="/student/placements" class="btn-student btn-student-primary">
+        <i class="fa-solid fa-magnifying-glass"></i> Explore More Drives
+    </a>
+</div>
+
+<div id="applicationsContainer">
+    <!-- Populated dynamically via applications.js -->
+</div>
+
+            </main>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/student/student-common.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/student/applications.js') }}"></script>
+</body>
+</html>

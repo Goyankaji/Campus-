@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Offers | Student Portal - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/student-common.css') }}">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <div class="student-layout">
+        {% include "student/components/sidebar.html" %}
+        <div class="student-main-content">
+            {% include "student/components/topbar.html" %}
+            <main class="student-page-body">
+
+<div style="margin-bottom: 24px;">
+    <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">My Placement Offers</h1>
+    <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 4px;">Official campus placement and off-campus job offer letters received and confirmed.</p>
+</div>
+
+<div id="offersContainer">
+    <!-- Populated via fetch in inline or script -->
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    var c = document.getElementById("offersContainer");
+    c.innerHTML = '<div style="text-align: center; padding: 40px; color: var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Loading offers...</div>';
+
+    fetch("/api/student/offers")
+        .then(function(r){ return r.json(); })
+        .then(function(res){
+            if (!res.success) return;
+            var offers = res.data || [];
+            if (offers.length === 0) {
+                c.innerHTML = '<div style="text-align: center; padding: 60px 20px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg);"><i class="fa-solid fa-award" style="font-size: 40px; color: var(--text-dim); margin-bottom: 14px;"></i><h3 style="font-size: 16px; color: var(--text-main);">No Job Offers Yet</h3><p style="color: var(--text-muted); font-size: 13.5px; margin-top: 6px;">Once you are selected in a campus placement drive or an off-campus offer is confirmed by TPO, it will appear here.</p></div>';
+                return;
+            }
+            c.innerHTML = '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 20px;">' +
+                offers.map(function(o){
+                    return '<div class="student-card" style="border: 2px solid var(--success);">' +
+                        '<div style="display: flex; justify-content: space-between; align-items: flex-start;">' +
+                            '<div>' +
+                                '<span class="badge-pill badge-eligible" style="margin-bottom: 8px;"><i class="fa-solid fa-check"></i> ' + escapeHtml(o.placement_status) + '</span>' +
+                                '<h3 style="font-size: 18px; font-weight: 700; color: var(--text-main);">' + escapeHtml(o.company_name) + '</h3>' +
+                                '<div style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">' + escapeHtml(o.job_role || '—') + '</div>' +
+                            '</div>' +
+                            '<div style="text-align: right;">' +
+                                '<div style="font-size: 20px; font-weight: 800; color: var(--success);">' + (o.package_lpa ? o.package_lpa + ' LPA' : 'Confidential') + '</div>' +
+                                '<div style="font-size: 11px; color: var(--text-dim);">' + escapeHtml(o.placement_type) + '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-color); font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between;">' +
+                            '<span>Joining Date: <strong>' + escapeHtml(o.joining_date_formatted || 'TBD') + '</strong></span>' +
+                            '<span>Confirmed: <strong>' + escapeHtml(o.created_at_formatted || '') + '</strong></span>' +
+                        '</div>' +
+                    '</div>';
+                }).join("") +
+            '</div>';
+        });
+});
+</script>
+
+            </main>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/student/student-common.js') }}"></script>
+    
+</body>
+</html>

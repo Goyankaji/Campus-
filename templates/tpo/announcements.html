@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Announcements | TPO Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tpo/tpo-common.css') }}">
+</head>
+<body>
+    <div class="tpo-layout">
+        {% include 'tpo/components/sidebar.html' %}
+
+        <main class="tpo-main">
+            {% include 'tpo/components/topbar.html' %}
+
+            <div class="tpo-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+                    <div>
+                        <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Placement Announcements</h1>
+                        <p style="font-size: 13.5px; color: var(--text-muted);">Publish campus recruitment circulars, drive notifications, and eligibility updates.</p>
+                    </div>
+                    <button type="button" class="btn btn-primary" onclick="openNewAnnouncementModal()">
+                        <i class="fa-solid fa-bullhorn"></i> New Announcement
+                    </button>
+                </div>
+
+                <!-- Announcements Feed -->
+                <div id="announcementsFeed" style="display: flex; flex-direction: column; gap: 16px;">
+                    <div style="text-align: center; padding: 40px; color: var(--text-dim);">
+                        <i class="fa-solid fa-spinner fa-spin"></i> Loading announcements...
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Create Announcement Modal -->
+    <div class="modal-overlay" id="annModal">
+        <div class="modal-card" style="max-width: 520px;">
+            <div class="modal-header">
+                <div class="modal-title">Publish Placement Announcement</div>
+                <div class="modal-close" onclick="closeAnnModal()">&times;</div>
+            </div>
+            <form onsubmit="handlePublishAnnouncement(event)">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label class="form-label">Announcement Title *</label>
+                        <input type="text" id="annTitle" class="form-control" style="width: 100%;" placeholder="e.g. Mandatory Pre-Placement Talk by Infosys" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Announcement Content / Body *</label>
+                        <textarea id="annDescription" rows="5" class="form-control" style="width: 100%;" placeholder="Provide full details, time, venue, dress code, instructions..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeAnnModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="btnPublishAnn">
+                        <i class="fa-solid fa-paper-plane"></i> Publish Now
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tpo/tpo-common.js') }}"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            loadAnnouncements();
+        });
+
+        async function loadAnnouncements() {
+            try {
+                const res = await fetch("/api/tpo/announcements");
+                const data = await res.json();
+                if (!data.success) return;
+
+                renderAnnouncements(data.announcements || []);
+            } catch (e) {
+                console.error("Error loading announcements:", e);
+            }
+        }
+
+        function renderAnnouncements(list) {
+            const feed = document.getElementById("announcementsFeed");
+            if (!list.length) {
+                feed.innerHTML = `<div class="card-panel" style="text-align: center; padding: 40px; color: var(--text-dim);">No announcements published yet. Click "New Announcement" above.</div>`;
+                return;
+            }
+
+            feed.innerHTML = list.map(a => `
+                <div class="card-panel" style="margin-bottom: 0;">
+                    <div class="card-panel-header">
+                        <div>
+                            <div class="card-panel-title">
+                                <i class="fa-solid fa-bullhorn" style="color: var(--primary);"></i> ${escapeHtml(a.title)}
+                            </div>
+                            <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
+                                Published by <strong>${escapeHtml(a.author_name || 'TPO Office')}</strong> &bull; ${a.created_at_formatted || ''}
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="archiveAnnouncement('${a.announcement_id}')">
+                            <i class="fa-solid fa-box-archive"></i> Archive
+                        </button>
+                    </div>
+                    <div class="card-panel-body" style="font-size: 13.5px; line-height: 1.7; color: var(--text-main); white-space: pre-line;">
+                        ${escapeHtml(a.description)}
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function openNewAnnouncementModal() {
+            document.getElementById("annModal").classList.add("show");
+        }
+        function closeAnnModal() {
+            document.getElementById("annModal").classList.remove("show");
+        }
+
+        async function handlePublishAnnouncement(e) {
+            e.preventDefault();
+            const btn = document.getElementById("btnPublishAnn");
+            btn.disabled = true;
+
+            const payload = {
+                title: document.getElementById("annTitle").value.trim(),
+                description: document.getElementById("annDescription").value.trim()
+            };
+
+            try {
+                const res = await fetch("/api/tpo/announcements", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message, "success");
+                    closeAnnModal();
+                    document.getElementById("annTitle").value = "";
+                    document.getElementById("annDescription").value = "";
+                    loadAnnouncements();
+                } else {
+                    showToast(data.message || "Failed to publish announcement", "danger");
+                }
+            } catch (err) {
+                showToast("Network error", "danger");
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function archiveAnnouncement(aid) {
+            if (!confirm("Are you sure you want to archive this announcement?")) return;
+
+            try {
+                const res = await fetch(`/api/tpo/announcements/${aid}`, { method: "DELETE" });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message, "success");
+                    loadAnnouncements();
+                } else {
+                    showToast(data.message || "Failed to archive", "danger");
+                }
+            } catch (e) {
+                showToast("Network error", "danger");
+            }
+        }
+    </script>
+</body>
+</html>

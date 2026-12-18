@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Placement Drives | Higher Authority - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/authority/authority-common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    {% include "authority/components/sidebar.html" %}
+
+    <div class="authority-main">
+        {% set page_title = "Placement Drives Oversight" %}
+        {% include "authority/components/topbar.html" %}
+
+        <main class="authority-content">
+            <!-- Supervisory Notice Banner -->
+            <div style="background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.2); border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <i class="fa-solid fa-bullhorn" style="color: var(--primary); font-size: 20px;"></i>
+                    <div>
+                        <div style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">Placement Drives Monitoring (Read-Only)</div>
+                        <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+                            Executive oversight of active, upcoming, and archived on-campus recruitment drives, candidate application volume, and stage progression.
+                        </div>
+                    </div>
+                </div>
+                <span class="badge badge-secondary" style="font-size: 11px;">READ-ONLY ACCESS</span>
+            </div>
+
+            <!-- Controls bar -->
+            <div class="controls-bar">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass" style="color: var(--text-dim);"></i>
+                    <input type="text" id="searchInput" placeholder="Search by drive name, company, job role..." oninput="debounceSearch()">
+                </div>
+
+                <div style="display: flex; gap: 12px; align-items: center;">
+                    <select class="filter-select" id="statusFilter" onchange="fetchDrives()">
+                        <option value="ALL" selected>All Statuses</option>
+                        <option value="HELD">Held Drives</option>
+                        <option value="LISTED">Listed / Pending</option>
+                        <option value="ZERO_NOMINATION">Zero Nomination</option>
+                        <option value="POSTPONED">Postponed</option>
+                    </select>
+
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="fetchDrives()">
+                        <i class="fa-solid fa-rotate"></i> Refresh
+                    </button>
+                </div>
+            </div>
+
+            <!-- Drives Table Card -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i class="fa-solid fa-calendar-days" style="color: var(--primary);"></i>
+                        Institutional Placement Drives Register
+                    </div>
+                    <span class="badge badge-info" id="totalDrivesCount">Loading...</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Drive Title</th>
+                                <th>Corporate Partner</th>
+                                <th>Designation / Role</th>
+                                <th>Package (CTC)</th>
+                                <th>Drive Date</th>
+                                <th>Applicants</th>
+                                <th>Shortlisted</th>
+                                <th>Placed</th>
+                                <th>Status</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="drivesTableBody">
+                            <tr><td colspan="10" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading placement drives...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/authority/authority-common.js') }}"></script>
+    <script>
+        let searchTimer = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            fetchDrives();
+        });
+
+        function debounceSearch() {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => {
+                fetchDrives();
+            }, 300);
+        }
+
+        async function fetchDrives() {
+            const tbody = document.getElementById("drivesTableBody");
+            const search = document.getElementById("searchInput").value.trim();
+            const status = document.getElementById("statusFilter").value;
+
+            try {
+                const query = new URLSearchParams({ search, status });
+                const res = await fetch(`/api/authority/placement-drives?${query.toString()}`);
+                const data = await res.json();
+
+                if (!data.success) throw new Error(data.message || "Failed to load placement drives");
+
+                const drives = data.drives || [];
+                document.getElementById("totalDrivesCount").textContent = `${drives.length} Drives Registered`;
+
+                if (!drives.length) {
+                    tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 32px; color: var(--text-muted);"><i class="fa-solid fa-folder-open fa-2x" style="margin-bottom: 8px; display: block;"></i> No placement drives found matching criteria.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = drives.map(d => `
+                    <tr>
+                        <td>
+                            <div style="font-weight: 700; color: var(--text-main); font-size: 13.5px;">${escapeHtml(d.drive_name)}</div>
+                            <div style="font-size: 11px; color: var(--text-muted);">${d.work_location || 'Pan-India'} &bull; Min CGPA: ${d.minimum_cgpa ? d.minimum_cgpa.toFixed(1) : 'None'}</div>
+                        </td>
+                        <td>
+                            <div style="font-weight: 600;">${escapeHtml(d.company_name)}</div>
+                            <div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(d.industry || 'Technology')}</div>
+                        </td>
+                        <td style="max-width: 175px; white-space: normal; word-break: break-word;">${escapeHtml(d.job_role)}</td>
+                        <td style="max-width: 115px; white-space: normal; word-break: break-word;"><span style="font-weight: 700; color: var(--primary);">${escapeHtml(d.package_text || (d.package_lpa ? d.package_lpa.toFixed(2) + ' LPA' : 'TBD'))}</span></td>
+                        <td><span style="font-size: 12px; color: var(--text-muted);">${d.drive_date_formatted}</span></td>
+                        <td><strong>${d.total_applicants}</strong></td>
+                        <td><span class="badge badge-secondary">${d.shortlisted_count}</span></td>
+                        <td><strong style="color: var(--success);">${d.placed_count}</strong></td>
+                        <td><span class="badge badge-info">${d.drive_status}</span></td>
+                        <td style="text-align: right; white-space: nowrap;">
+                            <a href="/authority/placement-drives/${d.drive_id}" class="btn btn-secondary btn-sm" style="padding: 5px 8px;">
+                                <i class="fa-solid fa-users-viewfinder"></i> Inspect
+                            </a>
+                        </td>
+                    </tr>
+                `).join("");
+
+            } catch (err) {
+                console.error(err);
+                tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 24px; color: var(--danger);">Failed to load drives. Please refresh.</td></tr>`;
+                showToast("Failed to fetch placement drives", "error");
+            }
+        }
+    </script>
+</body>
+</html>

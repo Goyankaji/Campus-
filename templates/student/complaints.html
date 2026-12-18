@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grievances & Complaints | Student Portal - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/student-common.css') }}">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <div class="student-layout">
+        {% include "student/components/sidebar.html" %}
+        <div class="student-main-content">
+            {% include "student/components/topbar.html" %}
+            <main class="student-page-body">
+
+<div style="margin-bottom: 24px;">
+    <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Grievances &amp; Complaints Portal</h1>
+    <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 4px;">Register official grievances regarding drive eligibility, scheduling conflicts, or portal issues and track resolution status.</p>
+</div>
+
+<div class="dashboard-main-grid">
+    <!-- Complaint Submission Form -->
+    <div>
+        <div class="student-card">
+            <div class="student-card-header">
+                <div class="student-card-title">
+                    <i class="fa-solid fa-triangle-exclamation" style="color: var(--danger);"></i>
+                    <span>File a New Grievance Ticket</span>
+                </div>
+            </div>
+
+            <form id="studentGrievanceForm">
+                <div class="form-group">
+                    <label class="form-label" for="grievanceSubject">Subject / Nature of Issue</label>
+                    <input type="text" class="form-control" id="grievanceSubject" placeholder="e.g. CGPA discrepancy in eligibility check" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="grievancePriority">Priority Level</label>
+                    <select class="form-control" id="grievancePriority">
+                        <option value="LOW">Low - General query</option>
+                        <option value="MEDIUM" selected>Medium - Normal issue</option>
+                        <option value="HIGH">High - Urgent drive deadline approaching</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="grievanceMessage">Detailed Explanation</label>
+                    <textarea class="form-control" id="grievanceMessage" rows="5" placeholder="Clearly describe the problem, including company names or drive IDs if applicable..." required></textarea>
+                </div>
+
+                <button type="submit" class="btn-student btn-student-primary" style="width: 100%; padding: 12px;">
+                    <i class="fa-solid fa-paper-plane"></i> Submit Grievance Ticket
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- My Tickets History -->
+    <div>
+        <div class="student-card">
+            <div class="student-card-header">
+                <div class="student-card-title">
+                    <i class="fa-solid fa-clock-rotate-left" style="color: var(--primary);"></i>
+                    <span>My Registered Tickets</span>
+                </div>
+            </div>
+            <div id="myTicketsList">
+                <div style="text-align: center; color: var(--text-muted); padding: 20px;"><i class="fa-solid fa-spinner fa-spin"></i> Loading tickets...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+            </main>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/student/student-common.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/student/feedback.js') }}"></script>
+</body>
+</html>

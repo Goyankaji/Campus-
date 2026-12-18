@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TPO Profile | Campus Placement System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tpo/tpo-common.css') }}">
+</head>
+<body>
+    <div class="tpo-layout">
+        {% include 'tpo/components/sidebar.html' %}
+
+        <main class="tpo-main">
+            {% include 'tpo/components/topbar.html' %}
+
+            <div class="tpo-content">
+                <div style="margin-bottom: 24px;">
+                    <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">TPO Officer Profile</h1>
+                    <p style="font-size: 13.5px; color: var(--text-muted);">Manage your administrator account information and communication details.</p>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px;">
+                    <!-- User Card -->
+                    <div class="card-panel">
+                        <div class="card-panel-header">
+                            <div class="card-panel-title">
+                                <i class="fa-solid fa-id-badge" style="color: var(--primary);"></i> Account Details
+                            </div>
+                        </div>
+                        <div class="card-panel-body" style="text-align: center; padding: 32px 20px;">
+                            <div class="tpo-profile-avatar" style="width: 72px; height: 72px; font-size: 28px; margin: 0 auto 16px;">
+                                {{ (session.get('username', 'T')[0]) | upper }}
+                            </div>
+                            <h2 style="font-size: 18px; font-weight: 800; color: var(--text-main);">{{ session.get('username', 'TPO Officer') }}</h2>
+                            <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">{{ user.campus_name or 'Poornima College of Engineering' }}</p>
+                            <div style="margin-top: 10px;">
+                                <span class="badge badge-primary">Training &amp; Placement Officer</span>
+                            </div>
+
+                            <div style="margin-top: 24px; text-align: left; font-size: 13px; display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+                                <div><strong>Username:</strong> {{ user.username }}</div>
+                                <div><strong>Registered Email:</strong> {{ user.email }}</div>
+                                <div><strong>Role:</strong> {{ user.role_name or 'TPO' }}</div>
+                                <div><strong>Campus Code:</strong> {{ user.campus_code or 'PCE' }}</div>
+                                <div><strong>Last Login:</strong> {{ user.last_login_at or 'Active Session' }}</div>
+                            </div>
+
+                            <div style="margin-top: 24px;">
+                                <a href="/change-password" class="btn btn-secondary" style="width: 100%;">
+                                    <i class="fa-solid fa-key"></i> Change Password
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Edit Profile -->
+                    <div class="card-panel">
+                        <div class="card-panel-header">
+                            <div class="card-panel-title">
+                                <i class="fa-solid fa-pen-to-square" style="color: var(--secondary);"></i> Update Contact Information
+                            </div>
+                        </div>
+                        <div class="card-panel-body">
+                            <form id="profileForm" onsubmit="handleUpdateProfile(event)">
+                                <div class="form-group">
+                                    <label class="form-label">Official Email *</label>
+                                    <input type="email" id="profEmail" class="form-control" style="width: 100%;" value="{{ user.email }}" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Username</label>
+                                    <input type="text" class="form-control" style="width: 100%;" value="{{ user.username }}" disabled>
+                                    <span style="font-size: 11px; color: var(--text-dim);">Username is managed by IT system administration.</span>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Affiliated Institution</label>
+                                    <input type="text" class="form-control" style="width: 100%;" value="{{ user.campus_name or 'Poornima College of Engineering' }}" disabled>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary" id="btnSaveProfile" style="margin-top: 12px;">
+                                    <i class="fa-solid fa-check"></i> Update Profile
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tpo/tpo-common.js') }}"></script>
+    <script>
+        async function handleUpdateProfile(e) {
+            e.preventDefault();
+            const btn = document.getElementById("btnSaveProfile");
+            btn.disabled = true;
+
+            const email = document.getElementById("profEmail").value.trim();
+
+            try {
+                const res = await fetch("/api/tpo/profile", {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email: email })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message, "success");
+                } else {
+                    showToast(data.message || "Failed to update profile", "danger");
+                }
+            } catch (err) {
+                showToast("Network error", "danger");
+            } finally {
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

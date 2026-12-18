@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placed Students | Campus Admin</title>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- Shared Layout Styles -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/sidebar.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/topbar.css') }}">
+
+    <!-- Page Specific Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/placed_students.css') }}">
+</head>
+<body class="dashboard-body">
+
+    <!-- =====================================================
+         SIDEBAR
+    ====================================================== -->
+    {% include 'admin/components/sidebar.html' %}
+
+    <div class="content-wrapper">
+        <!-- =================================================
+             TOPBAR
+        ================================================== -->
+        {% include 'admin/components/topbar.html' %}
+
+        <!-- =================================================
+             MAIN CONTENT
+        ================================================== -->
+        <main class="main-content">
+            <div class="students-page-container">
+
+                <!-- PAGE HEADER -->
+                <div class="students-page-header">
+                    <div class="students-page-title">
+                        <span class="page-eyebrow">
+                            <i class="fa-solid fa-file-excel"></i> PLACEMENT TRACKER BATCH 2027
+                        </span>
+                        <h1>Placed Students Directory</h1>
+                        <p>Verified PCE on-campus placements, multi-offer dual placements, salary packages, and off-campus verifications.</p>
+                    </div>
+
+                    <div class="students-header-actions">
+                        <div class="excel-source-badge" title="Data sourced directly from Placement_Tracker_Batch_2027_PCE_Only.xlsx & Placement Tracker Batch 2027.xlsx">
+                            <i class="fa-solid fa-circle-check"></i>
+                            <span>Excel Verified Source</span>
+                        </div>
+                        <button class="students-refresh-btn" id="refreshStudentsBtn" title="Reload from Excel">
+                            <i class="fa-solid fa-rotate"></i>
+                            <span>Refresh</span>
+                        </button>
+                        <a href="/api/admin/placed-students/export" id="exportStudentsBtn" class="students-export-btn" title="Export CSV" download>
+                            <i class="fa-solid fa-download"></i>
+                            <span>Export CSV</span>
+                        </a>
+                        <button type="button" class="excel-sync-btn" id="openExcelSyncBtn" title="Upload an updated Excel workbook to refresh placed students">
+                            <i class="fa-solid fa-file-arrow-up"></i>
+                            <span>Update via Excel</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SUMMARY STATS (5 CARDS) -->
+                <div class="students-stats-grid">
+                    <!-- CARD 1: Unique Placed Students (On-Campus) -->
+                    <div class="student-stat-card">
+                        <div class="student-stat-icon purple">
+                            <i class="fa-solid fa-user-graduate"></i>
+                        </div>
+                        <div class="student-stat-content">
+                            <span class="stat-label">Unique Placed Students</span>
+                            <strong class="stat-value" id="uniqueOnCampusStudents">—</strong>
+                            <span class="stat-meta">PCE On-Campus Unique</span>
+                        </div>
+                    </div>
+
+                    <!-- CARD 2: Total On-Campus Selection Records -->
+                    <div class="student-stat-card">
+                        <div class="student-stat-icon blue">
+                            <i class="fa-solid fa-award"></i>
+                        </div>
+                        <div class="student-stat-content">
+                            <span class="stat-label">Selection Records</span>
+                            <strong class="stat-value" id="onCampusSelections">—</strong>
+                            <span class="stat-meta">Total Offers (1st + 2nd)</span>
+                        </div>
+                    </div>
+
+                    <!-- CARD 3: Dual-Placement Students -->
+                    <div class="student-stat-card">
+                        <div class="student-stat-icon emerald">
+                            <i class="fa-solid fa-tags"></i>
+                        </div>
+                        <div class="student-stat-content">
+                            <span class="stat-label">Dual Placements</span>
+                            <strong class="stat-value" id="dualPlacementsCount">—</strong>
+                            <span class="stat-meta">Multi-Offer Students</span>
+                        </div>
+                    </div>
+
+                    <!-- CARD 4: PCE Off-Campus Placed -->
+                    <div class="student-stat-card">
+                        <div class="student-stat-icon amber">
+                            <i class="fa-solid fa-building-user"></i>
+                        </div>
+                        <div class="student-stat-content">
+                            <span class="stat-label">Off-Campus Placed</span>
+                            <strong class="stat-value" id="offCampusCount">—</strong>
+                            <span class="stat-meta">Verified PCE Off-Campus</span>
+                        </div>
+                    </div>
+
+                    <!-- CARD 5: Highest Package -->
+                    <div class="student-stat-card">
+                        <div class="student-stat-icon green">
+                            <i class="fa-solid fa-sack-dollar"></i>
+                        </div>
+                        <div class="student-stat-content">
+                            <span class="stat-label">Highest Package</span>
+                            <strong class="stat-value" id="highestPackageValue">—</strong>
+                            <span class="stat-meta">Top Offer (Batch 2027)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FILTER CONTROLS CARD -->
+                <div class="students-filter-card">
+                    <div class="students-filter-inner">
+                        <!-- Search Input with Clear Button -->
+                        <div class="students-search-wrapper">
+                            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                            <input
+                                type="text"
+                                id="studentSearch"
+                                placeholder="Search by student name, registration no, company, branch, section..."
+                                autocomplete="off"
+                            >
+                            <button type="button" id="clearStudentSearch" class="btn-clear-search" title="Clear search (Esc)" style="display: none;">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+
+                        <!-- Type Filter -->
+                        <div class="students-select-group">
+                            <label for="studentTypeFilter" class="select-label">Placement Type</label>
+                            <select id="studentTypeFilter">
+                                <option value="on-campus">On-Campus Placed</option>
+                                <option value="all">All Placements</option>
+                                <option value="dual">Dual Placements</option>
+                                <option value="off-campus">Off-Campus Placed</option>
+                            </select>
+                        </div>
+
+                        <!-- Branch Filter -->
+                        <div class="students-select-group">
+                            <label for="studentBranchFilter" class="select-label">Branch</label>
+                            <select id="studentBranchFilter">
+                                <option value="">All Branches</option>
+                            </select>
+                        </div>
+
+                        <!-- Section Filter -->
+                        <div class="students-select-group">
+                            <label for="studentSectionFilter" class="select-label">Section</label>
+                            <select id="studentSectionFilter">
+                                <option value="">All Sections</option>
+                            </select>
+                        </div>
+
+                        <!-- Company Filter -->
+                        <div class="students-select-group">
+                            <label for="studentCompanyFilter" class="select-label">Company</label>
+                            <select id="studentCompanyFilter">
+                                <option value="">All Companies</option>
+                            </select>
+                        </div>
+
+                        <!-- Reset Button -->
+                        <button type="button" id="resetFiltersBtn" class="btn-reset-filters" title="Reset all filters">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span>Reset</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- DIRECTORY TABLE CARD -->
+                <div class="students-table-card">
+                    <div class="students-table-header">
+                        <div class="table-title-group">
+                            <h2>PCE Student Directory</h2>
+                            <p id="tableShowingText">Showing 1–10 of 188 students</p>
+                        </div>
+                        <div class="table-header-meta">
+                            <span class="active-filter-indicator" id="filterIndicator" style="display: none;">
+                                <i class="fa-solid fa-filter"></i> Filters Active
+                            </span>
+                            <span class="table-count-badge" id="tableCountBadge">188 Students</span>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="students-table" id="studentsTable">
+                            <thead>
+                                <tr>
+                                    <th class="col-sno">S.No.</th>
+                                    <th class="col-student">Student Name</th>
+                                    <th class="col-regno">Reg. No.</th>
+                                    <th class="col-branch">Branch</th>
+                                    <th class="col-sec">Sec</th>
+                                    <th class="col-co1">First Company</th>
+                                    <th class="col-pkg1">Package 1</th>
+                                    <th class="col-co2">Second Company</th>
+                                    <th class="col-pkg2">Package 2</th>
+                                    <th class="col-type">Type</th>
+                                    <th class="col-action">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentsTableBody">
+                                <!-- Populated dynamically by JavaScript -->
+                            </tbody>
+                        </table>
+
+                        <!-- Loading State -->
+                        <div class="table-loading-state" id="tableLoadingState">
+                            <div class="loading-spinner"></div>
+                            <span>Loading placed student records from Excel...</span>
+                        </div>
+
+                        <!-- Empty State -->
+                        <div class="table-empty-state" id="tableEmptyState" style="display: none;">
+                            <div class="empty-icon"><i class="fa-solid fa-user-slash"></i></div>
+                            <h3>No Placed Students Match Your Filter</h3>
+                            <p>Try resetting filters or searching with a different student name, registration number, or company.</p>
+                            <button type="button" class="btn-reset-empty" id="btnResetFromEmpty">
+                                <i class="fa-solid fa-rotate-left"></i> Clear All Filters
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- PAGINATION CONTROLS -->
+                    <div class="students-pagination" id="studentsPagination">
+                        <div class="pagination-info">
+                            <span>Rows per page:</span>
+                            <select id="pageSizeSelect" class="page-size-select">
+                                <option value="10" selected>10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                                <option value="-1">All</option>
+                            </select>
+                        </div>
+
+                        <div class="pagination-nav">
+                            <button type="button" class="page-nav-btn" id="prevPageBtn" title="Previous Page">
+                                <i class="fa-solid fa-chevron-left"></i> Prev
+                            </button>
+                            <div class="page-numbers" id="pageNumbers">
+                                <!-- Populated by JS -->
+                            </div>
+                            <button type="button" class="page-nav-btn" id="nextPageBtn" title="Next Page">
+                                Next <i class="fa-solid fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- =====================================================
+         STUDENT DETAIL MODAL
+    ====================================================== -->
+    <div class="modal-backdrop" id="studentDetailModal" style="display: none;" aria-hidden="true" role="dialog">
+        <div class="student-modal-container">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <div class="modal-eyebrow">
+                        <i class="fa-solid fa-graduation-cap"></i> PCE PLACEMENT RECORD
+                    </div>
+                    <h2 id="modalStudentName">Student Profile</h2>
+                    <div class="modal-header-badges">
+                        <span class="reg-badge" id="modalRegNoBadge">—</span>
+                        <span class="college-badge">PCE</span>
+                        <span class="placement-type-badge" id="modalTypeBadge">On-Campus</span>
+                    </div>
+                </div>
+                <button type="button" class="modal-close-btn" id="closeModalBtn" title="Close modal (Esc)">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="modal-body" id="modalBodyContent">
+                <!-- Academic & Personal Details Card -->
+                <div class="detail-section-card">
+                    <h3 class="section-card-title"><i class="fa-solid fa-id-card"></i> Academic &amp; Student Details</h3>
+                    <div class="detail-grid-3">
+                        <div class="detail-item">
+                            <span class="item-label">Course</span>
+                            <strong class="item-value" id="modalCourse">—</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span class="item-label">Branch</span>
+                            <strong class="item-value" id="modalBranch">—</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span class="item-label">Section</span>
+                            <strong class="item-value" id="modalSection">—</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span class="item-label">Gender</span>
+                            <strong class="item-value" id="modalGender">—</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span class="item-label">Email ID</span>
+                            <strong class="item-value" id="modalEmail">—</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span class="item-label">Mobile Number</span>
+                            <strong class="item-value" id="modalMobile">—</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- First Offer Card -->
+                <div class="detail-section-card offer-card primary-offer">
+                    <div class="offer-card-header">
+                        <h3 class="section-card-title"><i class="fa-solid fa-briefcase"></i> Primary Placement Offer</h3>
+                        <span class="offer-tag tag-primary">First Company</span>
+                    </div>
+                    <div class="detail-grid-3">
+                        <div class="detail-item">
+                            <span class="item-label">Company Name</span>
+                            <strong class="item-value company-highlight" id="modalFirstCompany">—</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span class="item-label">Package Offered</span>
+                            <strong class="item-value package-highlight" id="modalFirstPackage">—</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span class="item-label">Recruitment Channel</span>
+                            <strong class="item-value" id="modalFirstChannel">On-Campus</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Second Offer Card (Dual Placements) -->
+                <div class="detail-section-card offer-card dual-offer" id="modalDualOfferSection" style="display: none;">
+                    <div class="offer-card-header">
+                        <h3 class="section-card-title"><i class="fa-solid fa-star"></i> Secondary Placement Offer</h3>
+                        <span class="offer-tag tag-dual">Second Company</span>
+                    </div>
+                    <div class="detail-grid-3">
+                        <div class="detail-item">
+                            <span class="item-label">Second Company</span>
+                            <strong class="item-value company-highlight" id="modalSecondCompany">—</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span class="item-label">Package Offered</span>
+                            <strong class="item-value package-highlight" id="modalSecondPackage">—</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span class="item-label">Dual Status</span>
+                            <strong class="item-value dual-highlight">Multi-Offer Recipient</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Source Sheet Provenance Card -->
+                <div class="detail-provenance-card">
+                    <div class="provenance-icon"><i class="fa-solid fa-table-list"></i></div>
+                    <div class="provenance-info">
+                        <strong>Authoritative Workbook Provenance</strong>
+                        <p id="modalProvenanceText">Sheet: Placed Students Details | Row: — | File: Placement_Tracker_Batch_2027_PCE_Only.xlsx</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <span class="modal-footer-note"><i class="fa-solid fa-shield-halved"></i> Read-only verified Excel record</span>
+                <button type="button" class="btn-close-modal" id="btnModalCloseAction">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="{{ url_for('static', filename='js/admin/sidebar.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/admin/topbar.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/admin/excel_sync_modal.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/admin/placed_students.js') }}"></script>
+</body>
+</html>

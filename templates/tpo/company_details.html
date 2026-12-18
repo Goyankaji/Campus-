@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Profile &amp; History | TPO Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tpo/tpo-common.css') }}">
+</head>
+<body>
+    <div class="tpo-layout">
+        {% include 'tpo/components/sidebar.html' %}
+
+        <main class="tpo-main">
+            {% include 'tpo/components/topbar.html' %}
+
+            <div class="tpo-content">
+                <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 24px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+                            <span class="badge badge-primary" id="cIndustry">Industry</span>
+                            <span style="font-size: 13px; color: var(--text-dim);" id="cLocation">Location</span>
+                        </div>
+                        <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main);" id="cName">Loading Company...</h1>
+                        <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 4px;">
+                            Recruiter Contact: <strong id="cContact">--</strong> &bull;
+                            <span id="cEmail">--</span>
+                        </p>
+                    </div>
+
+                    <div style="display: flex; gap: 10px;">
+                        <button type="button" class="btn btn-secondary" onclick="openEditCompanyModal()">
+                            <i class="fa-solid fa-pen"></i> Edit Profile
+                        </button>
+                        <a href="/tpo/drives/create" class="btn btn-primary">
+                            <i class="fa-solid fa-plus"></i> Schedule New Drive
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Drives Conducted -->
+                <div class="card-panel">
+                    <div class="card-panel-header">
+                        <div class="card-panel-title">
+                            <i class="fa-solid fa-briefcase" style="color: var(--primary);"></i> Drives Conducted by this Partner
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Drive Name</th>
+                                    <th>Role</th>
+                                    <th>Package</th>
+                                    <th>Drive Date</th>
+                                    <th>Applicants</th>
+                                    <th>Status</th>
+                                    <th style="text-align: right;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="compDrivesBody">
+                                <tr>
+                                    <td colspan="7" style="text-align: center; padding: 30px; color: var(--text-dim);">
+                                        Loading drives...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Placements Record -->
+                <div class="card-panel">
+                    <div class="card-panel-header">
+                        <div class="card-panel-title">
+                            <i class="fa-solid fa-award" style="color: var(--success);"></i> Students Placed at this Partner
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Branch</th>
+                                    <th>Confirmed Package</th>
+                                    <th>Offer Date</th>
+                                    <th>Joining Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="compPlacementsBody">
+                                <tr>
+                                    <td colspan="6" style="text-align: center; padding: 30px; color: var(--text-dim);">
+                                        Loading placed candidates...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Edit Company Modal -->
+    <div class="modal-overlay" id="editCompModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title">Edit Company Details</div>
+                <div class="modal-close" onclick="closeEditCompanyModal()">&times;</div>
+            </div>
+            <form onsubmit="handleUpdateCompany(event)">
+                <div class="modal-body">
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label class="form-label">Company Name *</label>
+                            <input type="text" id="editCName" class="form-control" style="width: 100%;" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Industry Domain</label>
+                            <input type="text" id="editCIndustry" class="form-control" style="width: 100%;">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Website</label>
+                            <input type="url" id="editCWebsite" class="form-control" style="width: 100%;">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Headquarters / Location</label>
+                            <input type="text" id="editCLocation" class="form-control" style="width: 100%;">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Contact Person</label>
+                            <input type="text" id="editCContact" class="form-control" style="width: 100%;">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Contact Email</label>
+                            <input type="email" id="editCEmail" class="form-control" style="width: 100%;">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeEditCompanyModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="btnUpdateComp">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tpo/tpo-common.js') }}"></script>
+    <script>
+        const companyId = "{{ company_id }}";
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadCompany();
+        });
+
+        async function loadCompany() {
+            try {
+                const res = await fetch(`/api/tpo/companies/${companyId}`);
+                const data = await res.json();
+                if (!data.success) {
+                    showToast("Company not found", "danger");
+                    return;
+                }
+
+                const c = data.company;
+                document.getElementById("cName").innerText = c.company_name;
+                document.getElementById("cIndustry").innerText = c.industry || "General";
+                document.getElementById("cLocation").innerText = c.location || "Pan-India";
+                document.getElementById("cContact").innerText = c.contact_person || "HR Desk";
+                document.getElementById("cEmail").innerText = c.contact_email || "N/A";
+
+                document.getElementById("editCName").value = c.company_name || "";
+                document.getElementById("editCIndustry").value = c.industry || "";
+                document.getElementById("editCWebsite").value = c.website || "";
+                document.getElementById("editCLocation").value = c.location || "";
+                document.getElementById("editCContact").value = c.contact_person || "";
+                document.getElementById("editCEmail").value = c.contact_email || "";
+
+                renderDrives(data.drives || []);
+                renderPlacements(data.placements || []);
+
+            } catch (err) {
+                console.error("Error loading company:", err);
+            }
+        }
+
+        function renderDrives(drives) {
+            const tbody = document.getElementById("compDrivesBody");
+            if (!drives.length) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 30px; color: var(--text-dim);">No placement drives recorded for this company.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = drives.map(d => `
+                <tr>
+                    <td><a href="/tpo/drives/${d.drive_id}" style="font-weight: 700; color: var(--primary);">${escapeHtml(d.drive_name)}</a></td>
+                    <td>${escapeHtml(d.job_role)}</td>
+                    <td><strong>${d.package_lpa ? d.package_lpa + ' LPA' : 'N/A'}</strong></td>
+                    <td>${d.drive_date_formatted || 'N/A'}</td>
+                    <td>${d.total_applicants || 0} applicants</td>
+                    <td><span class="badge ${d.drive_status === 'OPEN' ? 'badge-success' : 'badge-secondary'}">${d.drive_status}</span></td>
+                    <td style="text-align: right;">
+                        <a href="/tpo/drives/${d.drive_id}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-eye"></i> View</a>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        function renderPlacements(placements) {
+            const tbody = document.getElementById("compPlacementsBody");
+            if (!placements.length) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 30px; color: var(--text-dim);">No confirmed student placements at this company yet.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = placements.map(p => `
+                <tr>
+                    <td>
+                        <div style="font-weight: 700;">${escapeHtml(p.student_name)}</div>
+                        <div style="font-size: 11.5px; color: var(--text-muted);">${p.enrollment_no}</div>
+                    </td>
+                    <td><span class="badge badge-secondary">${p.branch_code || 'B.Tech'}</span></td>
+                    <td><strong style="color: var(--success); font-size: 14px;">${p.package_lpa ? p.package_lpa + ' LPA' : 'N/A'}</strong></td>
+                    <td>${p.created_at ? p.created_at.slice(0, 10) : 'N/A'}</td>
+                    <td>${p.joining_date || 'TBD'}</td>
+                    <td><span class="badge badge-success">${p.placement_status}</span></td>
+                </tr>
+            `).join("");
+        }
+
+        function openEditCompanyModal() {
+            document.getElementById("editCompModal").classList.add("show");
+        }
+        function closeEditCompanyModal() {
+            document.getElementById("editCompModal").classList.remove("show");
+        }
+
+        async function handleUpdateCompany(e) {
+            e.preventDefault();
+            const btn = document.getElementById("btnUpdateComp");
+            btn.disabled = true;
+
+            const payload = {
+                company_name: document.getElementById("editCName").value.trim(),
+                industry: document.getElementById("editCIndustry").value.trim(),
+                website: document.getElementById("editCWebsite").value.trim(),
+                location: document.getElementById("editCLocation").value.trim(),
+                contact_person: document.getElementById("editCContact").value.trim(),
+                contact_email: document.getElementById("editCEmail").value.trim()
+            };
+
+            try {
+                const res = await fetch(`/api/tpo/companies/${companyId}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message, "success");
+                    closeEditCompanyModal();
+                    loadCompany();
+                } else {
+                    showToast(data.message || "Failed to update company", "danger");
+                }
+            } catch (e) {
+                showToast("Network error", "danger");
+            } finally {
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

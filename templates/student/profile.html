@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile | Student Portal - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/student-common.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/student/profile.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <div class="student-layout">
+        {% include "student/components/sidebar.html" %}
+        <div class="student-main-content">
+            {% include "student/components/topbar.html" %}
+            <main class="student-page-body">
+
+<!-- Profile Header Banner -->
+<div class="profile-header-card">
+    <div class="profile-avatar-large">
+        {{ (student.first_name[0] if student and student.first_name else 'S') | upper }}
+    </div>
+    <div style="flex: 1;">
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main);">
+                {{ student.first_name }} {{ student.last_name }}
+            </h1>
+            <span class="badge-pill badge-eligible">{{ student.student_status or 'ACTIVE' }}</span>
+        </div>
+        <div style="font-size: 14px; color: var(--text-muted); margin-top: 4px;">
+            {{ student.course_name }} ({{ student.course_code }}) &bull; {{ student.branch_name }} ({{ student.branch_code }})
+        </div>
+        <div style="font-size: 12.5px; color: var(--text-dim); margin-top: 2px;">
+            Enrollment: <strong>{{ student.enrollment_no }}</strong> &bull; Registration: <strong>{{ student.registration_no }}</strong>
+        </div>
+
+        <div class="profile-stats-grid">
+            <div class="profile-stat-box">
+                <div style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">Overall CGPA</div>
+                <div style="font-size: 20px; font-weight: 800; color: var(--primary); margin-top: 2px;">{{ student.cgpa if student.cgpa is not none else 'N/A' }}</div>
+            </div>
+            <div class="profile-stat-box">
+                <div style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">Active Backlogs</div>
+                <div style="font-size: 20px; font-weight: 800; color: {{ 'var(--danger)' if student.backlogs > 0 else 'var(--success)' }}; margin-top: 2px;">{{ student.backlogs or 0 }}</div>
+            </div>
+            <div class="profile-stat-box">
+                <div style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">10th Grade %</div>
+                <div style="font-size: 20px; font-weight: 800; color: var(--text-main); margin-top: 2px;">{{ student.tenth_percentage or 'N/A' }}%</div>
+            </div>
+            <div class="profile-stat-box">
+                <div style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">12th Grade %</div>
+                <div style="font-size: 20px; font-weight: 800; color: var(--text-main); margin-top: 2px;">{{ student.twelfth_percentage or 'N/A' }}%</div>
+            </div>
+        </div>
+    </div>
+    <div>
+        <a href="/student/profile/edit" class="btn-student btn-student-primary">
+            <i class="fa-solid fa-user-pen"></i> Edit Contact Info
+        </a>
+    </div>
+</div>
+
+<div class="dashboard-main-grid">
+    <!-- Left Column: Academic Breakdown & Personal Details -->
+    <div>
+        <!-- Semester Breakdown -->
+        <div class="student-card">
+            <div class="student-card-header">
+                <div class="student-card-title">
+                    <i class="fa-solid fa-chart-simple" style="color: var(--primary);"></i>
+                    <span>Semester-wise SGPA Performance</span>
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;">
+                {% for i in range(1, 9) %}
+                    {% set sem_key = 'sgpa_sem_' ~ i %}
+                    {% set sgpa_val = student[sem_key] %}
+                    <div style="padding: 12px; background: var(--bg-surface-elevated); border: 1px solid var(--border-color); border-radius: var(--radius-md); text-align: center;">
+                        <div style="font-size: 11px; color: var(--text-dim); font-weight: 600;">Semester {{ i }}</div>
+                        <div style="font-size: 16px; font-weight: 700; color: var(--text-main); margin-top: 2px;">
+                            {{ sgpa_val if sgpa_val else '-' }}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Personal & Contact Details -->
+        <div class="student-card" style="margin-top: 24px;">
+            <div class="student-card-header">
+                <div class="student-card-title">
+                    <i class="fa-solid fa-address-card" style="color: var(--info);"></i>
+                    <span>Contact &amp; Personal Particulars</span>
+                </div>
+                <a href="/student/profile/edit" style="font-size: 12.5px; color: var(--primary); font-weight: 600;">Update</a>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; font-size: 13.5px;">
+                <div>
+                    <span style="color: var(--text-muted); display: block; font-size: 12px;">Email Address</span>
+                    <strong style="color: var(--text-main);">{{ student.email }}</strong>
+                </div>
+                <div>
+                    <span style="color: var(--text-muted); display: block; font-size: 12px;">Primary Phone</span>
+                    <strong style="color: var(--text-main);">{{ student.phone or 'Not set' }}</strong>
+                </div>
+                <div>
+                    <span style="color: var(--text-muted); display: block; font-size: 12px;">Parent Mobile</span>
+                    <strong style="color: var(--text-main);">{{ student.father_mobile or student.mother_mobile or 'Not set' }}</strong>
+                </div>
+                <div>
+                    <span style="color: var(--text-muted); display: block; font-size: 12px;">Date of Birth / Gender</span>
+                    <strong style="color: var(--text-main);">{{ student.dob or 'N/A' }} &bull; {{ student.gender or 'N/A' }}</strong>
+                </div>
+                <div>
+                    <span style="color: var(--text-muted); display: block; font-size: 12px;">Admission Year</span>
+                    <strong style="color: var(--text-main);">{{ student.admission_year or '2024' }}</strong>
+                </div>
+                <div style="grid-column: 1 / -1;">
+                    <span style="color: var(--text-muted); display: block; font-size: 12px;">Residential Address</span>
+                    <strong style="color: var(--text-main);">{{ student.address or 'Not specified' }}</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Resume & Document Upload -->
+    <div>
+        <div class="student-card">
+            <div class="student-card-header">
+                <div class="student-card-title">
+                    <i class="fa-solid fa-file-pdf" style="color: var(--danger);"></i>
+                    <span>Resume &amp; CV Management</span>
+                </div>
+            </div>
+
+            <!-- Active Resume Card -->
+            {% if current_resume %}
+                <div style="padding: 16px; background: var(--bg-surface-elevated); border: 1px solid var(--border-color); border-radius: var(--radius-md); margin-bottom: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                        <div>
+                            <span class="badge-pill badge-eligible" style="font-size: 10.5px; padding: 2px 8px; margin-bottom: 6px;">Current Verified</span>
+                            <div style="font-weight: 700; color: var(--text-main); font-size: 14px; word-break: break-all;">{{ current_resume.title }}</div>
+                            <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Version {{ current_resume.version }} &bull; Uploaded {{ current_resume.uploaded_at.strftime('%d %b %Y') if current_resume.uploaded_at else '' }}</div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 14px; display: flex; gap: 8px;">
+                        <a href="/api/student/resume/download/{{ current_resume.document_id }}" target="_blank" class="btn-student btn-student-primary" style="font-size: 12.5px; padding: 6px 14px;">
+                            <i class="fa-solid fa-eye"></i> View Resume
+                        </a>
+                    </div>
+                </div>
+            {% else %}
+                <div style="padding: 16px; background: var(--warning-bg); border-radius: var(--radius-md); color: var(--warning); font-size: 13px; margin-bottom: 20px;">
+                    <i class="fa-solid fa-triangle-exclamation"></i> No active resume uploaded. You must have a resume to apply for placement drives.
+                </div>
+            {% endif %}
+
+            <!-- Upload Dropzone -->
+            <div>
+                <label class="form-label">Upload New Resume (PDF)</label>
+                <input type="file" id="resumeFileInput" accept=".pdf" style="display: none;">
+                <div class="resume-dropzone" id="resumeDropzone">
+                    <i class="fa-solid fa-cloud-arrow-up" style="font-size: 32px; color: var(--primary); margin-bottom: 10px;"></i>
+                    <div style="font-size: 14px; font-weight: 600; color: var(--text-main);">Click to upload new version</div>
+                    <div style="font-size: 12px; color: var(--text-dim); margin-top: 4px;">Only PDF files supported &bull; Maximum 5MB</div>
+                </div>
+            </div>
+
+            <!-- Previous Versions -->
+            {% if documents and documents|length > 1 %}
+                <div style="margin-top: 24px;">
+                    <div style="font-size: 12.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 10px;">Resume Version History</div>
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        {% for doc in documents %}
+                            {% if not doc.is_current and doc.document_type == 'RESUME' %}
+                                <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--bg-surface-elevated); border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 12.5px;">
+                                    <div>
+                                        <div style="color: var(--text-muted);">{{ doc.title }}</div>
+                                        <div style="font-size: 11px; color: var(--text-dim);">v{{ doc.version }} &bull; Archived</div>
+                                    </div>
+                                    <a href="/api/student/resume/download/{{ doc.document_id }}" target="_blank" style="color: var(--primary); font-weight: 600;">Download</a>
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+            </main>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/student/student-common.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/student/profile.js') }}"></script>
+</body>
+</html>

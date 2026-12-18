@@ -1,0 +1,72 @@
+<!-- HOD Sidebar -->
+<aside class="hod-sidebar">
+    <div class="hod-brand">
+        <div class="hod-brand-logo">
+            <i class="fa-solid fa-graduation-cap"></i>
+        </div>
+        <div>
+            <div class="hod-brand-text">HOD Portal</div>
+            <div class="hod-brand-sub">Academic Placement Oversight</div>
+        </div>
+    </div>
+
+    <nav class="hod-nav">
+        <div class="hod-nav-category">Main Oversight</div>
+        <a href="/hod/dashboard" class="hod-nav-link {% if request.path == '/hod/dashboard' %}active{% endif %}">
+            <i class="fa-solid fa-chart-line"></i>
+            <span>Dashboard</span>
+        </a>
+        <a href="/hod/requests" class="hod-nav-link {% if request.path.startswith('/hod/requests') %}active{% endif %}">
+            <i class="fa-solid fa-clipboard-check"></i>
+            <span>NOC Requests</span>
+        </a>
+
+        <div class="hod-nav-category">Department Analytics</div>
+        <a href="/hod/students" class="hod-nav-link {% if request.path == '/hod/students' %}active{% endif %}">
+            <i class="fa-solid fa-user-graduate"></i>
+            <span>Dept Students</span>
+        </a>
+        <a href="{{ assignment_page_url|default('/hod/tutor-assignments') }}" class="hod-nav-link {% if request.path.endswith('/tutor-assignments') %}active{% endif %}">
+            <i class="fa-solid fa-people-arrows"></i>
+            <span>Tutor Assignments</span>
+        </a>
+        <a href="/hod/placements" class="hod-nav-link {% if request.path == '/hod/placements' %}active{% endif %}">
+            <i class="fa-solid fa-briefcase"></i>
+            <span>Placements</span>
+        </a>
+        <a href="/hod/placement-overview" class="hod-nav-link {% if request.path == '/hod/placement-overview' %}active{% endif %}">
+            <i class="fa-solid fa-chart-pie"></i>
+            <span>Placement Overview</span>
+        </a>
+        <a href="/hod/reports" class="hod-nav-link {% if request.path == '/hod/reports' %}active{% endif %}">
+            <i class="fa-solid fa-file-lines"></i>
+            <span>Reports</span>
+        </a>
+        <a href="/hod/announcements" class="hod-nav-link {% if request.path == '/hod/announcements' %}active{% endif %}">
+            <i class="fa-solid fa-bullhorn"></i>
+            <span>Announcements</span>
+        </a>
+
+        <div class="hod-nav-category">Account &amp; System</div>
+        <a href="/hod/notifications" class="hod-nav-link {% if request.path == '/hod/notifications' %}active{% endif %}">
+            <i class="fa-solid fa-bell"></i>
+            <span>Notifications</span>
+        </a>
+        <a href="/hod/profile" class="hod-nav-link {% if request.path == '/hod/profile' %}active{% endif %}">
+            <i class="fa-solid fa-id-badge"></i>
+            <span>Profile</span>
+        </a>
+        <a href="/hod/settings" class="hod-nav-link {% if request.path == '/hod/settings' and not request.path.endswith('password') %}active{% endif %}">
+            <i class="fa-solid fa-gear"></i>
+            <span>Settings</span>
+        </a>
+        <a href="/hod/change-password" class="hod-nav-link {% if request.path == '/hod/change-password' %}active{% endif %}">
+            <i class="fa-solid fa-key"></i>
+            <span>Change Password</span>
+        </a>
+        <a href="/logout" class="hod-nav-link" style="color: var(--danger); margin-top: auto;">
+            <i class="fa-solid fa-arrow-right-from-bracket" style="color: var(--danger);"></i>
+            <span>Logout</span>
+        </a>
+    </nav>
+</aside>

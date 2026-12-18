@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TPO Settings | Campus Placement System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tpo/tpo-common.css') }}">
+</head>
+<body>
+    <div class="tpo-layout">
+        {% include 'tpo/components/sidebar.html' %}
+
+        <main class="tpo-main">
+            {% include 'tpo/components/topbar.html' %}
+
+            <div class="tpo-content">
+                <div style="margin-bottom: 24px;">
+                    <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">TPO Portal Settings</h1>
+                    <p style="font-size: 13.5px; color: var(--text-muted);">Manage your portal theme, notification preferences, and security configurations.</p>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 24px; max-width: 800px;">
+                    <!-- Appearance Settings -->
+                    <div class="card-panel">
+                        <div class="card-panel-header">
+                            <div class="card-panel-title">
+                                <i class="fa-solid fa-palette" style="color: var(--primary);"></i> Appearance &amp; Theming
+                            </div>
+                        </div>
+                        <div class="card-panel-body">
+                            <p style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 16px;">
+                                Choose your interface theme. The setting is synchronized across the Admin, TPO, and Student portals.
+                            </p>
+                            <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                                <label style="display: flex; align-items: center; gap: 10px; background: var(--bg-surface-elevated); border: 1px solid var(--border-color); padding: 12px 20px; border-radius: var(--radius-sm); cursor: pointer;">
+                                    <input type="radio" name="portal_theme" value="dark" id="themeDarkRadio" onchange="setThemeMode('dark')">
+                                    <span><i class="fa-solid fa-moon"></i> Dark Mode (Default)</span>
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 10px; background: var(--bg-surface-elevated); border: 1px solid var(--border-color); padding: 12px 20px; border-radius: var(--radius-sm); cursor: pointer;">
+                                    <input type="radio" name="portal_theme" value="light" id="themeLightRadio" onchange="setThemeMode('light')">
+                                    <span><i class="fa-solid fa-sun"></i> Light Mode</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Notification Preferences -->
+                    <div class="card-panel">
+                        <div class="card-panel-header">
+                            <div class="card-panel-title">
+                                <i class="fa-solid fa-bell" style="color: var(--secondary);"></i> Notification Preferences
+                            </div>
+                        </div>
+                        <div class="card-panel-body" style="display: flex; flex-direction: column; gap: 14px;">
+                            <label style="display: flex; align-items: center; gap: 12px; font-size: 13.5px; cursor: pointer;">
+                                <input type="checkbox" id="prefNewApp" checked>
+                                <span>Receive alerts for new student applications</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 12px; font-size: 13.5px; cursor: pointer;">
+                                <input type="checkbox" id="prefRequests" checked>
+                                <span>Receive alerts for incoming Student Approval Requests (Dual-Approval)</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 12px; font-size: 13.5px; cursor: pointer;">
+                                <input type="checkbox" id="prefInterviews" checked>
+                                <span>Receive notifications for scheduled interview rounds</span>
+                            </label>
+
+                            <button type="button" class="btn btn-primary btn-sm" style="align-self: flex-start; margin-top: 10px;" onclick="savePreferences()">
+                                <i class="fa-solid fa-floppy-disk"></i> Save Preferences
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Security & Authentication -->
+                    <div class="card-panel">
+                        <div class="card-panel-header">
+                            <div class="card-panel-title">
+                                <i class="fa-solid fa-shield-halved" style="color: var(--warning);"></i> Security &amp; Session
+                            </div>
+                        </div>
+                        <div class="card-panel-body" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+                            <div>
+                                <h4 style="font-size: 14px; font-weight: 700; color: var(--text-main);">Change Account Password</h4>
+                                <p style="font-size: 12.5px; color: var(--text-muted); margin-top: 2px;">Update your login credentials securely.</p>
+                            </div>
+                            <a href="/change-password" class="btn btn-secondary">
+                                <i class="fa-solid fa-key"></i> Update Password
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tpo/tpo-common.js') }}"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const currentTheme = localStorage.getItem("campus-admin-theme") || "dark";
+            if (currentTheme === "light") {
+                document.getElementById("themeLightRadio").checked = true;
+            } else {
+                document.getElementById("themeDarkRadio").checked = true;
+            }
+        });
+
+        function setThemeMode(mode) {
+            if (mode === "light") {
+                document.documentElement.classList.add("light-mode");
+                localStorage.setItem("campus-admin-theme", "light");
+                localStorage.setItem("campus-theme", "light");
+            } else {
+                document.documentElement.classList.remove("light-mode");
+                localStorage.setItem("campus-admin-theme", "dark");
+                localStorage.setItem("campus-theme", "dark");
+            }
+            updateThemeIcon();
+            showToast(`Theme switched to ${mode} mode`, "success");
+        }
+
+        async function savePreferences() {
+            try {
+                const res = await fetch("/api/tpo/settings", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        pref_apps: document.getElementById("prefNewApp").checked,
+                        pref_requests: document.getElementById("prefRequests").checked,
+                        pref_interviews: document.getElementById("prefInterviews").checked
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message, "success");
+                }
+            } catch (e) {
+                showToast("Network error", "danger");
+            }
+        }
+    </script>
+</body>
+</html>

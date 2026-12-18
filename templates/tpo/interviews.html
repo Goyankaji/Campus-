@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interview Management | TPO Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tpo/tpo-common.css') }}">
+</head>
+<body>
+    <div class="tpo-layout">
+        {% include 'tpo/components/sidebar.html' %}
+
+        <main class="tpo-main">
+            {% include 'tpo/components/topbar.html' %}
+
+            <div class="tpo-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+                    <div>
+                        <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Interview Management</h1>
+                        <p style="font-size: 13.5px; color: var(--text-muted);">Coordinate recruitment stages, schedule interviews, and record evaluation scores.</p>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <a href="/tpo/selections" class="btn btn-secondary">
+                            <i class="fa-solid fa-award"></i> Selections Board
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Rounds Overview Card -->
+                <div class="card-panel">
+                    <div class="card-panel-header">
+                        <div class="card-panel-title">
+                            <i class="fa-solid fa-calendar-check" style="color: var(--primary);"></i> Scheduled Recruitment Rounds
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Drive &amp; Company</th>
+                                    <th>Round # &amp; Name</th>
+                                    <th>Scheduled Date</th>
+                                    <th>Candidates</th>
+                                    <th>Qualified</th>
+                                    <th>Status</th>
+                                    <th style="text-align: right;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="roundsTableBody">
+                                <tr>
+                                    <td colspan="7" style="text-align: center; padding: 40px; color: var(--text-dim);">
+                                        <i class="fa-solid fa-spinner fa-spin"></i> Loading interview rounds...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Active Candidate Roster for Selected Round -->
+                <div class="card-panel" id="candidatePanel" style="display: none;">
+                    <div class="card-panel-header">
+                        <div>
+                            <div class="card-panel-title">
+                                <i class="fa-solid fa-users" style="color: var(--secondary);"></i> Candidate Evaluation Roster
+                            </div>
+                            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;" id="activeRoundSubtitle">--</div>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Candidate</th>
+                                    <th>Branch / CGPA</th>
+                                    <th>Score</th>
+                                    <th>Current Result</th>
+                                    <th>Remarks</th>
+                                    <th style="text-align: right;">Record Decision</th>
+                                </tr>
+                            </thead>
+                            <tbody id="candidatesTableBody">
+                                <tr>
+                                    <td colspan="6" style="text-align: center; padding: 30px; color: var(--text-dim);">
+                                        Select a round above to view candidates.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Evaluation Modal -->
+    <div class="modal-overlay" id="evalModal">
+        <div class="modal-card" style="max-width: 460px;">
+            <div class="modal-header">
+                <div class="modal-title">Record Candidate Result</div>
+                <div class="modal-close" onclick="closeEvalModal()">&times;</div>
+            </div>
+            <form onsubmit="submitEvaluation(event)">
+                <div class="modal-body">
+                    <input type="hidden" id="evalAppId">
+                    <div class="form-group">
+                        <label class="form-label">Result Decision *</label>
+                        <select id="evalStatus" class="form-select" style="width: 100%;" required>
+                            <option value="QUALIFIED">QUALIFIED (Advances to next round / final offer)</option>
+                            <option value="DISQUALIFIED">DISQUALIFIED (Rejected in this round)</option>
+                            <option value="ABSENT">ABSENT</option>
+                            <option value="PENDING">PENDING</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Score / Rating (out of 100)</label>
+                        <input type="number" step="0.5" min="0" max="100" id="evalScore" class="form-control" style="width: 100%;" placeholder="e.g. 85.0">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Interviewer Remarks</label>
+                        <textarea id="evalRemarks" rows="3" class="form-control" style="width: 100%;" placeholder="Technical competency, communication, feedback..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeEvalModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="btnSaveEval">Save Result</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tpo/tpo-common.js') }}"></script>
+    <script>
+        let selectedRoundId = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadRounds();
+        });
+
+        async function loadRounds() {
+            try {
+                const res = await fetch("/api/tpo/rounds");
+                const data = await res.json();
+                if (!data.success) return;
+
+                renderRounds(data.rounds || []);
+            } catch (e) {
+                console.error("Error loading rounds:", e);
+            }
+        }
+
+        function renderRounds(rounds) {
+            const tbody = document.getElementById("roundsTableBody");
+            if (!rounds.length) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 40px; color: var(--text-dim);">No rounds scheduled yet. View a placement drive to schedule rounds.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = rounds.map(r => `
+                <tr style="${selectedRoundId === r.round_id ? 'background: var(--bg-surface-elevated);' : ''}">
+                    <td>
+                        <div style="font-weight: 700; color: var(--text-main);">${escapeHtml(r.drive_name)}</div>
+                        <div style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(r.company_name)}</div>
+                    </td>
+                    <td>
+                        <strong>Round ${r.round_number}:</strong> ${escapeHtml(r.round_name)}
+                    </td>
+                    <td>${r.scheduled_at_formatted || 'TBD'}</td>
+                    <td><span class="badge badge-secondary">${r.candidates_count} Candidates</span></td>
+                    <td><span class="badge badge-success">${r.qualified_count} Qualified</span></td>
+                    <td><span class="badge badge-info">${r.status}</span></td>
+                    <td style="text-align: right;">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="selectRound('${r.round_id}', '${escapeHtml(r.drive_name)} - Round ${r.round_number}')">
+                            <i class="fa-solid fa-list-check"></i> Evaluate Candidates
+                        </button>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        async function selectRound(roundId, roundTitle) {
+            selectedRoundId = roundId;
+            document.getElementById("candidatePanel").style.display = "block";
+            document.getElementById("activeRoundSubtitle").innerText = roundTitle;
+
+            try {
+                const res = await fetch(`/api/tpo/rounds/${roundId}/candidates`);
+                const data = await res.json();
+                if (!data.success) return;
+
+                renderCandidates(data.candidates || []);
+                document.getElementById("candidatePanel").scrollIntoView({ behavior: "smooth" });
+            } catch (e) {
+                console.error("Error loading candidates:", e);
+            }
+        }
+
+        function renderCandidates(candidates) {
+            const tbody = document.getElementById("candidatesTableBody");
+            if (!candidates.length) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 30px; color: var(--text-dim);">No candidates registered in this round yet.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = candidates.map(c => {
+                let badgeClass = "badge-info";
+                if (c.round_status === 'QUALIFIED') badgeClass = "badge-success";
+                else if (c.round_status === 'DISQUALIFIED') badgeClass = "badge-danger";
+                else if (c.round_status === 'ABSENT') badgeClass = "badge-warning";
+
+                return `
+                    <tr>
+                        <td>
+                            <div style="font-weight: 700;">${escapeHtml(c.student_name)}</div>
+                            <div style="font-size: 11.5px; color: var(--text-muted);">${c.enrollment_no}</div>
+                        </td>
+                        <td>
+                            <div><span class="badge badge-secondary">${c.branch_code || 'B.Tech'}</span></div>
+                            <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">CGPA: ${c.cgpa || 'N/A'}</div>
+                        </td>
+                        <td><strong>${c.score != null ? c.score : 'N/A'}</strong></td>
+                        <td><span class="badge ${badgeClass}">${c.round_status}</span></td>
+                        <td><span style="font-size: 12px; color: var(--text-muted);">${escapeHtml(c.remarks || '-')}</span></td>
+                        <td style="text-align: right;">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="openEvalModal('${c.application_id}', '${c.round_status}', '${c.score || ''}', '${escapeHtml(c.remarks || '')}')">
+                                Record Result
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        function openEvalModal(appId, status, score, remarks) {
+            document.getElementById("evalAppId").value = appId;
+            document.getElementById("evalStatus").value = status && status !== 'None' ? status : "QUALIFIED";
+            document.getElementById("evalScore").value = score || "";
+            document.getElementById("evalRemarks").value = remarks || "";
+            document.getElementById("evalModal").classList.add("show");
+        }
+        function closeEvalModal() {
+            document.getElementById("evalModal").classList.remove("show");
+        }
+
+        async function submitEvaluation(e) {
+            e.preventDefault();
+            const btn = document.getElementById("btnSaveEval");
+            btn.disabled = true;
+
+            const payload = {
+                application_id: document.getElementById("evalAppId").value,
+                status: document.getElementById("evalStatus").value,
+                score: document.getElementById("evalScore").value ? parseFloat(document.getElementById("evalScore").value) : null,
+                remarks: document.getElementById("evalRemarks").value.trim() || null
+            };
+
+            try {
+                const res = await fetch(`/api/tpo/rounds/${selectedRoundId}/candidate-result`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message, "success");
+                    closeEvalModal();
+                    selectRound(selectedRoundId, document.getElementById("activeRoundSubtitle").innerText);
+                    loadRounds();
+                } else {
+                    showToast(data.message || "Failed to save evaluation", "danger");
+                }
+            } catch (err) {
+                showToast("Network error", "danger");
+            } finally {
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

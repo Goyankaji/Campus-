@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Placement Drive | TPO Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tpo/tpo-common.css') }}">
+</head>
+<body>
+    <div class="tpo-layout">
+        {% include 'tpo/components/sidebar.html' %}
+
+        <main class="tpo-main">
+            {% include 'tpo/components/topbar.html' %}
+
+            <div class="tpo-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                    <div>
+                        <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Create Placement Drive</h1>
+                        <p style="font-size: 13.5px; color: var(--text-muted);">Set up a new recruitment drive, eligibility criteria, and timeline.</p>
+                    </div>
+                    <a href="/tpo/drives" class="btn btn-secondary">
+                        <i class="fa-solid fa-arrow-left"></i> Back to Drives
+                    </a>
+                </div>
+
+                <form id="createDriveForm" onsubmit="handleCreateDrive(event)">
+                    <div class="card-panel">
+                        <div class="card-panel-header">
+                            <div class="card-panel-title">
+                                <i class="fa-solid fa-briefcase" style="color: var(--primary);"></i> Basic Job &amp; Drive Information
+                            </div>
+                        </div>
+                        <div class="card-panel-body">
+                            <div class="form-grid-2">
+                                <div class="form-group">
+                                    <label class="form-label">Partner Company *</label>
+                                    <select name="company_id" class="form-select" style="width: 100%;" required>
+                                        <option value="">Select Company</option>
+                                        {% for c in companies %}
+                                            <option value="{{ c.company_id }}">{{ c.company_name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Drive Name *</label>
+                                    <input type="text" name="drive_name" class="form-control" style="width: 100%;" placeholder="e.g. TCS Ninja & Digital Campus Hiring 2025" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Job Role / Designation *</label>
+                                    <input type="text" name="job_role" class="form-control" style="width: 100%;" placeholder="e.g. Graduate Software Engineer" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Package (CTC in LPA)</label>
+                                    <input type="number" step="0.01" name="package_lpa" class="form-control" style="width: 100%;" placeholder="e.g. 7.50">
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Work Location</label>
+                                    <input type="text" name="work_location" class="form-control" style="width: 100%;" placeholder="e.g. Jaipur / Bangalore / Remote">
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Initial Drive Status</label>
+                                    <select name="drive_status" class="form-select" style="width: 100%;">
+                                        <option value="OPEN">OPEN (Published immediately)</option>
+                                        <option value="DRAFT" selected>DRAFT (Save as draft)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-group" style="margin-top: 14px;">
+                                <label class="form-label">Job Description &amp; Requirements</label>
+                                <textarea name="job_description" rows="4" class="form-control" style="width: 100%;" placeholder="Roles, responsibilities, technical requirements, selection process stages..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Eligibility Criteria -->
+                    <div class="card-panel">
+                        <div class="card-panel-header">
+                            <div class="card-panel-title">
+                                <i class="fa-solid fa-graduation-cap" style="color: var(--secondary);"></i> Academic Eligibility Criteria
+                            </div>
+                        </div>
+                        <div class="card-panel-body">
+                            <div class="form-grid-3">
+                                <div class="form-group">
+                                    <label class="form-label">Minimum CGPA (0 - 10.0)</label>
+                                    <input type="number" step="0.01" min="0" max="10" name="minimum_cgpa" class="form-control" style="width: 100%;" placeholder="e.g. 6.50">
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Max Active Backlogs Allowed</label>
+                                    <input type="number" min="0" name="minimum_backlogs" class="form-control" style="width: 100%;" value="0">
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Target Graduation Year</label>
+                                    <input type="number" name="graduation_year" class="form-control" style="width: 100%;" value="2025">
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Min 10th Percentage (%)</label>
+                                    <input type="number" step="0.1" min="0" max="100" name="minimum_tenth_percentage" class="form-control" style="width: 100%;" placeholder="e.g. 60.0">
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Min 12th Percentage (%)</label>
+                                    <input type="number" step="0.1" min="0" max="100" name="minimum_twelfth_percentage" class="form-control" style="width: 100%;" placeholder="e.g. 60.0">
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Academic Session</label>
+                                    <select name="session_id" class="form-select" style="width: 100%;">
+                                        <option value="">Any Session</option>
+                                        {% for s in sessions %}
+                                            <option value="{{ s.session_id }}">{{ s.session_name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Course Eligibility Checkboxes -->
+                            <div style="margin-top: 18px;">
+                                <label class="form-label">Eligible Courses (Select all that apply)</label>
+                                <div style="display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px;">
+                                    {% for cr in courses %}
+                                        <label style="display: flex; align-items: center; gap: 8px; font-size: 13.5px; background: var(--bg-surface-elevated); padding: 8px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); cursor: pointer;">
+                                            <input type="checkbox" name="course_ids" value="{{ cr.course_id }}" checked>
+                                            <span>{{ cr.course_name }} ({{ cr.course_code }})</span>
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <!-- Branch Eligibility Checkboxes -->
+                            <div style="margin-top: 22px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                    <label class="form-label" style="margin-bottom: 0;">Eligible Engineering &amp; Tech Branches</label>
+                                    <div>
+                                        <button type="button" class="btn btn-outline btn-sm" onclick="toggleAllBranches(true)">Select All</button>
+                                        <button type="button" class="btn btn-outline btn-sm" onclick="toggleAllBranches(false)">Clear All</button>
+                                    </div>
+                                </div>
+                                <div id="branchesContainer" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; max-height: 220px; overflow-y: auto; padding: 10px; background: var(--bg-surface-elevated); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                                    {% for br in branches %}
+                                        <label style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer;">
+                                            <input type="checkbox" name="branch_ids" value="{{ br.branch_id }}" checked>
+                                            <span>{{ br.branch_name }}</span>
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Schedule & Deadlines -->
+                    <div class="card-panel">
+                        <div class="card-panel-header">
+                            <div class="card-panel-title">
+                                <i class="fa-solid fa-calendar-days" style="color: var(--info);"></i> Timeline &amp; Dates
+                            </div>
+                        </div>
+                        <div class="card-panel-body">
+                            <div class="form-grid-2">
+                                <div class="form-group">
+                                    <label class="form-label">Application Deadline</label>
+                                    <input type="datetime-local" name="application_deadline" class="form-control" style="width: 100%;">
+                                    <span style="font-size: 11.5px; color: var(--text-dim);">Students will not be able to submit after this deadline.</span>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Drive Commencement Date</label>
+                                    <input type="datetime-local" name="drive_date" class="form-control" style="width: 100%;">
+                                    <span style="font-size: 11.5px; color: var(--text-dim);">Date when rounds and assessments begin.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: flex-end; gap: 12px; margin-bottom: 40px;">
+                        <a href="/tpo/drives" class="btn btn-secondary btn-lg">Cancel</a>
+                        <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+                            <i class="fa-solid fa-check"></i> Create &amp; Save Drive
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tpo/tpo-common.js') }}"></script>
+    <script>
+        function toggleAllBranches(select) {
+            document.querySelectorAll("input[name='branch_ids']").forEach(cb => cb.checked = select);
+        }
+
+        async function handleCreateDrive(e) {
+            e.preventDefault();
+            const form = document.getElementById("createDriveForm");
+            const btn = document.getElementById("submitBtn");
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Creating Drive...`;
+
+            const formData = new FormData(form);
+            const courseIds = [];
+            const branchIds = [];
+
+            form.querySelectorAll("input[name='course_ids']:checked").forEach(cb => courseIds.push(cb.value));
+            form.querySelectorAll("input[name='branch_ids']:checked").forEach(cb => branchIds.push(cb.value));
+
+            const payload = {
+                company_id: formData.get("company_id"),
+                drive_name: formData.get("drive_name"),
+                job_role: formData.get("job_role"),
+                package_lpa: formData.get("package_lpa") ? parseFloat(formData.get("package_lpa")) : null,
+                work_location: formData.get("work_location"),
+                job_description: formData.get("job_description"),
+                drive_status: formData.get("drive_status"),
+                minimum_cgpa: formData.get("minimum_cgpa") ? parseFloat(formData.get("minimum_cgpa")) : null,
+                minimum_backlogs: formData.get("minimum_backlogs") ? parseInt(formData.get("minimum_backlogs")) : 0,
+                minimum_tenth_percentage: formData.get("minimum_tenth_percentage") ? parseFloat(formData.get("minimum_tenth_percentage")) : null,
+                minimum_twelfth_percentage: formData.get("minimum_twelfth_percentage") ? parseFloat(formData.get("minimum_twelfth_percentage")) : null,
+                graduation_year: formData.get("graduation_year") ? parseInt(formData.get("graduation_year")) : null,
+                application_deadline: formData.get("application_deadline") || null,
+                drive_date: formData.get("drive_date") || null,
+                course_ids: courseIds,
+                branch_ids: branchIds
+            };
+
+            try {
+                const res = await fetch("/api/tpo/drives", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message, "success");
+                    setTimeout(() => {
+                        window.location.href = `/tpo/drives/${data.drive_id}`;
+                    }, 800);
+                } else {
+                    showToast(data.message || "Failed to create drive", "danger");
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="fa-solid fa-check"></i> Create &amp; Save Drive`;
+                }
+            } catch (err) {
+                showToast("Network error", "danger");
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-check"></i> Create &amp; Save Drive`;
+            }
+        }
+    </script>
+</body>
+</html>

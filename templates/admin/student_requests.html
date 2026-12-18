@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Requests Monitoring | Admin - Poornima</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/sidebar.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/topbar.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        .main-content {
+            margin-left: var(--admin-sidebar-width, 254px);
+            width: calc(100% - var(--admin-sidebar-width, 254px));
+            max-width: 100%;
+            min-width: 0;
+            min-height: 100vh;
+            padding-top: var(--admin-topbar-height, 74px);
+            box-sizing: border-box;
+            background: #f5f6fa;
+            overflow-x: hidden;
+        }
+        @media (max-width: 992px) {
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+            }
+        }
+        .page-container { padding: 24px 28px; max-width: 1500px; margin: 0 auto; box-sizing: border-box; }
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px; }
+        h1.page-title { margin: 0; font-size: 24px; font-weight: 800; color: var(--text-color, #1e293b); }
+        .page-desc { font-size: 13.5px; color: var(--muted-color, #64748b); margin-top: 4px; }
+        
+        .audit-alert {
+            background: rgba(37, 99, 235, 0.05);
+            border-left: 4px solid #3b82f6;
+            padding: 14px 18px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #1e293b;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .filter-card {
+            background: var(--card-bg, #ffffff);
+            border: 1px solid var(--border-color, #e2e8f0);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .filter-card select, .filter-card input {
+            background: #f8fafc;
+            border: 1px solid var(--border-color, #e2e8f0);
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-size: 13.5px;
+            color: #1e293b;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        .table-card {
+            background: var(--card-bg, #ffffff);
+            border: 1px solid var(--border-color, #e2e8f0);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13.5px; }
+        th { background: #f8fafc; padding: 14px 18px; font-size: 11.5px; font-weight: 700; color: #64748b; text-transform: uppercase; border-bottom: 1px solid #e2e8f0; }
+        td { padding: 14px 18px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; color: #1e293b; }
+        tr:hover { background: #f8fafc; }
+
+        .status-pill {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 4px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 700;
+        }
+        .status-pill.pending { background: rgba(245, 158, 11, 0.15); color: #b45309; }
+        .status-pill.approved { background: rgba(16, 185, 129, 0.15); color: #047857; }
+        .status-pill.rejected { background: rgba(239, 68, 68, 0.15); color: #b91c1c; }
+        .status-pill.waiting { background: rgba(100, 116, 139, 0.15); color: #475569; }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(3px);
+            z-index: 1000; display: none; justify-content: center; align-items: center; padding: 20px;
+        }
+        .modal-card {
+            background: white; border-radius: 16px; max-width: 760px; width: 100%;
+            max-height: 90vh; overflow-y: auto; border: 1px solid #e2e8f0;
+        }
+        .modal-header { padding: 20px 24px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+        .modal-body { padding: 24px; }
+        .modal-footer { padding: 16px 24px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 12px; }
+
+        .btn-admin {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
+            cursor: pointer; border: none; transition: all 0.2s; text-decoration: none;
+        }
+        .btn-admin-outline { background: transparent; border: 1px solid #e2e8f0; color: #1e293b; }
+        .btn-admin-outline:hover { background: #f8fafc; }
+        .btn-admin-primary { background: #2563eb; color: white; }
+    </style>
+</head>
+<body>
+    <div class="admin-layout">
+        {% include 'admin/components/sidebar.html' %}
+
+        <main class="main-content">
+            {% include 'admin/components/topbar.html' %}
+
+            <div class="page-container">
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">Student Requests Monitoring Center</h1>
+                        <div class="page-desc">System-wide monitoring of Off-Campus, NOC, Pre-Placement, and Startup approval workflows.</div>
+                    </div>
+                </div>
+
+                <div class="audit-alert">
+                    <i class="fa-solid fa-shield-halved" style="font-size: 20px; color: #3b82f6;"></i>
+                    <div>
+                        <strong>Role Separation Notice:</strong> The Admin role acts strictly as a monitoring, auditing, and compliance authority for these workflows. Final approval authority is constitutionally reserved for <strong>Training & Placement Officer (TPO)</strong> and <strong>Higher Authority</strong>.
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="filter-card">
+                    <div>
+                        <select id="selType" onchange="loadRequests()">
+                            <option value="ALL">All Request Types</option>
+                            <option value="OFF_CAMPUS">Off Campus</option>
+                            <option value="NOC">NOC</option>
+                            <option value="PRE_PLACEMENT">Pre-Placement</option>
+                            <option value="STARTUP">Startup</option>
+                        </select>
+                    </div>
+                    <div>
+                        <select id="selStatus" onchange="loadRequests()">
+                            <option value="ALL">All Statuses</option>
+                            <option value="HOD_PENDING">Pending HOD</option>
+                            <option value="TPO_PENDING">Pending TPO</option>
+                            <option value="AUTHORITY_PENDING">Pending Authority</option>
+                            <option value="APPROVED">Final Approved</option>
+                            <option value="TPO_REJECTED">TPO Rejected</option>
+                            <option value="AUTHORITY_REJECTED">Authority Rejected</option>
+                        </select>
+                    </div>
+                    <div style="flex: 1; min-width: 240px;">
+                        <input type="text" id="txtSearch" placeholder="Search by student, roll no, company, title..." onkeyup="debounceSearch()" style="width: 100%;">
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="table-card">
+                    <div style="overflow-x: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Branch / College</th>
+                                    <th>Type</th>
+                                    <th>Title / Company</th>
+                                    <th>Submitted</th>
+                                    <th>TPO Status</th>
+                                    <th>Authority Status</th>
+                                    <th>Final Status</th>
+                                    <th style="text-align: right;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminTableBody">
+                                <tr>
+                                    <td colspan="9" style="text-align: center; padding: 40px; color: #64748b;">
+                                        <i class="fa-solid fa-spinner fa-spin" style="font-size: 24px;"></i>
+                                        <p style="margin-top: 8px;">Loading request records...</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Details Modal (Monitoring Only) -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div>
+                    <h2 id="modalStudentName" style="font-size: 18px; font-weight: 800;">Request Audit Details</h2>
+                    <span id="modalTypeBadge" class="status-pill pending" style="margin-top: 4px;">OFF CAMPUS</span>
+                </div>
+                <button type="button" onclick="closeModal()" style="background: none; border: none; font-size: 20px; color: #64748b; cursor: pointer;">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; font-size: 13px;">
+                    <div><strong>Student:</strong> <span id="modStuName">-</span></div>
+                    <div><strong>Roll No:</strong> <span id="modStuRoll">-</span></div>
+                    <div><strong>Branch:</strong> <span id="modStuBranch">-</span></div>
+                    <div><strong>CGPA:</strong> <span id="modStuCgpa">-</span></div>
+                </div>
+
+                <div id="modalReqGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px; font-size: 13px;"></div>
+
+                <div style="margin-bottom: 20px;">
+                    <h4 style="font-size: 12.5px; font-weight: 700; color: #64748b; margin-bottom: 6px;">DESCRIPTION</h4>
+                    <p id="modReqDesc" style="font-size: 13.5px; background: #f8fafc; padding: 12px; border-radius: 8px; line-height: 1.5;"></p>
+                </div>
+
+                <div id="modDocBox" style="margin-bottom: 24px;"></div>
+
+                <!-- Approval Status Audit Box -->
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; font-size: 13px;">
+                    <h4 style="font-weight: 700; color: #1e293b; margin-bottom: 10px;">Approval Audit Trail</h4>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                        <div style="border-right: 1px solid #e2e8f0; padding-right: 12px;">
+                            <strong>TPO Decision:</strong> <span id="modTpoStatus">-</span><br>
+                            <small id="modTpoRemarks" style="color: #64748b;">Remarks: -</small>
+                        </div>
+                        <div>
+                            <strong>Higher Authority Decision:</strong> <span id="modAuthStatus">-</span><br>
+                            <small id="modAuthRemarks" style="color: #64748b;">Remarks: -</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-admin btn-admin-outline" onclick="closeModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/admin/sidebar.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/admin/topbar.js') }}"></script>
+    <script>
+        let allRequests = [];
+        let searchTimer = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadRequests();
+        });
+
+        function debounceSearch() {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => loadRequests(), 300);
+        }
+
+        async function loadRequests() {
+            const type = document.getElementById("selType").value;
+            const status = document.getElementById("selStatus").value;
+            const search = document.getElementById("txtSearch").value;
+
+            try {
+                const res = await fetch(`/api/requests/monitor?type=${encodeURIComponent(type)}&status=${encodeURIComponent(status)}&search=${encodeURIComponent(search)}`);
+                const data = await res.json();
+
+                if (!data.success) {
+                    alert(data.message || "Failed to load requests");
+                    return;
+                }
+
+                allRequests = data.data || [];
+                renderTable(allRequests);
+
+            } catch (err) {
+                console.error("Error loading monitor requests:", err);
+            }
+        }
+
+        function renderTable(list) {
+            const tbody = document.getElementById("adminTableBody");
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 40px; color: #64748b;">No student requests found.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(r => {
+                const tpoBadge = r.tpo_status === 'APPROVED' ? '<span class="status-pill approved">Approved</span>' :
+                                (r.tpo_status === 'REJECTED' ? '<span class="status-pill rejected">Rejected</span>' :
+                                '<span class="status-pill pending">Pending</span>');
+
+                const authBadge = r.authority_status === 'APPROVED' ? '<span class="status-pill approved">Approved</span>' :
+                                 (r.authority_status === 'REJECTED' ? '<span class="status-pill rejected">Rejected</span>' :
+                                 '<span class="status-pill waiting">Pending</span>');
+
+                const finalBadge = r.final_status === 'APPROVED' ? '<span class="status-pill approved" style="font-weight: 800;"><i class="fa-solid fa-check-double"></i> APPROVED</span>' :
+                                  (r.final_status === 'REJECTED' ? '<span class="status-pill rejected"><i class="fa-solid fa-ban"></i> REJECTED</span>' :
+                                  '<span class="status-pill pending">UNDER REVIEW</span>');
+
+                return `
+                    <tr>
+                        <td>
+                            <div style="font-weight: 700;">${escapeHtml(r.student_name)}</div>
+                            <div style="font-size: 12px; color: #64748b;">${r.enrollment_no}</div>
+                        </td>
+                        <td>
+                            <div>${escapeHtml(r.branch_name || 'B.Tech')}</div>
+                            <div style="font-size: 12px; color: #64748b;">CGPA: ${r.cgpa || 'N/A'}</div>
+                        </td>
+                        <td><span class="status-pill" style="background: rgba(37,99,235,0.1); color: #2563eb;">${r.request_type.replace(/_/g, ' ')}</span></td>
+                        <td>
+                            <div style="font-weight: 600;">${escapeHtml(r.title || r.company_name || '')}</div>
+                            <div style="font-size: 12px; color: #64748b;">${escapeHtml(r.job_role || r.category || '')}</div>
+                        </td>
+                        <td>${r.submitted_at_formatted}</td>
+                        <td>${tpoBadge}</td>
+                        <td>${authBadge}</td>
+                        <td>${finalBadge}</td>
+                        <td style="text-align: right;">
+                            <button class="btn-admin btn-admin-outline" style="padding: 6px 12px; font-size: 12px;" onclick="openDetails('${r.request_id}')">
+                                <i class="fa-solid fa-eye"></i> Audit
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        function openDetails(reqId) {
+            const r = allRequests.find(x => x.request_id === reqId);
+            if (!r) return;
+
+            document.getElementById("modStuName").innerText = r.student_name;
+            document.getElementById("modStuRoll").innerText = r.enrollment_no;
+            document.getElementById("modStuBranch").innerText = r.branch_name || 'B.Tech';
+            document.getElementById("modStuCgpa").innerText = r.cgpa || 'N/A';
+
+            document.getElementById("modalStudentName").innerText = `Audit: ${r.title || r.company_name}`;
+            document.getElementById("modalTypeBadge").innerText = r.request_type.replace(/_/g, ' ');
+
+            let gridHtml = '';
+            if (r.company_name) gridHtml += `<div><strong>Company / Entity:</strong> <span>${escapeHtml(r.company_name)}</span></div>`;
+            if (r.job_role) gridHtml += `<div><strong>Role:</strong> <span>${escapeHtml(r.job_role)}</span></div>`;
+            if (r.package_lpa) gridHtml += `<div><strong>Package:</strong> <span>${r.package_lpa} LPA</span></div>`;
+            if (r.location) gridHtml += `<div><strong>Location:</strong> <span>${escapeHtml(r.location)}</span></div>`;
+            if (r.category) gridHtml += `<div><strong>Category / Purpose:</strong> <span>${escapeHtml(r.category)}</span></div>`;
+            if (r.stage) gridHtml += `<div><strong>Stage:</strong> <span>${escapeHtml(r.stage)}</span></div>`;
+            if (r.team_members) gridHtml += `<div><strong>Team Members:</strong> <span>${escapeHtml(r.team_members)}</span></div>`;
+            document.getElementById("modalReqGrid").innerHTML = gridHtml;
+
+            document.getElementById("modReqDesc").innerText = r.description || "No description provided.";
+
+            const docBox = document.getElementById("modDocBox");
+            if (r.document_path) {
+                docBox.innerHTML = `
+                    <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(37,99,235,0.05); border: 1px solid rgba(37,99,235,0.2); padding: 12px; border-radius: 8px;">
+                        <span><i class="fa-solid fa-paperclip"></i> Supporting Document Attached</span>
+                        <a href="/api/requests/document/${r.request_id}" target="_blank" class="btn-admin btn-admin-primary" style="padding: 6px 12px; font-size: 12px;">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i> View Document
+                        </a>
+                    </div>
+                `;
+            } else {
+                docBox.innerHTML = `<span style="font-size: 12px; color: #64748b;"><i class="fa-solid fa-paperclip"></i> No document attached.</span>`;
+            }
+
+            document.getElementById("modTpoStatus").innerText = r.tpo_status;
+            document.getElementById("modTpoRemarks").innerText = `Remarks: ${r.tpo_remarks || 'None'}`;
+            document.getElementById("modAuthStatus").innerText = r.authority_status;
+            document.getElementById("modAuthRemarks").innerText = `Remarks: ${r.authority_remarks || 'None'}`;
+
+            document.getElementById("detailModal").style.display = "flex";
+        }
+
+        function closeModal() {
+            document.getElementById("detailModal").style.display = "none";
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Selection &amp; Results | TPO Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tpo/tpo-common.css') }}">
+</head>
+<body>
+    <div class="tpo-layout">
+        {% include 'tpo/components/sidebar.html' %}
+
+        <main class="tpo-main">
+            {% include 'tpo/components/topbar.html' %}
+
+            <div class="tpo-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+                    <div>
+                        <h1 style="font-size: 22px; font-weight: 800; color: var(--text-main);">Final Selections &amp; Offers</h1>
+                        <p style="font-size: 13.5px; color: var(--text-muted);">Confirm final selection results, register placement offers, and notify candidates.</p>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <a href="/tpo/placed-students" class="btn btn-secondary">
+                            <i class="fa-solid fa-id-card-clip"></i> Placed Students Registry
+                        </a>
+                        <a href="/tpo/placement-history" class="btn btn-outline">
+                            <i class="fa-solid fa-clock-rotate-left"></i> Placement History
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Controls Bar -->
+                <div class="controls-bar">
+                    <div class="search-input-group">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="selSearch" placeholder="Search shortlisted candidates by name, company, role..." onkeyup="debounceSearch()">
+                    </div>
+                </div>
+
+                <!-- Table of Shortlisted / Qualified Candidates Awaiting Final Offer Confirmation -->
+                <div class="card-panel">
+                    <div class="card-panel-header">
+                        <div class="card-panel-title">
+                            <i class="fa-solid fa-award" style="color: var(--success);"></i> Shortlisted Candidates Ready for Final Offer
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Candidate</th>
+                                    <th>Branch / CGPA</th>
+                                    <th>Company</th>
+                                    <th>Drive &amp; Job Role</th>
+                                    <th>Offered CTC (LPA)</th>
+                                    <th>Status</th>
+                                    <th style="text-align: right;">Confirm Offer</th>
+                                </tr>
+                            </thead>
+                            <tbody id="selectionsTableBody">
+                                <tr>
+                                    <td colspan="7" style="text-align: center; padding: 40px; color: var(--text-dim);">
+                                        <i class="fa-solid fa-spinner fa-spin"></i> Loading candidates...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Finalize Offer Modal -->
+    <div class="modal-overlay" id="offerModal">
+        <div class="modal-card" style="max-width: 480px;">
+            <div class="modal-header">
+                <div class="modal-title">Register Final Placement Offer</div>
+                <div class="modal-close" onclick="closeOfferModal()">&times;</div>
+            </div>
+            <form onsubmit="submitFinalOffer(event)">
+                <div class="modal-body">
+                    <input type="hidden" id="offerAppId">
+                    <div style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2); padding: 12px; border-radius: var(--radius-sm); margin-bottom: 16px; font-size: 13px;">
+                        Candidate: <strong id="modalCandidateName">--</strong><br>
+                        Company: <strong id="modalCompanyName">--</strong>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Confirmed Package (CTC in LPA) *</label>
+                        <input type="number" step="0.01" id="finalPackage" class="form-control" style="width: 100%;" placeholder="e.g. 8.50" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Expected Joining Date</label>
+                        <input type="date" id="finalJoiningDate" class="form-control" style="width: 100%;">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeOfferModal()">Cancel</button>
+                    <button type="submit" class="btn btn-success" id="btnSubmitOffer">
+                        <i class="fa-solid fa-check-circle"></i> Issue Confirmed Placement
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/tpo/tpo-common.js') }}"></script>
+    <script>
+        let searchTimer = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadShortlisted();
+        });
+
+        function debounceSearch() {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => loadShortlisted(), 300);
+        }
+
+        async function loadShortlisted() {
+            const search = document.getElementById("selSearch").value.trim();
+
+            try {
+                // Fetch shortlisted candidates
+                const res = await fetch(`/api/tpo/applications?status=SHORTLISTED&search=${encodeURIComponent(search)}`);
+                const data = await res.json();
+                if (!data.success) return;
+
+                renderCandidates(data.applications || []);
+            } catch (e) {
+                console.error("Error loading selections:", e);
+            }
+        }
+
+        function renderCandidates(apps) {
+            const tbody = document.getElementById("selectionsTableBody");
+            if (!apps.length) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 40px; color: var(--text-dim);">No shortlisted candidates found awaiting final offer confirmation.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = apps.map(a => `
+                <tr>
+                    <td>
+                        <a href="/tpo/applications/${a.application_id}" style="font-weight: 700; color: var(--text-main);">
+                            ${escapeHtml(a.student_name)}
+                        </a>
+                        <div style="font-size: 11.5px; color: var(--text-muted);">${a.enrollment_no}</div>
+                    </td>
+                    <td>
+                        <div><span class="badge badge-secondary">${a.branch_code || 'B.Tech'}</span></div>
+                        <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">CGPA: ${a.cgpa || 'N/A'}</div>
+                    </td>
+                    <td><strong>${escapeHtml(a.company_name)}</strong></td>
+                    <td>
+                        <div style="font-weight: 600;">${escapeHtml(a.drive_name)}</div>
+                        <div style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(a.job_role || '')}</div>
+                    </td>
+                    <td><strong>${a.package_lpa ? a.package_lpa + ' LPA' : 'N/A'}</strong></td>
+                    <td><span class="badge badge-success">SHORTLISTED</span></td>
+                    <td style="text-align: right;">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="openOfferModal('${a.application_id}', '${escapeHtml(a.student_name)}', '${escapeHtml(a.company_name)}', '${a.package_lpa || ''}')">
+                            <i class="fa-solid fa-award"></i> Confirm Offer
+                        </button>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        function openOfferModal(appId, name, company, pkg) {
+            document.getElementById("offerAppId").value = appId;
+            document.getElementById("modalCandidateName").innerText = name;
+            document.getElementById("modalCompanyName").innerText = company;
+            document.getElementById("finalPackage").value = pkg || "";
+            document.getElementById("finalJoiningDate").value = "";
+            document.getElementById("offerModal").classList.add("show");
+        }
+        function closeOfferModal() {
+            document.getElementById("offerModal").classList.remove("show");
+        }
+
+        async function submitFinalOffer(e) {
+            e.preventDefault();
+            const btn = document.getElementById("btnSubmitOffer");
+            btn.disabled = true;
+
+            const payload = {
+                application_id: document.getElementById("offerAppId").value,
+                package_lpa: parseFloat(document.getElementById("finalPackage").value),
+                joining_date: document.getElementById("finalJoiningDate").value || null
+            };
+
+            try {
+                const res = await fetch("/api/tpo/selections/confirm", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message, "success");
+                    closeOfferModal();
+                    loadShortlisted();
+                } else {
+                    showToast(data.message || "Failed to confirm offer", "danger");
+                }
+            } catch (e) {
+                showToast("Network error", "danger");
+            } finally {
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

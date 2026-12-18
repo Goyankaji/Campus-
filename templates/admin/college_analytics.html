@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>College Analytics | Campus</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/sidebar.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/topbar.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/college_analytics.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+{% include "admin/components/sidebar.html" %}
+
+<main class="admin-main">
+
+    {% include "admin/components/topbar.html" %}
+
+
+    <section class="college-analytics-page">
+
+        <!-- =================================================
+             HEADER
+        ================================================== -->
+
+        <div class="college-header">
+
+            <div>
+                <span class="college-eyebrow">
+                    ANALYTICS
+                </span>
+
+                <h1>
+                    College Analytics
+                </h1>
+
+                <p>
+                    Comprehensive analysis of campus-wise
+                    placement performance across all colleges.
+                </p>
+            </div>
+
+            <button class="academic-year-btn">
+                <span>▣</span>
+                <span>Batch 2027</span>
+                <span>⌄</span>
+            </button>
+
+        </div>
+
+
+        <!-- =================================================
+             FILTERS
+        ================================================== -->
+
+        <div class="college-filters">
+
+            <div class="college-filter">
+
+                <div class="filter-icon">P</div>
+
+                <div class="filter-content">
+
+                    <label>
+                        Academic Session
+                    </label>
+
+                    <select id="sessionFilter">
+                        <option value="">
+                            All Sessions
+                        </option>
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            <div class="college-filter">
+
+                <div class="filter-icon">▥</div>
+
+                <div class="filter-content">
+
+                    <label>
+                        College / Campus
+                    </label>
+
+                    <select id="campusFilter">
+                        <option value="">
+                            All Campuses
+                        </option>
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            <div class="college-filter">
+
+                <div class="filter-icon">⌁</div>
+
+                <div class="filter-content">
+
+                    <label>
+                        Branch
+                    </label>
+
+                    <select id="branchFilter">
+                        <option value="">
+                            All Branches
+                        </option>
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            <div class="college-filter">
+
+                <div class="filter-icon">▣</div>
+
+                <div class="filter-content">
+
+                    <label>
+                        Year
+                    </label>
+
+                    <select id="yearFilter">
+                        <option value="">
+                            All Years
+                        </option>
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            <div class="college-filter">
+
+                <div class="filter-icon">◌</div>
+
+                <div class="filter-content">
+
+                    <label>
+                        Status
+                    </label>
+
+                    <select id="statusFilter">
+                        <option value="">
+                            All Status
+                        </option>
+
+                        <option value="ACTIVE">
+                            Active
+                        </option>
+
+                        <option value="INACTIVE">
+                            Inactive
+                        </option>
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            <button
+                id="applyFiltersBtn"
+                class="apply-btn">
+
+                ⚱ Apply Filters
+
+            </button>
+
+
+            <button
+                id="resetFiltersBtn"
+                class="reset-btn">
+
+                ↻ Reset
+
+            </button>
+
+        </div>
+
+
+        <!-- =================================================
+             KPI CARDS
+        ================================================== -->
+
+        <div class="college-kpi-grid">
+
+            <div class="college-kpi">
+
+                <div class="kpi-icon purple">
+                    ▥
+                </div>
+
+                <div>
+
+                    <span>
+                        Total Colleges
+                    </span>
+
+                    <strong id="totalColleges">
+                        0
+                    </strong>
+
+                    <small>
+                        Registered campuses
+                    </small>
+
+                </div>
+
+            </div>
+
+
+            <div class="college-kpi">
+
+                <div class="kpi-icon green">
+                    ♟
+                </div>
+
+                <div>
+
+                    <span>
+                        Active Campuses
+                    </span>
+
+                    <strong id="activeCampuses">
+                        0
+                    </strong>
+
+                    <small>
+                        Currently active
+                    </small>
+
+                </div>
+
+            </div>
+
+
+            <div class="college-kpi">
+
+                <div class="kpi-icon blue">
+                    ♙
+                </div>
+
+                <div>
+
+                    <span>
+                        PCE Eligible Roster
+                    </span>
+
+                    <strong id="totalStudents">
+                        —
+                    </strong>
+
+                    <small>
+                        Batch 2027 PCE enrollment
+                    </small>
+
+                </div>
+
+            </div>
+
+
+            <div class="college-kpi">
+
+                <div class="kpi-icon pink">
+                    ♟
+                </div>
+
+                <div>
+
+                    <span>
+                        On-Campus Placed
+                    </span>
+
+                    <strong id="placedStudents">
+                        —
+                    </strong>
+
+                    <small>
+                        Unique students placed
+                    </small>
+
+                </div>
+
+            </div>
+
+
+            <div class="college-kpi">
+
+                <div class="kpi-icon orange">
+                    ▥
+                </div>
+
+                <div>
+
+                    <span>
+                        PCE Placement Rate
+                    </span>
+
+                    <strong id="placementRate">
+                        —
+                    </strong>
+
+                    <small>
+                        194 / 648 PCE overall
+                    </small>
+
+                </div>
+
+            </div>
+
+
+            <div class="college-kpi">
+
+                <div class="kpi-icon cyan">
+                    ₹
+                </div>
+
+                <div>
+
+                    <span>
+                        Average Package
+                    </span>
+
+                    <strong id="averagePackage">
+                        0 LPA
+                    </strong>
+
+                    <small>
+                        Campus placements
+                    </small>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- =================================================
+             FIRST ROW
+        ================================================== -->
+
+        <div class="college-grid">
+
+            <!-- CAMPUS COMPARISON -->
+
+            <div class="college-card">
+
+                <div class="card-header">
+
+                    <div>
+
+                        <h2>
+                            Campus-wise Placement Comparison
+                        </h2>
+
+                        <span>
+                            Students placed and placement rate
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <div class="chart-box">
+                    <canvas id="campusPlacementChart"></canvas>
+                </div>
+
+            </div>
+
+
+            <!-- APPLICATIONS -->
+
+            <div class="college-card">
+
+                <div class="card-header">
+
+                    <div>
+
+                        <h2>
+                            Tracker Selections by Campus
+                        </h2>
+
+                        <span>
+                            On-campus selections (Tracker Cols Q–T)
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <div class="chart-box">
+                    <canvas id="campusApplicationsChart"></canvas>
+                </div>
+
+            </div>
+
+
+            <!-- BRANCH PERFORMANCE -->
+
+            <div class="college-card">
+
+                <div class="card-header">
+
+                    <div>
+
+                        <h2>
+                            Branch-wise Placement Performance
+                        </h2>
+
+                        <span>
+                            Placement rate by branch
+                        </span>
+
+                    </div>
+
+                    <select id="branchLimit">
+                        <option value="8">
+                            Top 8
+                        </option>
+
+                        <option value="10">
+                            Top 10
+                        </option>
+
+                        <option value="15">
+                            Top 15
+                        </option>
+                    </select>
+
+                </div>
+
+                <div
+                    id="branchPerformance"
+                    class="horizontal-list">
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- =================================================
+             SECOND ROW
+        ================================================== -->
+
+        <div class="college-grid">
+
+            <!-- YEAR TREND -->
+
+            <div class="college-card">
+
+                <div class="card-header">
+
+                    <div>
+
+                        <h2>
+                            Year-wise Placement Trend
+                        </h2>
+
+                        <span>
+                            Placement performance across campuses
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <div class="chart-box">
+                    <canvas id="yearTrendChart"></canvas>
+                </div>
+
+            </div>
+
+
+            <!-- PACKAGE -->
+
+            <div class="college-card">
+
+                <div class="card-header">
+
+                    <div>
+
+                        <h2>
+                            Package Comparison by Campus
+                        </h2>
+
+                        <span>
+                            Average and highest package
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <div class="chart-box">
+                    <canvas id="packageCampusChart"></canvas>
+                </div>
+
+            </div>
+
+
+            <!-- TOP BRANCHES -->
+
+            <div class="college-card">
+
+                <div class="card-header">
+
+                    <div>
+
+                        <h2>
+                            Top Performing Branches
+                        </h2>
+
+                        <span>
+                            Based on students placed
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <div class="small-table-wrap">
+
+                    <table class="small-table">
+
+                        <thead>
+
+                        <tr>
+                            <th>#</th>
+                            <th>BRANCH</th>
+                            <th>PLACED</th>
+                            <th>RATE</th>
+                        </tr>
+
+                        </thead>
+
+                        <tbody id="topBranchesBody">
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- =================================================
+             CAMPUS PERFORMANCE
+        ================================================== -->
+
+        <div class="college-card performance-card">
+
+            <div class="card-header">
+
+                <div>
+
+                    <h2>
+                        Campus Performance Overview
+                    </h2>
+
+                    <span>
+                        Detailed placement performance by campus
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <div class="table-wrap">
+
+                <table class="performance-table">
+
+                    <thead>
+
+                    <tr>
+
+                        <th>#</th>
+
+                        <th>CAMPUS NAME</th>
+
+                        <th>TOTAL STUDENTS</th>
+
+                        <th>STUDENTS PLACED</th>
+
+                        <th>PLACEMENT RATE</th>
+
+                        <th>AVERAGE PACKAGE</th>
+
+                        <th>HIGHEST PACKAGE</th>
+
+                        <th>ACTIVE DRIVES</th>
+
+                        <th>STATUS</th>
+
+                    </tr>
+
+                    </thead>
+
+
+                    <tbody id="campusPerformanceBody">
+
+                    <tr>
+
+                        <td
+                            colspan="9"
+                            class="loading">
+
+                            Loading college analytics...
+
+                        </td>
+
+                    </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<script src="{{ url_for('static', filename='js/admin/topbar.js') }}"></script>
+
+<script src="{{ url_for('static', filename='js/admin/college_analytics.js') }}"></script>
+
+</body>
+</html>

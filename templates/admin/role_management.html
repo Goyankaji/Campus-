@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Role Management | Campus Admin</title>
+
+    <!-- =====================================================
+         ADMIN SHARED CSS
+    ====================================================== -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/sidebar.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/topbar.css') }}">
+
+    <!-- =====================================================
+         ROLE MANAGEMENT CSS
+    ====================================================== -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/admin/role_management.css') }}">
+</head>
+
+<body>
+
+<div class="admin-layout">
+
+    <!-- =====================================================
+         SHARED SIDEBAR
+    ====================================================== -->
+    {% include 'admin/components/sidebar.html' %}
+
+
+    <!-- =====================================================
+         MAIN CONTENT
+    ====================================================== -->
+    <main class="main-content">
+
+        <!-- Shared Topbar -->
+        {% include 'admin/components/topbar.html' %}
+
+
+        <!-- =================================================
+             ROLE MANAGEMENT PAGE
+        ================================================== -->
+        <section class="roles-page">
+
+            <!-- =================================================
+                 PAGE HEADER
+            ================================================== -->
+            <div class="roles-header">
+
+                <div class="roles-header-left">
+
+                    <div class="roles-page-icon">
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+
+                    <div>
+                        <h1>Role Management</h1>
+
+                        <p>
+                            Manage system roles, role status and assigned users.
+                        </p>
+                    </div>
+
+                </div>
+
+
+                <div class="roles-header-actions">
+
+                    <button
+                        type="button"
+                        class="roles-btn roles-btn-secondary"
+                        id="refreshRolesBtn">
+
+                        <i class="fas fa-sync-alt"></i>
+                        Refresh
+
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="roles-btn roles-btn-secondary"
+                        id="exportRolesBtn">
+
+                        <i class="fas fa-file-export"></i>
+                        Export
+
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="roles-btn roles-btn-primary"
+                        id="addRoleBtn">
+
+                        <i class="fas fa-plus"></i>
+                        Add Role
+
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 STATISTICS
+            ================================================== -->
+            <div class="roles-stats-grid">
+
+                <!-- Total Roles -->
+                <div class="role-stat-card">
+
+                    <div class="role-stat-icon">
+                        <i class="fas fa-user-tag"></i>
+                    </div>
+
+                    <div class="role-stat-content">
+
+                        <span class="role-stat-label">
+                            Total Roles
+                        </span>
+
+                        <strong id="totalRoles">
+                            0
+                        </strong>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Active Roles -->
+                <div class="role-stat-card">
+
+                    <div class="role-stat-icon active">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+
+                    <div class="role-stat-content">
+
+                        <span class="role-stat-label">
+                            Active Roles
+                        </span>
+
+                        <strong id="activeRoles">
+                            0
+                        </strong>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Inactive Roles -->
+                <div class="role-stat-card">
+
+                    <div class="role-stat-icon inactive">
+                        <i class="fas fa-ban"></i>
+                    </div>
+
+                    <div class="role-stat-content">
+
+                        <span class="role-stat-label">
+                            Inactive Roles
+                        </span>
+
+                        <strong id="inactiveRoles">
+                            0
+                        </strong>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Assigned Users -->
+                <div class="role-stat-card">
+
+                    <div class="role-stat-icon users">
+                        <i class="fas fa-users"></i>
+                    </div>
+
+                    <div class="role-stat-content">
+
+                        <span class="role-stat-label">
+                            Assigned Users
+                        </span>
+
+                        <strong id="assignedUsers">
+                            0
+                        </strong>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 TOOLBAR
+            ================================================== -->
+            <div class="roles-toolbar">
+
+                <!-- Search -->
+                <div class="roles-search">
+
+                    <i class="fas fa-search"></i>
+
+                    <input
+                        type="text"
+                        id="roleSearch"
+                        placeholder="Search roles...">
+
+                </div>
+
+
+                <!-- Status Filter -->
+                <div class="roles-filter">
+
+                    <label for="roleStatusFilter">
+                        Status
+                    </label>
+
+                    <select id="roleStatusFilter">
+
+                        <option value="">
+                            All Status
+                        </option>
+
+                        <option value="ACTIVE">
+                            Active
+                        </option>
+
+                        <option value="INACTIVE">
+                            Inactive
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- Result Count -->
+                <div class="roles-result-count">
+
+                    <span id="rolesResultCount">
+                        Showing 0 roles
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 ROLE TABLE
+            ================================================== -->
+            <div class="roles-table-card">
+
+                <div class="roles-table-wrapper">
+
+                    <table class="roles-table">
+
+                        <thead>
+
+                            <tr>
+
+                                <th>
+                                    Role
+                                </th>
+
+                                <th>
+                                    Role ID
+                                </th>
+
+                                <th>
+                                    Description
+                                </th>
+
+                                <th>
+                                    Assigned Users
+                                </th>
+
+                                <th>
+                                    Status
+                                </th>
+
+                                <th>
+                                    Created
+                                </th>
+
+                                <th>
+                                    Actions
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody id="rolesTableBody">
+
+                            <!-- JS will populate rows -->
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+
+                <!-- Empty State -->
+                <div
+                    class="roles-empty-state"
+                    id="rolesEmptyState"
+                    style="display:none;">
+
+                    <div class="roles-empty-icon">
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+
+                    <h3>
+                        No Roles Found
+                    </h3>
+
+                    <p>
+                        No roles match the selected filters.
+                    </p>
+
+                </div>
+
+
+                <!-- Loading State -->
+                <div
+                    class="roles-loading"
+                    id="rolesLoading"
+                    style="display:none;">
+
+                    <div class="roles-spinner"></div>
+
+                    <span>
+                        Loading roles...
+                    </span>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<!-- =========================================================
+     ROLE DETAILS DRAWER
+========================================================= -->
+
+<div
+    class="role-drawer-overlay"
+    id="roleDrawerOverlay">
+
+</div>
+
+
+<aside
+    class="role-details-drawer"
+    id="roleDetailsDrawer">
+
+    <!-- Drawer Header -->
+    <div class="role-drawer-header">
+
+        <div>
+
+            <span class="drawer-label">
+                ROLE DETAILS
+            </span>
+
+            <h2 id="drawerRoleName">
+                Role
+            </h2>
+
+        </div>
+
+
+        <button
+            type="button"
+            class="drawer-close-btn"
+            id="closeRoleDrawer">
+
+            <i class="fas fa-times"></i>
+
+        </button>
+
+    </div>
+
+
+    <!-- Drawer Content -->
+    <div class="role-drawer-content">
+
+        <!-- Role Information -->
+        <div class="drawer-section">
+
+            <h3>
+                Role Information
+            </h3>
+
+
+            <div class="drawer-info-grid">
+
+                <div class="drawer-info-item">
+
+                    <span>
+                        Role ID
+                    </span>
+
+                    <strong id="drawerRoleId">
+                        —
+                    </strong>
+
+                </div>
+
+
+                <div class="drawer-info-item">
+
+                    <span>
+                        Status
+                    </span>
+
+                    <strong id="drawerRoleStatus">
+                        —
+                    </strong>
+
+                </div>
+
+
+                <div
+                    class="drawer-info-item drawer-info-full">
+
+                    <span>
+                        Description
+                    </span>
+
+                    <strong id="drawerRoleDescription">
+                        —
+                    </strong>
+
+                </div>
+
+
+                <div class="drawer-info-item">
+
+                    <span>
+                        Assigned Users
+                    </span>
+
+                    <strong id="drawerAssignedUsers">
+                        0
+                    </strong>
+
+                </div>
+
+
+                <div class="drawer-info-item">
+
+                    <span>
+                        Created
+                    </span>
+
+                    <strong id="drawerCreatedAt">
+                        —
+                    </strong>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Permissions -->
+<div class="drawer-section">
+
+    <div class="drawer-section-header">
+
+        <h3>
+            Permissions
+        </h3>
+
+        <span
+            class="drawer-user-count"
+            id="drawerPermissionCount">
+
+            0
+
+        </span>
+        <button
+            type="button"
+            class="roles-btn roles-btn-primary"
+            id="saveRolePermissionsBtn"
+            style="padding:7px 11px; font-size:11px;">
+            <i class = "fas fa-save"></i>
+            Save
+        </button>
+
+    </div>
+
+    <div
+        class="role-permissions-list"
+        id="rolePermissionsList">
+
+        <!-- JS will populate permissions -->
+
+    </div>
+
+</div>
+
+        <!-- Assigned Users -->
+        <div class="drawer-section">
+
+            <div class="drawer-section-header">
+
+                <h3>
+                    Assigned Users
+                </h3>
+
+                <span
+                    class="drawer-user-count"
+                    id="drawerUserCount">
+
+                    0
+
+                </span>
+
+            </div>
+
+
+            <div
+                class="assigned-users-list"
+                id="assignedUsersList">
+
+                <!-- JS will populate -->
+
+            </div>
+
+
+            <div
+                class="assigned-users-empty"
+                id="assignedUsersEmpty"
+                style="display:none;">
+
+                <i class="fas fa-users"></i>
+
+                <p>
+                    No users are assigned to this role.
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Drawer Footer -->
+    <div class="role-drawer-footer">
+
+        <button
+            type="button"
+            class="roles-btn roles-btn-secondary"
+            id="drawerEditRoleBtn">
+
+            <i class="fas fa-edit"></i>
+            Edit Role
+
+        </button>
+
+
+        <button
+            type="button"
+            class="roles-btn roles-btn-primary"
+            id="drawerToggleStatusBtn">
+
+            Change Status
+
+        </button>
+
+    </div>
+
+</aside>
+
+
+<!-- =========================================================
+     ADD / EDIT ROLE MODAL
+========================================================= -->
+
+<div
+    class="role-modal-overlay"
+    id="roleModalOverlay">
+
+    <div class="role-modal">
+
+        <!-- Modal Header -->
+        <div class="role-modal-header">
+
+            <div>
+
+                <span class="modal-label">
+                    ROLE MANAGEMENT
+                </span>
+
+                <h2 id="roleModalTitle">
+                    Add New Role
+                </h2>
+
+            </div>
+
+
+            <button
+                type="button"
+                class="role-modal-close"
+                id="closeRoleModal">
+
+                <i class="fas fa-times"></i>
+
+            </button>
+
+        </div>
+
+
+        <!-- Modal Body -->
+        <form id="roleForm">
+
+            <input
+                type="hidden"
+                id="editRoleId">
+
+
+            <!-- Role ID -->
+            <div class="role-form-group">
+
+                <label for="roleId">
+                    Role ID
+                    <span>*</span>
+                </label>
+
+                <input
+                    type="text"
+                    id="roleId"
+                    name="role_id"
+                    placeholder="Example: PLACEMENT_COORDINATOR"
+                    maxlength="20"
+                    autocomplete="off"
+                    required>
+
+                <small>
+                    Use uppercase letters, numbers and underscores only.
+                </small>
+
+            </div>
+
+
+            <!-- Role Name -->
+            <div class="role-form-group">
+
+                <label for="roleName">
+                    Role Name
+                    <span>*</span>
+                </label>
+
+                <input
+                    type="text"
+                    id="roleName"
+                    name="role_name"
+                    placeholder="Example: Placement Coordinator"
+                    maxlength="50"
+                    required>
+
+            </div>
+
+
+            <!-- Description -->
+            <div class="role-form-group">
+
+                <label for="roleDescription">
+                    Description
+                </label>
+
+                <textarea
+                    id="roleDescription"
+                    name="description"
+                    rows="4"
+                    maxlength="255"
+                    placeholder="Describe the responsibility of this role..."></textarea>
+
+            </div>
+
+
+            <!-- Status -->
+            <div class="role-form-group">
+
+                <label for="roleStatus">
+                    Status
+                </label>
+
+                <select
+                    id="roleStatus"
+                    name="status">
+
+                    <option value="ACTIVE">
+                        Active
+                    </option>
+
+                    <option value="INACTIVE">
+                        Inactive
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <!-- Modal Footer -->
+            <div class="role-modal-footer">
+
+                <button
+                    type="button"
+                    class="roles-btn roles-btn-secondary"
+                    id="cancelRoleBtn">
+
+                    Cancel
+
+                </button>
+
+
+                <button
+                    type="submit"
+                    class="roles-btn roles-btn-primary"
+                    id="saveRoleBtn">
+
+                    <i class="fas fa-save"></i>
+
+                    Save Role
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+<!-- =========================================================
+     TOAST
+========================================================= -->
+
+<div
+    class="role-toast"
+    id="roleToast">
+
+    <div class="role-toast-icon">
+        <i class="fas fa-check"></i>
+    </div>
+
+    <div class="role-toast-content">
+
+        <strong id="toastTitle">
+            Success
+        </strong>
+
+        <span id="toastMessage">
+            Operation completed successfully.
+        </span>
+
+    </div>
+
+    <button
+        type="button"
+        class="role-toast-close"
+        id="closeToast">
+
+        <i class="fas fa-times"></i>
+
+    </button>
+
+</div>
+
+
+<!-- =========================================================
+     FONT AWESOME
+========================================================= -->
+
+<script
+    src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/js/all.min.js">
+</script>
+
+
+<!-- =========================================================
+     SHARED ADMIN JS
+========================================================= -->
+
+<script
+    src="{{ url_for('static', filename='js/admin/sidebar.js') }}">
+</script>
+
+<script
+    src="{{ url_for('static', filename='js/admin/topbar.js') }}">
+</script>
+
+
+<!-- =========================================================
+     ROLE MANAGEMENT JS
+========================================================= -->
+
+<script
+    src="{{ url_for('static', filename='js/admin/role_management.js') }}">
+</script>
+
+</body>
+</html>
